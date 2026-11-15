@@ -18,7 +18,7 @@ const home = computed(() => requiredLeagueRegion(props.region))
 const trainers = computed(() => (home.value ? (leagueOf(home.value) ?? []) : []))
 const ready = computed(() => !!home.value && game.leagueReady(home.value))
 const clearedCount = computed(
-  () => home.value?.stages.filter((st) => game.clearedStages.includes(st.id) || game.waterLocked(st.id)).length ?? 0,
+  () => home.value?.stages.filter((st) => game.stageDone(st, home.value!) || game.waterLocked(st.id)).length ?? 0,
 )
 /** 챔피언 엔트리: 지금 선두 포켓몬 기준으로 고름 (도전 중이면 정해진 엔트리) */
 const variant = computed(() => {

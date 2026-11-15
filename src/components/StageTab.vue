@@ -14,7 +14,7 @@ const showStages = ref(false)
 
 /** 정복한 스테이지 수: 클리어 + 도감 완성 (출현 정보가 없는 스테이지는 클리어만) */
 function conquered(region: Region) {
-  return region.stages.filter((st) => game.clearedStages.includes(st.id) && game.stageDexDone(st) !== false).length
+  return region.stages.filter((st) => game.stageDone(st, region) && game.stageDexDone(st) !== false).length
 }
 
 /** 난이도 탭: 난이도마다 진행도가 따로 (도감·파티·가방은 공용) */
@@ -127,6 +127,12 @@ watch(
           <span v-if="game.currentStageId === stage.id" class="tag here">현재</span>
           <span v-if="game.stageDexDone(stage)" class="tag dex" title="출현 포켓몬을 모두 잡았습니다">도감 완성</span>
           <span v-if="game.clearedStages.includes(stage.id)" class="tag cleared">클리어</span>
+          <span
+            v-else-if="game.stageDone(stage, view.region)"
+            class="tag cleared"
+            title="출현 포켓몬이 같은 다른 버전 스테이지를 클리어해서 건너뛸 수 있습니다"
+            >통과</span
+          >
           <span v-if="game.waterLocked(stage.id)" class="tag lock" title="파도타기 포켓몬이나 이곳에서 쓸 수 있는 낚싯대 필요">🔒</span>
           <span v-else-if="!game.clearedStages.includes(stage.id) && !game.stageUnlocked(stage.id)" class="tag lock">🔒</span>
           <span class="chevron">{{ view.stageId === stage.id ? '▴' : '▾' }}</span>

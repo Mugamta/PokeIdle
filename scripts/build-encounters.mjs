@@ -6,7 +6,10 @@
 //   수상 스테이지는 방법별 출현표(methods: 파도타기·낡은/좋은/대단한낚싯대)도 함께 저장 (게임에서 가진 수단에 따라 섞음)
 //   all / day·night 는 모든 방법을 합친 전체 출현표 (도감·스테이지 정보용)
 // - 낮/밤 출현표를 따로 만듦. 원작 아침+낮 → 낮, 밤 → 밤. 시간 구분 없는 게임(FRLG)은 낮=밤
-// - 구역(층)·버전별 출현표는 평균내어 하나로 합침 (같은 지방으로 묶은 버전들의 출현표를 섞음). 레벨 차이가 큰 구역은 SPLITS로 별도 스테이지
+// - 구역(층)별 출현표는 평균내어 하나로 합침. 레벨 차이가 큰 구역은 SPLITS로 별도 스테이지
+// - 같은 지방으로 묶은 버전들의 출현표가 다르면 버전별 스테이지로 나눔 (예: "1번도로 (적·청)", "1번도로 (피카츄)")
+//   출현표가 같은 버전끼리는 하나로. 나눈 스테이지에는 base(나누기 전 이름)·ver(버전 표기)를 붙이고,
+//   출현 포켓몬 구성이 같은(레벨·출현율만 다른) 스테이지끼리는 alt 를 같게 함 → 게임에서 하나만 클리어하면 됨
 // - vg: 출현 데이터를 가져온 게임의 버전 그룹 (야생 포켓몬 기술 배치 기준)
 // - 특수 조건(대량발생, 라디오, 요일, 벌레잡기대회, 도감 완성 후, 고정 심볼 등)으로만 나오는
 //   일반 포켓몬은 출현율 0.1% 고정. 전설/환상, 선물/교환 포켓몬은 제외
@@ -19,6 +22,13 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const raw = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-raw.json'), 'utf8'))
 
 const SPECIAL_RATE = 0.1
+
+// 버전 표기 (스테이지 이름 뒤에 붙임)
+const VERSION_KO = {
+  red: '적', blue: '청', yellow: '피카츄', gold: '금', silver: '은', crystal: '크리스탈',
+  ruby: '루비', sapphire: '사파이어', emerald: '에메랄드', firered: '파이어레드', leafgreen: '리프그린',
+  diamond: '디아루가', pearl: '펄기아', platinum: '플라티나', heartgold: '하트골드', soulsilver: '소울실버',
+}
 
 // 조우 방법별 가중치 (스테이지 내 방법이 여러 개일 때 비율)
 const LAND_WEIGHTS = { walk: 0.8, headbutt: 0.1, 'rock-smash': 0.1 }
@@ -173,12 +183,46 @@ function buildStage(rows, weights) {
   return tables
 }
 
+const speciesOf = (set) => [...new Set([set.all, set.day, set.night].flatMap((t) => t ?? []).map((e) => e.p))].sort().join(',')
+
+// 버전별로 스테이지를 만들고 결과가 같은 버전끼리 묶음 → [{ versions, set }] (데이터가 있는 버전만)
+function byVersion(versions, rows, make) {
+  const out = []
+  for (const v of versions) {
+    const set = make(rows.filter((r) => r.version === v))
+    if (!set) continue
+    const sig = JSON.stringify(set)
+    const hit = out.find((o) => o.sig === sig)
+    if (hit) hit.versions.push(v)
+    else out.push({ versions: [v], set, sig })
+  }
+  return out
+}
+
 const outDir = path.join(ROOT, '..', 'src', 'data', 'encounters')
 await mkdir(outDir, { recursive: true })
 for (const group of GROUPS) {
   const stages = {}
   const order = []
   const usedSpecies = new Set()
+  // 버전별 변형이 하나면 원래 이름 그대로, 여럿이면 "이름 (버전)" 으로 나눔
+  const addVariants = (base, variants, nameOf = (ver) => `${base} (${ver})`) => {
+    if (variants.length === 1) {
+      stages[base] = variants[0].set
+      order.push(base)
+      return
+    }
+    const bySpecies = {}
+    for (const v of variants) (bySpecies[speciesOf(v.set)] ??= []).push(v)
+    for (const v of variants) {
+      const ver = v.versions.map((x) => VERSION_KO[x]).join('·')
+      const name = nameOf(ver)
+      const sp = speciesOf(v.set)
+      const alt = bySpecies[sp].length > 1 ? `${base}#${Object.keys(bySpecies).indexOf(sp)}` : undefined
+      stages[name] = { ...v.set, base, ver, ...(alt && { alt }) }
+      order.push(name)
+    }
+  }
   for (const [place, slugs] of group.stages) {
     const rows = [slugs].flat().flatMap((slug) => raw.locations[slug] ?? [])
       .filter((r) => group.versions.includes(r.version) && !EXCLUDED_METHODS.has(r.method))
@@ -187,21 +231,24 @@ for (const group of GROUPS) {
     const before = order.length
     for (const part of parts) {
       const partRows = part.areas ? rows.filter((r) => part.areas.includes(r.area)) : rows
-      const land = buildStage(partRows, LAND_WEIGHTS)
-      if (land) { stages[part.name] = { place, kind: 'land', vg: group.vg, ...land }; order.push(part.name) }
+      const variants = byVersion(group.versions, partRows, (vr) => {
+        const land = buildStage(vr, LAND_WEIGHTS)
+        return land && { place, kind: 'land', vg: group.vg, ...land }
+      })
+      addVariants(part.name, variants)
     }
-    const water = buildStage(rows, WATER_WEIGHTS)
-    if (water) {
-      const name = `${place} (수상)`
+    const waterVariants = byVersion(group.versions, rows, (vr) => {
+      const water = buildStage(vr, WATER_WEIGHTS)
+      if (!water) return null
       const methods = {}
       for (const m of Object.keys(WATER_WEIGHTS)) {
-        const t = buildStage(rows, { [m]: 1 })
+        const t = buildStage(vr, { [m]: 1 })
         if (t) methods[m] = t
       }
-      stages[name] = { place, kind: 'water', vg: group.vg, ...water, methods }
-      // 육지가 없는 장소(바닷길 등)는 장소 자리에, 있으면 육지 뒤에
-      order.push(name)
-    }
+      return { place, kind: 'water', vg: group.vg, ...water, methods }
+    })
+    // 육지가 없는 장소(바닷길 등)는 장소 자리에, 있으면 육지 뒤에
+    addVariants(`${place} (수상)`, waterVariants, (ver) => `${place} (수상·${ver})`)
     if (order.length === before) console.warn(`${group.key}: 일반 출현 없음 → 제외: ${place}`)
   }
   for (const s of Object.values(stages))

@@ -155,6 +155,41 @@ describe('저장 데이터', () => {
     for (const id of game.clearedStages) expect(findStage(id)).not.toBeNull()
     expect(game.unlockedRegions).toContain(1)
   })
+
+  test('버전별 스테이지 분리 전(stageOrder 3) 저장 데이터 변환: 클리어 기록은 나뉜 스테이지 전부로', () => {
+    const game = useGameStore()
+    // 이전 순서: 1-1 1번도로, 1-2 22번도로, 1-3 22번도로 (수상)
+    game.$patch({ currentStageId: '1-2', clearedStages: ['1-1'], unlockedRegions: [1, 2] })
+    game.validate(3)
+    const kanto = REGIONS[0]!.stages
+    const named = (name: string) => kanto.find((s) => s.name === name)!.id
+    expect(game.clearedStages).toEqual([named('1번도로 (적·청)'), named('1번도로 (피카츄)')])
+    expect(game.currentStageId).toBe(named('22번도로 (적)'))
+    expect(game.unlockedRegions).toEqual([1, 2])
+  })
+})
+
+describe('버전별 스테이지', () => {
+  const kanto = () => REGIONS[0]!
+  const named = (name: string) => kanto().stages.find((s) => s.name === name)!
+
+  test('출현 포켓몬 구성이 같은 스테이지는 하나만 클리어하면 다음 장소가 열림', () => {
+    const game = useGameStore()
+    game.validate()
+    game.clearedStages.push(named('1번도로 (적·청)').id)
+    expect(game.stageDone(named('1번도로 (피카츄)'), kanto())).toBe(true)
+    expect(game.stageUnlocked(named('22번도로 (적)').id)).toBe(true)
+  })
+
+  test('출현 포켓몬 구성이 다른 스테이지는 각각 클리어해야 함', () => {
+    const game = useGameStore()
+    game.validate()
+    game.clearedStages.push(named('1번도로 (적·청)').id, named('22번도로 (적)').id)
+    // 22번도로 (적)·(청) 은 구성이 같고, (피카츄) 는 다름
+    expect(game.stageUnlocked(named('22번도로 (피카츄)').id)).toBe(true)
+    expect(game.stageDone(named('22번도로 (피카츄)'), kanto())).toBe(false)
+    expect(game.stageUnlocked(named('2번도로 (적)').id)).toBe(false)
+  })
 })
 
 describe('상점', () => {
@@ -171,8 +206,8 @@ describe('상점', () => {
 })
 
 describe('낚싯대', () => {
-  // 관동(적·녹) 22번도로 (수상): 파도타기 출현 없음, 낚싯대별 출현표만 있음
-  const waterStage = () => REGIONS[0]!.stages.find((s) => s.name === '22번도로 (수상)')!
+  // 관동(적·녹·청·피카츄) 22번도로 (수상·적·청): 파도타기 출현 없음, 낚싯대별 출현표만 있음
+  const waterStage = () => REGIONS[0]!.stages.find((s) => s.name === '22번도로 (수상·적·청)')!
 
   test('낚싯대마다 출현표가 다르고, 고른 낚싯대로만 낚임', () => {
     const game = useGameStore()

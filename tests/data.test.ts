@@ -7,6 +7,7 @@ import { encountersAt, ENCOUNTERS } from '../src/data/encounters'
 import { evolutions } from '../src/data/evolutions'
 import { EVO_ITEMS, SHOP_ITEMS } from '../src/data/shop'
 import { findStage, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS } from '../src/data/stages'
+import { LEGACY_V3 } from '../src/data/legacyStages'
 import { STARTERS, STARTER_LEVEL } from '../src/data/starters'
 import { wildMoveset } from '../src/core/battle'
 import { GIMMICKS } from '../src/core/gimmicks'
@@ -113,9 +114,18 @@ describe('스테이지', () => {
     for (const order of [1, 2])
       for (let r = 1; r <= 9; r++)
         for (let n = 1; n <= 40; n++) {
-          const id = migrateLegacyStageId(`${r}-${n}`, order)
-          if (id !== `${r}-${n}`) expect(findStage(id), `${order}: ${r}-${n} → ${id}`).not.toBeNull()
+          const ids = migrateLegacyStageId(`${r}-${n}`, order)
+          if (ids[0] !== `${r}-${n}`) for (const id of ids) expect(findStage(id), `${order}: ${r}-${n} → ${id}`).not.toBeNull()
         }
+    // stageOrder 3: 출현 데이터가 있는 지방의 모든 스테이지가 이름이 같은(나뉜) 스테이지로
+    for (const [key, names] of Object.entries(LEGACY_V3)) {
+      const region = REGIONS.find((r) => r.key === key)!
+      names.forEach((name, i) => {
+        const ids = migrateLegacyStageId(`${region.id}-${i + 1}`, 3)
+        const got = ids.map((id) => findStage(id)?.stage)
+        expect(got.every((s) => s?.base === name), `${key} ${name} → ${ids}`).toBe(true)
+      })
+    }
     for (const id of migrateLegacyRegionIds([1, 2, 3, 4, 5, 6, 7, 8, 9]))
       expect(REGIONS.some((r) => r.id === id)).toBe(true)
   })

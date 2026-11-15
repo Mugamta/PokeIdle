@@ -214,8 +214,11 @@ export type StageMode = 'advance' | 'repeat' | 'dex'
 export type AutoGimmick = 'off' | 'boss' | 'always'
 export const AUTO_GIMMICK_LABELS: Record<AutoGimmick, string> = { off: '안 씀', boss: '보스전만', always: '매 전투' }
 
-/** 스테이지 순서 버전. 2 = 수상 스테이지를 레벨에 맞게 뒤로 옮김, 3 = 같은 지방도 작품별로 나눔 */
-const STAGE_ORDER = 3
+/**
+ * 스테이지 순서 버전. 2 = 수상 스테이지를 레벨에 맞게 뒤로 옮김, 3 = 같은 지방도 작품별로 나눔,
+ * 4 = 버전마다 출현표가 다른 스테이지를 버전별로 나눔
+ */
+const STAGE_ORDER = 4
 
 /** 보스 등장 연출 시간 */
 export const BOSS_INTRO_MS = 2400
@@ -1101,7 +1104,7 @@ export const useGameStore = defineStore('game', {
     /** 리그에 도전할 수 있음: 지방의 모든 스테이지를 클리어 (갈 수 없는 수상 스테이지 제외) */
     leagueReady(): (region: Region) => boolean {
       return (region) =>
-        !!leagueOf(region) && region.stages.every((st) => this.clearedStages.includes(st.id) || this.waterLocked(st.id))
+        !!leagueOf(region) && region.stages.every((st) => this.stageDone(st, region) || this.waterLocked(st.id))
     },
     /** 지방의 모든 스테이지에서 지금 만날 수 있는 포켓몬을 다 잡았는지 */
     regionDexReachableDone(): (region: Region) => boolean {
@@ -1136,7 +1139,9 @@ export const useGameStore = defineStore('game', {
       }
     },
     /** 지방의 모든 스테이지를 클리어했는지 */
-    regionCleared: (s) => (region: Region) => region.stages.every((st) => s.clearedStages.includes(st.id)),
+    regionCleared(): (region: Region) => boolean {
+      return (region) => region.stages.every((st) => this.stageDone(st, region))
+    },
     /** 지방의 모든 스테이지 출현 포켓몬을 잡았는지 (출현 정보가 없으면 null) */
     regionDexDone: (s) => (region: Region): boolean | null => {
       const list = [...new Set(region.stages.flatMap((st) => stageDexSpecies(st.encounters)))]
@@ -1146,6 +1151,13 @@ export const useGameStore = defineStore('game', {
      * 이동 가능한 스테이지: 지방의 첫 스테이지, 클리어한 스테이지, 클리어한 스테이지의 다음 스테이지.
      * 수상 스테이지는 파도타기 포켓몬이나 낚싯대가 있어야 하고, 진행을 막지 않음 (앞의 수상 스테이지는 건너뛰고 판단)
      */
+    /**
+     * 진행상 클리어한 것으로 치는 스테이지: 직접 클리어했거나,
+     * 출현 포켓몬 구성이 같은 버전별 스테이지(alt 가 같음) 중 하나를 클리어함
+     */
+    stageDone: (s) => (stage: Stage, region: Region): boolean =>
+      s.clearedStages.includes(stage.id) ||
+      (!!stage.alt && region.stages.some((x) => x.alt === stage.alt && s.clearedStages.includes(x.id))),
     stageUnlocked(): (stageId: string) => boolean {
       return (stageId) => {
         const found = findStage(stageId)
@@ -1155,7 +1167,7 @@ export const useGameStore = defineStore('game', {
         if (this.clearedStages.includes(stageId)) return true
         const stages = found.region.stages
         for (let j = stages.indexOf(found.stage) - 1; j >= 0; j--) {
-          if (this.clearedStages.includes(stages[j]!.id)) return true
+          if (this.stageDone(stages[j]!, found.region)) return true
           if (stages[j]!.kind !== 'water') return false
         }
         return true
@@ -1236,16 +1248,33 @@ export const useGameStore = defineStore('game', {
       }
     },
 
-    /** 지방을 작품별로 나누기 전 저장 데이터의 스테이지·지방 번호를 현재 번호로 변환 */
+    /**
+     * 이전 저장 데이터의 스테이지·지방 번호를 현재 번호로 변환.
+     * 버전별로 나뉜 스테이지: 클리어 기록은 나뉜 스테이지 전부에, 현재 위치·전투 기록은 첫 스테이지로
+     */
     migrateStageIds(savedStageOrder: number) {
-      const m = (id: string) => migrateLegacyStageId(id, savedStageOrder)
-      this.unlockedRegions = migrateLegacyRegionIds(this.unlockedRegions)
-      if (!this.unlockedRegions.includes(1)) this.unlockedRegions.unshift(1)
+      const m = (id: string) => migrateLegacyStageId(id, savedStageOrder)[0]!
+      const mAll = (ids: string[]) => [...new Set(ids.flatMap((id) => migrateLegacyStageId(id, savedStageOrder)))]
+      const regions = (ids: number[]) => {
+        const out = savedStageOrder < 3 ? migrateLegacyRegionIds(ids) : ids
+        if (!out.includes(1)) out.unshift(1)
+        return out
+      }
+      const progress = (p: Record<string, StageProgress>) => Object.fromEntries(Object.entries(p).map(([k, v]) => [m(k), v]))
+      this.unlockedRegions = regions(this.unlockedRegions)
       this.currentStageId = m(this.currentStageId)
       if (this.travel) this.travel.to = m(this.travel.to)
       if (this.faint) this.faint.returnTo = m(this.faint.returnTo)
-      this.clearedStages = [...new Set(this.clearedStages.map(m))]
-      this.stageProgress = Object.fromEntries(Object.entries(this.stageProgress).map(([k, v]) => [m(k), v]))
+      this.clearedStages = mAll(this.clearedStages)
+      this.stageProgress = progress(this.stageProgress)
+      // 다른 난이도의 진행도
+      for (const p of Object.values(this.diffProgress ?? {})) {
+        if (!p || typeof p !== 'object') continue
+        if (typeof p.currentStageId === 'string') p.currentStageId = m(p.currentStageId)
+        if (Array.isArray(p.clearedStages)) p.clearedStages = mAll(p.clearedStages)
+        if (p.stageProgress && typeof p.stageProgress === 'object') p.stageProgress = progress(p.stageProgress)
+        if (Array.isArray(p.unlockedRegions)) p.unlockedRegions = regions(p.unlockedRegions)
+      }
     },
     /** 불러온 저장 데이터 보정 */
     /** savedStageOrder = 저장 데이터의 stageOrder (없으면 이전 순서) */
@@ -2494,7 +2523,7 @@ export const useGameStore = defineStore('game', {
         (p) =>
           p.unlockedRegions.includes(region.id) &&
           region.stages.some(
-            (s) => s.name === stageName && (s.id === p.currentStageId || p.clearedStages.includes(s.id) || !!p.stageProgress[s.id]),
+            (s) => (s.name === stageName || s.base === stageName) && (s.id === p.currentStageId || p.clearedStages.includes(s.id) || !!p.stageProgress[s.id]),
           ),
       )
     },
@@ -3457,7 +3486,10 @@ export const useGameStore = defineStore('game', {
       //   파도타기·낚싯대가 없어 만날 수 없는 포켓몬은 빼고 판단
       // 수상 스테이지에 들어갈 수 없으면 건너뜀
       const i = found.region.stages.indexOf(found.stage)
-      const next = found.region.stages.slice(i + 1).find((st) => st.kind !== 'water' || !!this.stageEncounters(st))
+      // 출현 포켓몬 구성이 같은 버전별 스테이지(방금 클리어한 것과 alt 가 같음)는 건너뜀
+      const next = found.region.stages
+        .slice(i + 1)
+        .find((st) => (st.kind !== 'water' || !!this.stageEncounters(st)) && !(st.alt && st.alt === found.stage.alt))
       const dex = this.stageMode === 'dex' && this.dexModeReady
       const advance = this.stageMode === 'advance' || (this.stageMode === 'dex' && (!dex || this.stageDexReachableDone(found.stage) !== false))
       if (!advance) return
@@ -3470,7 +3502,7 @@ export const useGameStore = defineStore('game', {
           (st) =>
             st !== found.stage &&
             this.stageUnlocked(st.id) &&
-            (this.stageDexReachableDone(st) === false || !this.clearedStages.includes(st.id)),
+            (this.stageDexReachableDone(st) === false || !this.stageDone(st, found.region)),
         )
       if (dexTarget && dexTarget.id !== next?.id) {
         const back = found.region.stages.indexOf(dexTarget) < i
@@ -3505,7 +3537,7 @@ export const useGameStore = defineStore('game', {
       }
       // 아직 클리어하지 않은 가장 앞 스테이지 (모두 클리어했으면 첫 스테이지)
       const stage =
-        nextRegion.stages.find((st) => !this.clearedStages.includes(st.id) && this.stageUnlocked(st.id)) ?? nextRegion.stages[0]
+        nextRegion.stages.find((st) => !this.stageDone(st, nextRegion) && this.stageUnlocked(st.id)) ?? nextRegion.stages[0]
       if (!stage) return
       log.push(`${nextRegion.title}의 ${stage.id} ${ro(stage.name)} 이동합니다.`, 'info')
       this.arrive(stage.id)

@@ -8,7 +8,7 @@ import type { Gimmick } from '../core/gimmicks'
 import type { Weather } from '../core/battle'
 import { ENCOUNTERS, type EncounterSet } from './encounters'
 import { KANTO_JOHTO_MAP, KANTO_MAP } from './maps/kantoJohto'
-import { LEGACY_REGIONS, LEGACY_V1, LEGACY_V2 } from './legacyStages'
+import { LEGACY_REGIONS, LEGACY_V1, LEGACY_V2, LEGACY_V3 } from './legacyStages'
 import type { RegionMap } from './maps/types'
 
 export interface Stage {
@@ -22,6 +22,10 @@ export interface Stage {
   kind: 'land' | 'water'
   /** 출현표. 데이터가 아직 없는 지방은 undefined */
   encounters?: EncounterSet
+  /** 버전별로 나누기 전 이름 (나누지 않은 스테이지는 name 과 같음). 이전 저장 데이터 변환·기술가르침 조건용 */
+  base: string
+  /** 출현 포켓몬 구성이 같은 버전별 스테이지끼리 같은 값 → 그중 하나만 클리어하면 됨 */
+  alt?: string
 }
 
 export interface Region {
@@ -234,7 +238,7 @@ const PALDEA = [
   '에리어 제로',
 ]
 
-// 같은 지방도 작품(버전)별로 나눔. 스토리가 같은 버전 쌍(+피카츄판)은 하나로 묶고 출현표를 섞음
+// 같은 지방도 작품(버전)별로 나눔. 스토리가 같은 버전 쌍(+피카츄판)은 하나로 묶고, 출현표가 다른 장소는 버전별 스테이지로 나눔
 // 순서 = 발매 순 (히든 지방은 맨 뒤)
 const RAW: {
   key: string
@@ -284,13 +288,17 @@ const RAW: {
 // 없는 지방: 장소 이름만 나열
 function buildStages(regionId: number, regionKey: string, names: string[] = []): Stage[] {
   const data = ENCOUNTERS[regionKey]
+  // 육지 스테이지가 없는 장소의 수상 스테이지는 장소 이름 그대로 (버전별로 나눴으면 "장소 (버전)")
+  const landBases = new Set(data ? Object.entries(data.stages).filter(([, s]) => s.kind === 'land').map(([k, s]) => s.base ?? k) : [])
   const list: Omit<Stage, 'id'>[] = data
     ? data.order.map((key) => {
         const set = data.stages[key]!
-        const name = set.kind === 'water' && !data.stages[set.place] ? set.place : key
-        return { name, place: set.place, kind: set.kind, encounters: set }
+        const waterOnly = set.kind === 'water' && !landBases.has(set.place)
+        const base = waterOnly ? set.place : (set.base ?? key)
+        const name = waterOnly && set.ver ? `${set.place} (${set.ver})` : set.ver ? key : base
+        return { name, base, place: set.place, kind: set.kind, encounters: set, alt: set.alt }
       })
-    : names.map((name) => ({ name, place: name, kind: 'land' as const }))
+    : names.map((name) => ({ name, base: name, place: name, kind: 'land' as const }))
   return reorderWater(list).map((s, i) => ({ ...s, id: `${regionId}-${i + 1}` }))
 }
 
@@ -347,20 +355,33 @@ export const REGIONS: Region[] = RAW.map((r, i) => ({
 
 const regionByKey = (key: string) => REGIONS.find((r) => r.key === key)
 
+/** 버전별로 나누기 전 이름이 name 인 스테이지들 (나뉜 스테이지 전부) */
+const stagesOfBase = (key: string, name: string | undefined) =>
+  name == null ? [] : (regionByKey(key)?.stages.filter((s) => s.base === name).map((s) => s.id) ?? [])
+
 /**
- * 지방을 작품별로 나누기 전 저장 데이터(stageOrder 1·2)의 스테이지 id → 현재 id.
- * 관동·성도는 이름이 같은 스테이지로 (관동 → 적·녹·청·피카츄, 성도 → 금·은), 나머지 지방은 해당 지방의 첫 스테이지로
+ * 이전 저장 데이터의 스테이지 id → 현재 id 들 (버전별로 나뉜 스테이지면 전부, [0] = 대표).
+ * - stageOrder 1·2 (지방을 작품별로 나누기 전): 관동·성도는 이름이 같은 스테이지로
+ *   (관동 → 적·녹·청·피카츄, 성도 → 금·은), 나머지 지방은 해당 지방의 첫 스테이지로
+ * - stageOrder 3 (버전별 스테이지 분리 전): 같은 이름에서 나뉜 스테이지들로
  */
-export function migrateLegacyStageId(oldId: string, stageOrder: number): string {
+export function migrateLegacyStageId(oldId: string, stageOrder: number): string[] {
   const [r, n] = oldId.split('-').map(Number) as [number, number]
+  if (stageOrder >= 3) {
+    const key = REGIONS[r - 1]?.key
+    const names = key ? LEGACY_V3[key] : undefined
+    if (!key || !names) return [oldId]
+    const hit = stagesOfBase(key, names[n - 1])
+    return hit.length ? hit : [REGIONS[r - 1]!.stages[0]?.id ?? oldId]
+  }
   const keys = LEGACY_REGIONS[r - 1]
-  if (!keys) return oldId
+  if (!keys) return [oldId]
   const name = r === 1 ? (stageOrder === 1 ? LEGACY_V1 : LEGACY_V2)[n - 1] : undefined
   for (const key of keys) {
-    const hit = regionByKey(key)?.stages.find((s) => s.name === name)
-    if (hit) return hit.id
+    const hit = stagesOfBase(key, name)
+    if (hit.length) return hit
   }
-  return regionByKey(keys[0]!)?.stages[0]?.id ?? oldId
+  return [regionByKey(keys[0]!)?.stages[0]?.id ?? oldId]
 }
 
 /** 이전 저장 데이터의 해금 지방 번호 → 현재 번호 */

@@ -135,7 +135,7 @@ export function tutorTableProblems(): string[] {
     for (const src of [t.default, ...Object.values(t.moves ?? {})]) {
       const region = REGIONS.find((r) => r.key === src.region)
       if (!region) out.push(`${vg}: 지방 ${src.region} 없음`)
-      else if (!region.stages.some((s) => s.name === src.gate)) out.push(`${vg}: ${src.region} 에 스테이지 ${src.gate} 없음`)
+      else if (!region.stages.some((s) => s.name === src.gate || s.base === src.gate)) out.push(`${vg}: ${src.region} 에 스테이지 ${src.gate} 없음`)
     }
   }
   return [...new Set(out)]
