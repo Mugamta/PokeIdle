@@ -8,6 +8,7 @@ import { evolutions } from '../src/data/evolutions'
 import { EVO_ITEMS, SHOP_ITEMS } from '../src/data/shop'
 import { findStage, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS } from '../src/data/stages'
 import { LEGACY_V3 } from '../src/data/legacyStages'
+import { CONTENT_REGIONS, contentsOf } from '../src/data/contents'
 import { STARTERS, STARTER_LEVEL } from '../src/data/starters'
 import { wildMoveset } from '../src/core/battle'
 import { GIMMICKS } from '../src/core/gimmicks'
@@ -104,6 +105,20 @@ describe('스테이지', () => {
         }
     }
     expect([...new Set(problems)]).toEqual([])
+  })
+
+  test('콘텐츠: 지방이 있고, 도착 조건 스테이지가 실제로 있음', () => {
+    const problems: string[] = []
+    for (const key of CONTENT_REGIONS) {
+      const region = REGIONS.find((r) => r.key === key)
+      if (!region) {
+        problems.push(`지방 ${key} 없음`)
+        continue
+      }
+      for (const ct of contentsOf(key))
+        if (!region.stages.some((s) => s.name === ct.gate || s.base === ct.gate)) problems.push(`${key} ${ct.name}: ${ct.gate} 없음`)
+    }
+    expect(problems).toEqual([])
   })
 
   test('특수 기능마다 해금 지방이 있음', () => {

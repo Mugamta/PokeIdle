@@ -7,9 +7,14 @@ import { useStageViewStore } from '../stores/stageView'
 import StageDetail from './StageDetail.vue'
 import LeagueDialog from './LeagueDialog.vue'
 import PokeSprite from './PokeSprite.vue'
+import { CONTENT_KIND_LABEL, contentsOf, type Content } from '../data/contents'
 
 const view = useStageViewStore()
 const game = useGameStore()
+
+/** 지방의 콘텐츠 (필드가 아닌 곳: 기술 가르침·배틀시설·전설 퀘스트 등) */
+const contents = computed(() => contentsOf(view.region.key))
+const contentOpen = (ct: Content) => game.stageVisited(view.region.key, ct.gate)
 const showStages = ref(false)
 
 /** 정복한 스테이지 수: 클리어 + 도감 완성 (출현 정보가 없는 스테이지는 클리어만) */
@@ -140,6 +145,23 @@ watch(
         <StageDetail v-if="view.stageId === stage.id" :stage="stage" />
       </li>
     </ul>
+
+    <!-- 콘텐츠: 필드는 아니지만 가야 하는 곳·특별한 콘텐츠 -->
+    <template v-if="contents.length">
+      <h3 class="content-title">콘텐츠</h3>
+      <ul class="list">
+        <li v-for="(ct, i) in contents" :key="i" class="item content" :class="{ locked: !contentOpen(ct) }">
+          <div class="chead">
+            <span class="tag" :class="`kind-${ct.kind}`">{{ CONTENT_KIND_LABEL[ct.kind] }}</span>
+            <span class="name">{{ ct.name }}</span>
+            <span v-if="!contentOpen(ct)" class="tag lock" :title="`${ct.gate}에 도착하면 열립니다`">🔒</span>
+            <span v-else-if="!ct.ready" class="tag soon">준비 중</span>
+          </div>
+          <small class="cplace">📍 {{ ct.place }}</small>
+          <small class="cdesc">{{ ct.desc }}</small>
+        </li>
+      </ul>
+    </template>
   </div>
 
   <!-- 지방 목록: 스타팅 포켓몬이 있는 큰 카드 -->
@@ -465,6 +487,50 @@ watch(
 .tag.water {
   background: #234a73;
   color: #a8d0ff;
+}
+
+.content-title {
+  margin: 18px 0 8px;
+  font-size: 15px;
+}
+.item.content {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.chead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chead .name {
+  flex: 1;
+}
+.cplace,
+.cdesc {
+  color: #8a8a96;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.tag.kind-tutor {
+  background: #2f4f6b;
+  color: #cfe6ff;
+}
+.tag.kind-facility {
+  background: #5c3a1e;
+  color: #ffd8a8;
+}
+.tag.kind-event {
+  background: #2f5a4a;
+  color: #b8f0d8;
+}
+.tag.kind-legend {
+  background: #4a2f6b;
+  color: #e0c8ff;
+}
+.tag.soon {
+  background: #3a3a44;
+  color: #a0a0aa;
 }
 
 /* 패널(.panel)의 padding 12px를 상쇄해 상단에 붙는 고정 헤더 */

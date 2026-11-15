@@ -128,6 +128,19 @@ export function tutorSource(vg: number, moveId: string): TutorSource | undefined
   return t ? (t.moves?.[moveId] ?? t.default) : undefined
 }
 
+/** 그 지방의 기술 가르침 장소들 (장소마다 도착 조건·비용 종류) */
+export function tutorPlacesOf(regionKey: string): { place: string; gate: string; costs: TutorCost[] }[] {
+  const out = new Map<string, { place: string; gate: string; costs: TutorCost[] }>()
+  for (const t of Object.values(VG))
+    for (const src of [t.default, ...Object.values(t.moves ?? {})]) {
+      if (src.region !== regionKey) continue
+      const cur = out.get(src.place) ?? { place: src.place, gate: src.gate, costs: [] }
+      if (!cur.costs.some((c) => JSON.stringify(c) === JSON.stringify(src.cost))) cur.costs.push(src.cost)
+      out.set(src.place, cur)
+    }
+  return [...out.values()]
+}
+
 /** 표에 쓰인 지방·스테이지 이름이 실제로 있는지 (테스트용) */
 export function tutorTableProblems(): string[] {
   const out: string[] = []
