@@ -7,13 +7,17 @@ import { useStageViewStore } from '../stores/stageView'
 import StageDetail from './StageDetail.vue'
 import LeagueDialog from './LeagueDialog.vue'
 import PokeSprite from './PokeSprite.vue'
-import { CONTENT_KIND_LABEL, contentsOf, type Content } from '../data/contents'
+import { CONTENT_KIND_LABEL, CONTENT_KINDS, CONTENT_NEED_LABEL, contentsOf, type Content } from '../data/contents'
 
 const view = useStageViewStore()
 const game = useGameStore()
 
 /** 지방의 콘텐츠 (필드가 아닌 곳: 기술 가르침·배틀시설·전설 퀘스트 등) */
 const contents = computed(() => contentsOf(view.region.key))
+/** 종류별로 묶음 (CONTENT_KINDS 순) */
+const contentGroups = computed(() =>
+  CONTENT_KINDS.map((kind) => ({ kind, items: contents.value.filter((ct) => ct.kind === kind) })).filter((g) => g.items.length),
+)
 const contentOpen = (ct: Content) => game.stageVisited(view.region.key, ct.gate)
 const showStages = ref(false)
 
@@ -148,19 +152,27 @@ watch(
 
     <!-- 콘텐츠: 필드는 아니지만 가야 하는 곳·특별한 콘텐츠 -->
     <template v-if="contents.length">
-      <h3 class="content-title">콘텐츠</h3>
-      <ul class="list">
-        <li v-for="(ct, i) in contents" :key="i" class="item content" :class="{ locked: !contentOpen(ct) }">
-          <div class="chead">
-            <span class="tag" :class="`kind-${ct.kind}`">{{ CONTENT_KIND_LABEL[ct.kind] }}</span>
-            <span class="name">{{ ct.name }}</span>
-            <span v-if="!contentOpen(ct)" class="tag lock" :title="`${ct.gate}에 도착하면 열립니다`">🔒</span>
-            <span v-else-if="!ct.ready" class="tag soon">준비 중</span>
-          </div>
-          <small class="cplace">📍 {{ ct.place }}</small>
-          <small class="cdesc">{{ ct.desc }}</small>
-        </li>
-      </ul>
+      <h3 class="content-title">콘텐츠 <small class="muted">{{ contents.length }}</small></h3>
+      <template v-for="g in contentGroups" :key="g.kind">
+        <h4 class="content-kind">
+          <span class="tag" :class="`kind-${g.kind}`">{{ CONTENT_KIND_LABEL[g.kind] }}</span>
+          <small class="muted">{{ g.items.length }}</small>
+        </h4>
+        <ul class="list">
+          <li v-for="(ct, i) in g.items" :key="i" class="item content" :class="{ locked: !contentOpen(ct) }">
+            <div class="chead">
+              <span class="name">{{ ct.name }}</span>
+              <span class="tag" :class="`need-${ct.need}`" title="방문: 가기만 하면 됨 · 기믹: 도구·조건·퍼즐 필요 · 특수: 별도 콘텐츠">{{
+                CONTENT_NEED_LABEL[ct.need]
+              }}</span>
+              <span v-if="!contentOpen(ct)" class="tag lock" :title="`${ct.gate}에 도착하면 열립니다`">🔒</span>
+              <span v-else-if="!ct.ready" class="tag soon">준비 중</span>
+            </div>
+            <small class="cplace">📍 {{ ct.place }}</small>
+            <small v-if="ct.desc" class="cdesc">{{ ct.desc }}</small>
+          </li>
+        </ul>
+      </template>
     </template>
   </div>
 
@@ -492,6 +504,41 @@ watch(
 .content-title {
   margin: 18px 0 8px;
   font-size: 15px;
+}
+.content-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 6px;
+  font-size: 13px;
+}
+.muted {
+  color: #8a8a96;
+  font-weight: normal;
+}
+.tag.need-visit {
+  background: #2a3a2f;
+  color: #a8e0b8;
+}
+.tag.need-gimmick {
+  background: #4a3a1e;
+  color: #ffd890;
+}
+.tag.need-special {
+  background: #3d2a5c;
+  color: #d8b8ff;
+}
+.tag.kind-gym {
+  background: #6b2f2f;
+  color: #ffd0d0;
+}
+.tag.kind-item,
+.tag.kind-gift,
+.tag.kind-fossil,
+.tag.kind-special,
+.tag.kind-minigame {
+  background: #34404c;
+  color: #d0e0f0;
 }
 .item.content {
   flex-direction: column;
