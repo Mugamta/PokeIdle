@@ -10,6 +10,12 @@ Pokémon and all related names, characters, and imagery are trademarks and © of
 포켓몬 및 관련 명칭·캐릭터·이미지의 저작권과 상표권은 각 권리자에게 있습니다.
 본 프로젝트는 어떠한 수익(광고, 후원, 유료 아이템 등)도 얻지 않습니다.
 
+### Takedown requests / 삭제 요청
+
+If you are a rights holder and would like this project removed, it will be taken down in full immediately upon request. Please contact us via a GitHub issue or the email address on the repository owner's GitHub profile.
+
+권리자께서 요청하시면 프로젝트 전체를 즉시 삭제합니다. GitHub 이슈 또는 저장소 소유자의 GitHub 프로필에 있는 이메일로 연락해 주세요.
+
 ---
 
 ## Pokémon Sprites
@@ -639,3 +645,9 @@ All background music and sound effects are original compositions, synthesized in
 **Source:** [PokéAPI](https://pokeapi.co/) ([GitHub](https://github.com/PokeAPI/pokeapi)): Pokémon, moves, abilities, items, types, learnsets, and encounter data.
 
 PokéAPI code is licensed under the BSD 3-Clause License. The underlying game data is © Nintendo / Game Freak / The Pokémon Company.
+
+**Descriptions:** Move, ability, and item description texts (English / Japanese / Korean) are the official in-game texts from the main series games, © Nintendo / Game Freak / The Pokémon Company.
+
+**Trainer data:** Mainline trainer parties (Gen 1–4) are taken from the [pret](https://github.com/pret) disassembly / decompilation projects. The underlying game data is © Nintendo / Game Freak / The Pokémon Company.
+
+**Usage statistics:** Move, item, and nature usage data (`public/data/usage/`) is derived from the monthly [Smogon usage statistics](https://www.smogon.com/stats/) of Pokémon Showdown battles.

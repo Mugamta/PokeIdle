@@ -244,6 +244,11 @@ const credits = computed(() => {
           Pokémon © Nintendo / Creatures Inc. / GAME FREAK inc. / The Pokémon Company. This is a non-commercial fan project
           and is not affiliated with or endorsed by them.
         </p>
+        <p>
+          권리자께서 요청하시면 프로젝트 전체를 즉시 삭제합니다.
+          <a href="https://github.com/Mugamta/PokeIdle/issues" target="_blank" rel="noopener">GitHub 이슈</a>
+          또는 저장소 소유자의 GitHub 프로필에 있는 이메일로 연락해 주세요.
+        </p>
       </section>
 
       <section class="card">
@@ -261,6 +266,12 @@ const credits = computed(() => {
           </dd>
           <dt><a href="https://pokeapi.co/" target="_blank" rel="noopener">PokeAPI</a></dt>
           <dd>포켓몬·기술·특성·출현 등 게임 데이터.</dd>
+          <dt>공식 게임 문장</dt>
+          <dd>기술·특성·도구 설명문 (© Nintendo / Game Freak / The Pokémon Company).</dd>
+          <dt><a href="https://github.com/pret" target="_blank" rel="noopener">pret</a></dt>
+          <dd>1~4세대 본편 트레이너 데이터 (디스어셈블리·디컴파일 프로젝트).</dd>
+          <dt><a href="https://www.smogon.com/stats/" target="_blank" rel="noopener">Smogon 사용률 통계</a></dt>
+          <dd>Pokémon Showdown 배틀의 기술·도구·성격 사용률.</dd>
         </dl>
       </section>
 
