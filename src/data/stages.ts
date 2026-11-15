@@ -8,7 +8,7 @@ import type { Gimmick } from '../core/gimmicks'
 import type { Weather } from '../core/battle'
 import { ENCOUNTERS, type EncounterSet } from './encounters'
 import { KANTO_JOHTO_MAP, KANTO_MAP } from './maps/kantoJohto'
-import { LEGACY_REGIONS, LEGACY_V1, LEGACY_V2, LEGACY_V3 } from './legacyStages'
+import { LEGACY_REGIONS, LEGACY_V1, LEGACY_V2, LEGACY_V3, LEGACY_V4 } from './legacyStages'
 import type { RegionMap } from './maps/types'
 
 export interface Stage {
@@ -288,15 +288,10 @@ const RAW: {
 // 없는 지방: 장소 이름만 나열
 function buildStages(regionId: number, regionKey: string, names: string[] = []): Stage[] {
   const data = ENCOUNTERS[regionKey]
-  // 육지 스테이지가 없는 장소의 수상 스테이지는 장소 이름 그대로 (버전별로 나눴으면 "장소 (버전)")
-  const landBases = new Set(data ? Object.entries(data.stages).filter(([, s]) => s.kind === 'land').map(([k, s]) => s.base ?? k) : [])
   const list: Omit<Stage, 'id'>[] = data
     ? data.order.map((key) => {
         const set = data.stages[key]!
-        const waterOnly = set.kind === 'water' && !landBases.has(set.place)
-        const base = waterOnly ? set.place : (set.base ?? key)
-        const name = waterOnly && set.ver ? `${set.place} (${set.ver})` : set.ver ? key : base
-        return { name, base, place: set.place, kind: set.kind, encounters: set, alt: set.alt }
+        return { name: key, base: set.base ?? key, place: set.place, kind: set.kind, encounters: set, alt: set.alt }
       })
     : names.map((name) => ({ name, base: name, place: name, kind: 'land' as const }))
   return reorderWater(list).map((s, i) => ({ ...s, id: `${regionId}-${i + 1}` }))
@@ -363,13 +358,13 @@ const stagesOfBase = (key: string, name: string | undefined) =>
  * 이전 저장 데이터의 스테이지 id → 현재 id 들 (버전별로 나뉜 스테이지면 전부, [0] = 대표).
  * - stageOrder 1·2 (지방을 작품별로 나누기 전): 관동·성도는 이름이 같은 스테이지로
  *   (관동 → 적·녹·청·피카츄, 성도 → 금·은), 나머지 지방은 해당 지방의 첫 스테이지로
- * - stageOrder 3 (버전별 스테이지 분리 전): 같은 이름에서 나뉜 스테이지들로
+ * - stageOrder 3·4 (버전별 / 구역·조우 방법별 분리 전): 그 스테이지에서 나뉜 스테이지들로 (base 가 같음)
  */
 export function migrateLegacyStageId(oldId: string, stageOrder: number): string[] {
   const [r, n] = oldId.split('-').map(Number) as [number, number]
   if (stageOrder >= 3) {
     const key = REGIONS[r - 1]?.key
-    const names = key ? LEGACY_V3[key] : undefined
+    const names = key ? (stageOrder === 3 ? LEGACY_V3 : LEGACY_V4)[key] : undefined
     if (!key || !names) return [oldId]
     const hit = stagesOfBase(key, names[n - 1])
     return hit.length ? hit : [REGIONS[r - 1]!.stages[0]?.id ?? oldId]

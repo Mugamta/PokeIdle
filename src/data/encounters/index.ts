@@ -28,11 +28,11 @@ export type EncounterSet = {
   vg: string
   /** 수상 스테이지: 조우 방법별 출현표 (가진 수단에 따라 섞어서 씀) */
   methods?: Partial<Record<WaterMethod, PhasedEntries>>
-  /** 버전별로 나눈 스테이지: 나누기 전 이름 (예: '1번도로') */
+  /** 출현 데이터의 PokeAPI 버전 (예: ['red', 'blue']) */
+  versions?: string[]
+  /** 나누기 전(stageOrder 3) 스테이지 이름. 이름과 같으면 없음 */
   base?: string
-  /** 버전별로 나눈 스테이지: 버전 표기 (예: '적·청') */
-  ver?: string
-  /** 출현 포켓몬 구성이 같은(레벨·출현율만 다른) 버전별 스테이지끼리 같은 값 → 하나만 클리어하면 됨 */
+  /** 같은 장소·방법에서 나뉜 스테이지 중 출현 포켓몬 구성이 같은(레벨·출현율만 다른) 것끼리 같은 값 → 하나만 클리어하면 됨 */
   alt?: string
 } & PhasedEntries
 

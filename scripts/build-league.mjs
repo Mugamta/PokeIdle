@@ -3,6 +3,7 @@
 //
 // 지방(작품) key → 도전 순서대로 5명. 첫 대전 엔트리만 씀 (재대결 엔트리 제외)
 // 챔피언이 플레이어 스타팅에 따라 엔트리가 바뀌는 작품(라이벌 챔피언)은 variants 에 모두 넣음
+// 한 지방에 묶인 버전의 리그가 다르면 "지방 key:버전" 으로 따로 (src/data/league.ts 의 LEAGUE_VERSIONS)
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,6 +15,7 @@ const OUT = path.join(ROOT, '..', 'src', 'data', 'league.json')
 // [작품 파일, [트레이너 id 또는 id 목록(스타팅별 변형)] ]
 const LEAGUES = {
   'kanto-rby': ['red-blue', ['LORELEI_1', 'BRUNO_1', 'AGATHA_1', 'LANCE_1', ['RIVAL3_1', 'RIVAL3_2', 'RIVAL3_3']]],
+  'kanto-rby:yellow': ['yellow', ['LORELEI_1', 'BRUNO_1', 'AGATHA_1', 'LANCE_1', ['RIVAL3_1', 'RIVAL3_2', 'RIVAL3_3']]],
   'johto-gs': ['gold-silver', ['WILL_WILL1', 'KOGA_KOGA1', 'BRUNO_BRUNO1', 'KAREN_KAREN1', 'CHAMPION_LANCE']],
   'johto-c': ['crystal', ['WILL_WILL1', 'KOGA_KOGA1', 'BRUNO_BRUNO1', 'KAREN_KAREN1', 'CHAMPION_LANCE']],
   'hoenn-rs': ['ruby-sapphire', ['SIDNEY', 'PHOEBE', 'GLACIA', 'DRAKE', 'STEVEN']],

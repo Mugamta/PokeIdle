@@ -10,6 +10,7 @@ import { loadLearnMethods } from '../src/data/dex'
 import { pickAutoBall, rankAutoBalls } from '../src/data/shop'
 import { useBattleLogStore } from '../src/stores/battleLog'
 import { REGIONS } from '../src/data/stages'
+import { leagueOf } from '../src/data/league'
 
 beforeAll(loadAllData)
 
@@ -190,6 +191,32 @@ describe('버전별 스테이지', () => {
     expect(game.stageDone(named('22번도로 (피카츄)'), kanto())).toBe(false)
     expect(game.stageUnlocked(named('2번도로 (적)').id)).toBe(false)
   })
+
+  test('피카츄판 스테이지는 피카츄판 기술 배치(vg)로, 적·청과 따로', () => {
+    for (const s of kanto().stages) {
+      const v = s.encounters!.versions!
+      expect(v.includes('yellow') && v.length > 1, s.name).toBe(false)
+      expect(s.encounters!.vg, s.name).toBe(v.includes('yellow') ? 'yellow' : 'red-blue')
+    }
+  })
+
+  test('층·구역과 조우 방법(박치기·바위깨기)은 별도 스테이지', () => {
+    expect(named('달맞이산 B1F (적·청)').place).toBe('달맞이산')
+    const johto = REGIONS.find((r) => r.key === 'johto-gs')!
+    const headbutt = johto.stages.find((s) => s.name === '29번도로 (박치기)')!
+    const walk = johto.stages.find((s) => s.name === '29번도로')!
+    expect(headbutt.base).toBe('29번도로')
+    expect(headbutt.encounters).not.toEqual(walk.encounters)
+  })
+
+  test('stageOrder 4 저장 데이터 변환: 같은 장소에서 나뉜 스테이지들로', () => {
+    const game = useGameStore()
+    // stageOrder 4 순서: 1-1 1번도로 (적·청), 1-2 1번도로 (피카츄), 1-3 22번도로 (적)
+    game.$patch({ currentStageId: '1-3', clearedStages: ['1-1'], unlockedRegions: [1] })
+    game.validate(4)
+    expect(game.clearedStages).toEqual([named('1번도로 (적·청)').id, named('1번도로 (피카츄)').id])
+    expect(findStage(game.currentStageId)?.stage.base).toBe('22번도로')
+  })
 })
 
 describe('상점', () => {
@@ -206,8 +233,8 @@ describe('상점', () => {
 })
 
 describe('낚싯대', () => {
-  // 관동(적·녹·청·피카츄) 22번도로 (수상·적·청): 파도타기 출현 없음, 낚싯대별 출현표만 있음
-  const waterStage = () => REGIONS[0]!.stages.find((s) => s.name === '22번도로 (수상·적·청)')!
+  // 관동(적·녹·청·피카츄) 22번도로 (수상, 적·청): 파도타기 출현 없음, 낚싯대별 출현표만 있음
+  const waterStage = () => REGIONS[0]!.stages.find((s) => s.name === '22번도로 (수상, 적·청)')!
 
   test('낚싯대마다 출현표가 다르고, 고른 낚싯대로만 낚임', () => {
     const game = useGameStore()
@@ -940,7 +967,7 @@ describe('알 기술·기술가르침', () => {
     const src = tutorOptions('pikachu').flatMap((o) => o.sources.map((s) => ({ move: o.move, s }))).find((x) => x.s.cost.bp)!
     const region = REGIONS.find((r) => r.key === src.s.region)!
     game.unlockedRegions.push(region.id)
-    game.clearedStages.push(region.stages.find((s) => s.name === src.s.gate)!.id)
+    game.clearedStages.push(region.stages.find((s) => s.base === src.s.gate)!.id)
     expect(game.learnByTutor(0, src.move, src.s)).toBe(false)
     game.bp = src.s.cost.bp!
     expect(game.learnByTutor(0, src.move, src.s, 'thunder-shock')).toBe(true)
@@ -998,6 +1025,25 @@ describe('포켓몬 리그', () => {
     expect(game.league).toBeNull()
     expect(game.leagueCleared).toContain(kanto().key)
     expect(findStage(game.currentStageId)?.region.id).toBe(johto().id)
+  })
+
+  test('버전별 리그: 피카츄판 리그는 피카츄판 챔피언로드에서 피카츄판 엔트리로', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter('mewtwo', ['psychic']))
+    game.clearedStages = kanto().stages.map((s) => s.id)
+    expect(game.startLeague(kanto().key, false, 'kanto-rby:yellow')).toBe(true)
+    expect(game.league).toMatchObject({ region: kanto().key, id: 'kanto-rby:yellow' })
+    const here = findStage(game.currentStageId)!.stage
+    expect(here.place).toBe('챔피언로드')
+    expect(here.encounters?.versions).toContain('yellow')
+    expect(game.leagueTrainer).toEqual(leagueOf(kanto(), 'kanto-rby:yellow')![0])
+    let guard = 0
+    while (game.league && guard++ < 40) {
+      if (!game.enemy) game.sendLeagueMon()
+      beatMon(game)
+    }
+    expect(game.leagueCleared).toContain(kanto().key)
   })
 
   test('센터에 가면(패배·회복 버튼) 도전 기록이 초기화됨', () => {

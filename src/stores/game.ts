@@ -216,9 +216,9 @@ export const AUTO_GIMMICK_LABELS: Record<AutoGimmick, string> = { off: '안 씀'
 
 /**
  * 스테이지 순서 버전. 2 = 수상 스테이지를 레벨에 맞게 뒤로 옮김, 3 = 같은 지방도 작품별로 나눔,
- * 4 = 버전마다 출현표가 다른 스테이지를 버전별로 나눔
+ * 4 = 버전마다 출현표가 다른 스테이지를 버전별로 나눔, 5 = 구역(층)·조우 방법·버전 그룹별로도 나눔
  */
-const STAGE_ORDER = 4
+const STAGE_ORDER = 5
 
 /** 보스 등장 연출 시간 */
 export const BOSS_INTRO_MS = 2400
@@ -633,6 +633,8 @@ export interface EnemyTrainer {
 export interface LeagueRun {
   /** 리그가 있는 지방 key */
   region: string
+  /** 리그 id (버전별 리그). 없으면 지방의 기본 리그 */
+  id?: string
   /** 지금 상대 중인 트레이너 (0~4) */
   trainer: number
   /** 그 트레이너의 몇 번째 포켓몬과 싸울 차례인지 */
@@ -1113,7 +1115,7 @@ export const useGameStore = defineStore('game', {
     /** 진행 중인 리그에서 지금 상대하는 트레이너 */
     leagueTrainer: (s): LeagueTrainer | null => {
       const run = s.league
-      return (run && leagueOf({ key: run.region })?.[run.trainer]) ?? null
+      return (run && leagueOf({ key: run.region }, run.id)?.[run.trainer]) ?? null
     },
     /** 스테이지 출현 포켓몬을 모두 잡았는지 (출현 정보가 없으면 null) */
     stageDexDone: (s) => (stage: Stage): boolean | null => {
@@ -1329,7 +1331,7 @@ export const useGameStore = defineStore('game', {
       // 포켓몬 리그: 제패 기록 정리, 진행 중인 도전이 데이터와 맞지 않으면 취소
       if (!Array.isArray(this.leagueCleared)) this.leagueCleared = []
       const run = this.league
-      const runTrainers = run && leagueOf({ key: run.region })
+      const runTrainers = run && leagueOf({ key: run.region }, run.id)
       if (run && (!runTrainers || !runTrainers[run.trainer] || !Number.isInteger(run.mon) || run.mon < 0)) this.league = null
       if (!this.league && this.enemy?.trainer) this.enemy = null
       // 이전 저장 데이터 호환: 전체 조우 기록이 없으면 스테이지별 조우 기록으로 채움
@@ -3544,11 +3546,14 @@ export const useGameStore = defineStore('game', {
     },
 
     // ---------- 포켓몬 리그 ----------
-    /** 리그 도전 시작: 리그 장소(챔피언로드)로 바로 가서 사천왕 1번부터. auto = 자동 전투 켜기/끄기 */
-    startLeague(regionKey: string, auto?: boolean): boolean {
+    /**
+     * 리그 도전 시작: 리그 장소(챔피언로드)로 바로 가서 사천왕 1번부터. auto = 자동 전투 켜기/끄기,
+     * leagueId = 버전별 리그 중 고른 것 (없으면 지방의 기본 리그)
+     */
+    startLeague(regionKey: string, auto?: boolean, leagueId: string = regionKey): boolean {
       const region = REGIONS.find((r) => r.key === regionKey)
-      const trainers = region && leagueOf(region)
-      const stage = region && leagueStage(region)
+      const trainers = region && leagueOf(region, leagueId)
+      const stage = region && leagueStage(region, leagueId)
       if (!region || !trainers || !stage || this.league || this.faint || !this.party.length || !this.leagueReady(region)) return false
       const champion = trainers[trainers.length - 1]!
       this.travel = null
@@ -3561,6 +3566,7 @@ export const useGameStore = defineStore('game', {
       }
       this.playerStages = {}
       this.league = { region: regionKey, trainer: 0, mon: 0, variant: pickVariant(champion, this.party[0]?.species) }
+      if (leagueId !== regionKey) this.league.id = leagueId
       if (auto !== undefined) this.setAuto(auto)
       const log = useBattleLogStore()
       log.divider()
@@ -3592,7 +3598,7 @@ export const useGameStore = defineStore('game', {
       if (run.mon < team.length) return
       log.push(`${trainerLabel(t)}에게 승리했다!`, 'good')
       sfx('clear', turnSfxDelay + 0.5)
-      const trainers = leagueOf({ key: run.region })!
+      const trainers = leagueOf({ key: run.region }, run.id)!
       run.trainer++
       run.mon = 0
       const next = trainers[run.trainer]

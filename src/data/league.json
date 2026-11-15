@@ -471,6 +471,480 @@
    ]
   }
  ],
+ "kanto-rby:yellow": [
+  {
+   "id": "LORELEI",
+   "name": "칸나",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "dewgong",
+      "level": 54,
+      "iv": 17,
+      "moves": [
+       "bubble-beam",
+       "aurora-beam",
+       "rest",
+       "take-down"
+      ]
+     },
+     {
+      "species": "cloyster",
+      "level": 53,
+      "iv": 17,
+      "moves": [
+       "supersonic",
+       "clamp",
+       "ice-beam",
+       "spike-cannon"
+      ]
+     },
+     {
+      "species": "slowbro",
+      "level": 54,
+      "iv": 17,
+      "moves": [
+       "psychic",
+       "surf",
+       "withdraw",
+       "amnesia"
+      ]
+     },
+     {
+      "species": "jynx",
+      "level": 56,
+      "iv": 17,
+      "moves": [
+       "double-slap",
+       "ice-punch",
+       "lovely-kiss",
+       "thrash"
+      ]
+     },
+     {
+      "species": "lapras",
+      "level": 56,
+      "iv": 17,
+      "moves": [
+       "body-slam",
+       "confuse-ray",
+       "blizzard",
+       "hydro-pump"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "BRUNO",
+   "name": "시바",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "onix",
+      "level": 53,
+      "iv": 17,
+      "moves": [
+       "rock-slide",
+       "screech",
+       "slam",
+       "dig"
+      ]
+     },
+     {
+      "species": "hitmonchan",
+      "level": 55,
+      "iv": 17,
+      "moves": [
+       "ice-punch",
+       "thunder-punch",
+       "fire-punch",
+       "double-team"
+      ]
+     },
+     {
+      "species": "hitmonlee",
+      "level": 55,
+      "iv": 17,
+      "moves": [
+       "double-kick",
+       "mega-kick",
+       "high-jump-kick",
+       "double-team"
+      ]
+     },
+     {
+      "species": "onix",
+      "level": 56,
+      "iv": 17,
+      "moves": [
+       "rock-slide",
+       "screech",
+       "slam",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "machamp",
+      "level": 58,
+      "iv": 17,
+      "moves": [
+       "leer",
+       "karate-chop",
+       "strength",
+       "submission"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "AGATHA",
+   "name": "국화",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "gengar",
+      "level": 56,
+      "iv": 17,
+      "moves": [
+       "confuse-ray",
+       "substitute",
+       "lick",
+       "mega-drain"
+      ]
+     },
+     {
+      "species": "golbat",
+      "level": 56,
+      "iv": 17,
+      "moves": [
+       "supersonic",
+       "toxic",
+       "wing-attack",
+       "leech-life"
+      ]
+     },
+     {
+      "species": "haunter",
+      "level": 55,
+      "iv": 17,
+      "moves": [
+       "confuse-ray",
+       "lick",
+       "hypnosis",
+       "dream-eater"
+      ]
+     },
+     {
+      "species": "arbok",
+      "level": 58,
+      "iv": 17,
+      "moves": [
+       "wrap",
+       "glare",
+       "screech",
+       "acid"
+      ]
+     },
+     {
+      "species": "gengar",
+      "level": 60,
+      "iv": 17,
+      "moves": [
+       "confuse-ray",
+       "psychic",
+       "hypnosis",
+       "dream-eater"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "LANCE",
+   "name": "목호",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "gyarados",
+      "level": 58,
+      "iv": 17,
+      "moves": [
+       "dragon-rage",
+       "leer",
+       "hydro-pump",
+       "hyper-beam"
+      ]
+     },
+     {
+      "species": "dragonair",
+      "level": 56,
+      "iv": 17,
+      "moves": [
+       "thunder-wave",
+       "slam",
+       "thunderbolt",
+       "hyper-beam"
+      ]
+     },
+     {
+      "species": "dragonair",
+      "level": 56,
+      "iv": 17,
+      "moves": [
+       "bubble-beam",
+       "wrap",
+       "ice-beam",
+       "hyper-beam"
+      ]
+     },
+     {
+      "species": "aerodactyl",
+      "level": 60,
+      "iv": 17,
+      "moves": [
+       "wing-attack",
+       "swift",
+       "fly",
+       "hyper-beam"
+      ]
+     },
+     {
+      "species": "dragonite",
+      "level": 62,
+      "iv": 17,
+      "moves": [
+       "blizzard",
+       "fire-blast",
+       "thunder",
+       "hyper-beam"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "RIVAL3",
+   "name": "그린",
+   "title": "챔피언",
+   "champion": true,
+   "variants": [
+    [
+     {
+      "species": "sandslash",
+      "level": 61,
+      "iv": 17,
+      "moves": [
+       "slash",
+       "poison-sting",
+       "earthquake",
+       "fury-swipes"
+      ]
+     },
+     {
+      "species": "alakazam",
+      "level": 59,
+      "iv": 17,
+      "moves": [
+       "psybeam",
+       "recover",
+       "psychic",
+       "kinesis"
+      ]
+     },
+     {
+      "species": "exeggutor",
+      "level": 61,
+      "iv": 17,
+      "moves": [
+       "barrage",
+       "hypnosis",
+       "stomp",
+       "leech-seed"
+      ]
+     },
+     {
+      "species": "cloyster",
+      "level": 61,
+      "iv": 17,
+      "moves": [
+       "ice-beam",
+       "clamp",
+       "aurora-beam",
+       "spike-cannon"
+      ]
+     },
+     {
+      "species": "ninetales",
+      "level": 63,
+      "iv": 17,
+      "moves": [
+       "confuse-ray",
+       "tail-whip",
+       "quick-attack",
+       "fire-spin"
+      ]
+     },
+     {
+      "species": "jolteon",
+      "level": 65,
+      "iv": 17,
+      "moves": [
+       "pin-missile",
+       "thunder-wave",
+       "quick-attack",
+       "thunder"
+      ]
+     }
+    ],
+    [
+     {
+      "species": "sandslash",
+      "level": 61,
+      "iv": 17,
+      "moves": [
+       "slash",
+       "poison-sting",
+       "earthquake",
+       "fury-swipes"
+      ]
+     },
+     {
+      "species": "alakazam",
+      "level": 59,
+      "iv": 17,
+      "moves": [
+       "psybeam",
+       "recover",
+       "psychic",
+       "kinesis"
+      ]
+     },
+     {
+      "species": "exeggutor",
+      "level": 61,
+      "iv": 17,
+      "moves": [
+       "barrage",
+       "hypnosis",
+       "stomp",
+       "leech-seed"
+      ]
+     },
+     {
+      "species": "magneton",
+      "level": 61,
+      "iv": 17,
+      "moves": [
+       "thunderbolt",
+       "thunder-wave",
+       "swift",
+       "screech"
+      ]
+     },
+     {
+      "species": "cloyster",
+      "level": 63,
+      "iv": 17,
+      "moves": [
+       "ice-beam",
+       "clamp",
+       "aurora-beam",
+       "spike-cannon"
+      ]
+     },
+     {
+      "species": "flareon",
+      "level": 65,
+      "iv": 17,
+      "moves": [
+       "fire-spin",
+       "reflect",
+       "quick-attack",
+       "flamethrower"
+      ]
+     }
+    ],
+    [
+     {
+      "species": "sandslash",
+      "level": 61,
+      "iv": 17,
+      "moves": [
+       "slash",
+       "poison-sting",
+       "earthquake",
+       "fury-swipes"
+      ]
+     },
+     {
+      "species": "alakazam",
+      "level": 59,
+      "iv": 17,
+      "moves": [
+       "psybeam",
+       "recover",
+       "psychic",
+       "kinesis"
+      ]
+     },
+     {
+      "species": "exeggutor",
+      "level": 61,
+      "iv": 17,
+      "moves": [
+       "barrage",
+       "hypnosis",
+       "stomp",
+       "leech-seed"
+      ]
+     },
+     {
+      "species": "ninetales",
+      "level": 61,
+      "iv": 17,
+      "moves": [
+       "confuse-ray",
+       "tail-whip",
+       "quick-attack",
+       "fire-spin"
+      ]
+     },
+     {
+      "species": "magneton",
+      "level": 63,
+      "iv": 17,
+      "moves": [
+       "thunderbolt",
+       "thunder-wave",
+       "swift",
+       "screech"
+      ]
+     },
+     {
+      "species": "vaporeon",
+      "level": 65,
+      "iv": 17,
+      "moves": [
+       "aurora-beam",
+       "mist",
+       "quick-attack",
+       "hydro-pump"
+      ]
+     }
+    ]
+   ]
+  }
+ ],
  "johto-gs": [
   {
    "id": "WILL",

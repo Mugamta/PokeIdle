@@ -3,8 +3,8 @@
 // (상대할 사천왕·챔피언 엔트리, 자동 전투 여부, 내 파티 확인)
 import { computed, ref } from 'vue'
 import { speciesOf } from '../core/battle'
-import { leagueOf, requiredLeagueRegion } from '../data/league'
-import type { Region } from '../data/stages'
+import { leagueOf, leaguesOf, requiredLeagueRegion } from '../data/league'
+import { findStage, type Region } from '../data/stages'
 import { pickVariant, useGameStore } from '../stores/game'
 import HpBar from './HpBar.vue'
 import PokeSprite from './PokeSprite.vue'
@@ -15,7 +15,18 @@ const game = useGameStore()
 
 /** 제패해야 하는 리그의 지방 */
 const home = computed(() => requiredLeagueRegion(props.region))
-const trainers = computed(() => (home.value ? (leagueOf(home.value) ?? []) : []))
+/** 버전마다 리그가 다른 지방: 도전할 리그 선택 (도전 중이면 그 리그, 아니면 지금 있는 스테이지의 버전) */
+const options = computed(() => (home.value ? leaguesOf(home.value) : []))
+const picked = ref<string | null>(null)
+const leagueId = computed(() => {
+  const run = game.league
+  if (run && run.region === home.value?.key) return run.id ?? run.region
+  if (picked.value && options.value.some((o) => o.id === picked.value)) return picked.value
+  const here = findStage(game.currentStageId)
+  const versions = here?.region.key === home.value?.key ? here?.stage.encounters?.versions : undefined
+  return (versions && options.value.find((o) => o.versions?.some((v) => versions.includes(v)))?.id) ?? options.value[0]?.id ?? ''
+})
+const trainers = computed(() => (home.value ? (leagueOf(home.value, leagueId.value) ?? []) : []))
 const ready = computed(() => !!home.value && game.leagueReady(home.value))
 const clearedCount = computed(
   () => home.value?.stages.filter((st) => game.stageDone(st, home.value!) || game.waterLocked(st.id)).length ?? 0,
@@ -42,7 +53,7 @@ const reason = computed(() => {
 
 function challenge() {
   if (!home.value) return
-  if (game.startLeague(home.value.key, game.autoUnlocked ? auto.value : undefined)) emit('close')
+  if (game.startLeague(home.value.key, game.autoUnlocked ? auto.value : undefined, leagueId.value)) emit('close')
 }
 const hpOf = (i: number) => {
   const m = game.party[i]!
@@ -64,6 +75,18 @@ const hpOf = (i: number) => {
       </p>
 
       <template v-if="home">
+        <div v-if="options.length > 1" class="versions" role="group" aria-label="리그 버전">
+          <button
+            v-for="o in options"
+            :key="o.id"
+            type="button"
+            :class="{ on: leagueId === o.id }"
+            :disabled="!!game.league"
+            @click="picked = o.id"
+          >
+            {{ o.label }}
+          </button>
+        </div>
         <h3>상대</h3>
         <p class="muted">사천왕 4명과 챔피언을 연달아 상대합니다. 도전을 시작하면 파티 전원의 HP·PP·상태이상이 회복됩니다. 트레이너 사이에는 회복하지 않으며, 도전 중에는 회복 버튼이 포기 버튼으로 바뀌며, 패배하거나 포기하면 포켓몬센터로 가서 처음부터 다시 도전해야 합니다. 가방 아이템은 쓸 수 있습니다.</p>
         <ol class="trainers">
@@ -111,6 +134,20 @@ const hpOf = (i: number) => {
 </template>
 
 <style scoped>
+.versions {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.versions button {
+  flex: 1;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.versions button.on {
+  font-weight: 700;
+  outline: 2px solid currentColor;
+}
 .overlay {
   position: fixed;
   inset: 0;

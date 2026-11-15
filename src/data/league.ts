@@ -26,8 +26,32 @@ export interface LeagueTrainer {
 
 const LEAGUES = LEAGUE_JSON as Record<string, LeagueTrainer[]>
 
-/** 지방의 리그 (사천왕 → 챔피언 순서). 데이터가 없는 지방은 undefined */
-export const leagueOf = (region: Pick<Region, 'key'>): LeagueTrainer[] | undefined => LEAGUES[region.key]
+/** 지방의 리그 중 하나 (한 지방에 묶인 버전마다 리그가 다르면 여러 개) */
+export interface LeagueOption {
+  /** 리그 id = league.json 의 key (기본 리그는 지방 key, 버전별 리그는 "지방 key:버전") */
+  id: string
+  /** 버전 표기 (리그가 하나뿐인 지방은 '') */
+  label: string
+  /** 이 리그의 PokeAPI 버전 (리그 장소 스테이지 고를 때) */
+  versions?: string[]
+}
+
+/** 버전마다 리그가 다른 지방 */
+const LEAGUE_VERSIONS: Record<string, LeagueOption[]> = {
+  'kanto-rby': [
+    { id: 'kanto-rby', label: '적·청', versions: ['red', 'blue'] },
+    { id: 'kanto-rby:yellow', label: '피카츄', versions: ['yellow'] },
+  ],
+}
+
+/** 지방의 리그 목록 (리그가 없는 지방은 빈 배열) */
+export const leaguesOf = (region: Pick<Region, 'key'>): LeagueOption[] =>
+  LEAGUE_VERSIONS[region.key] ?? (LEAGUES[region.key] ? [{ id: region.key, label: '' }] : [])
+
+/**
+ * 리그 (사천왕 → 챔피언 순서). id = 리그 id (지방 key 면 그 지방의 기본 리그). 데이터가 없으면 undefined
+ */
+export const leagueOf = (region: Pick<Region, 'key'>, id: string = region.key): LeagueTrainer[] | undefined => LEAGUES[id]
 
 /** 출현 데이터가 있어 플레이할 수 있는 지방 */
 export const regionPlayable = (region: Region): boolean => region.stages.some((s) => !!s.encounters)
@@ -44,10 +68,16 @@ export function requiredLeagueRegion(region: Region): Region | null {
   return null
 }
 
-/** 리그 도전 장소: 그 지방의 챔피언로드 (없으면 마지막 육지 스테이지) */
-export function leagueStage(region: Region): Stage | undefined {
+/**
+ * 리그 도전 장소: 그 지방의 챔피언로드 (없으면 마지막 육지 스테이지).
+ * 버전별 리그면 그 버전의 챔피언로드 스테이지
+ */
+export function leagueStage(region: Region, id: string = region.key): Stage | undefined {
+  const versions = leaguesOf(region).find((o) => o.id === id)?.versions
   const land = region.stages.filter((s) => s.kind === 'land')
-  return land.find((s) => s.place === '챔피언로드') ?? land[land.length - 1] ?? region.stages[region.stages.length - 1]
+  const ofVersion = versions ? land.filter((s) => s.encounters?.versions?.some((v) => versions.includes(v))) : []
+  const pick = (list: Stage[]) => list.find((s) => s.place === '챔피언로드') ?? list[list.length - 1]
+  return (ofVersion.length ? pick(ofVersion) : undefined) ?? pick(land) ?? region.stages[region.stages.length - 1]
 }
 
 /** 트레이너 표시 이름 (예: '사천왕 칸나') */

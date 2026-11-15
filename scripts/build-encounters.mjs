@@ -2,17 +2,19 @@
 // 사용: node scripts/build-encounters.mjs   (지방·장소 정의는 scripts/encounter-groups.mjs)
 //
 // 규칙
-// - 육지 스테이지 = 풀숲/동굴(walk) + 박치기 + 바위깨기, 수상 스테이지 "OO (수상)" = 파도타기 + 낚시
-//   수상 스테이지는 방법별 출현표(methods: 파도타기·낡은/좋은/대단한낚싯대)도 함께 저장 (게임에서 가진 수단에 따라 섞음)
-//   all / day·night 는 모든 방법을 합친 전체 출현표 (도감·스테이지 정보용)
+// - 스테이지는 장소 × 조우 방법 × 구역(층) × 버전으로 나눔. 출현표가 같은 구역·버전끼리는 하나로 묶음
+//   · 조우 방법: 풀숲/동굴(walk), 박치기, 바위깨기는 각각 별도 육지 스테이지 ("29번도로 (박치기)")
+//     수상 스테이지 "OO (수상)" = 파도타기 + 낚시. 방법별 출현표(methods)도 함께 저장 (게임에서 가진 수단에 따라 섞음)
+//     all / day·night 는 모든 방법을 합친 전체 출현표 (도감·스테이지 정보용)
+//   · 구역: 층·구역마다 ("달맞이산 B1F", "사파리존 (동쪽 구역)")
+//   · 버전: 같은 지방으로 묶은 버전들 ("1번도로 (적·청)", "1번도로 (피카츄)"). 버전 그룹(기술 배치)이 다르면 출현표가 같아도 나눔
+//   이름 = 장소 [층] (구역, 방법, 수상, 버전). 나누지 않은 스테이지는 장소 이름 그대로
+// - base = 이전 저장 데이터(stageOrder 3)의 스테이지 이름 (저장 데이터 변환·기술가르침 조건용)
+// - alt: 같은 장소·방법에서 나뉜 스테이지 중 출현 포켓몬 구성이 같은(레벨·출현율만 다른) 것끼리 같은 값 → 하나만 클리어하면 됨
 // - 낮/밤 출현표를 따로 만듦. 원작 아침+낮 → 낮, 밤 → 밤. 시간 구분 없는 게임(FRLG)은 낮=밤
-// - 구역(층)별 출현표는 평균내어 하나로 합침. 레벨 차이가 큰 구역은 SPLITS로 별도 스테이지
-// - 같은 지방으로 묶은 버전들의 출현표가 다르면 버전별 스테이지로 나눔 (예: "1번도로 (적·청)", "1번도로 (피카츄)")
-//   출현표가 같은 버전끼리는 하나로. 나눈 스테이지에는 base(나누기 전 이름)·ver(버전 표기)를 붙이고,
-//   출현 포켓몬 구성이 같은(레벨·출현율만 다른) 스테이지끼리는 alt 를 같게 함 → 게임에서 하나만 클리어하면 됨
-// - vg: 출현 데이터를 가져온 게임의 버전 그룹 (야생 포켓몬 기술 배치 기준)
+// - vg: 출현 데이터를 가져온 게임의 버전 그룹 (야생 포켓몬 기술 배치 기준), versions: PokeAPI 버전
 // - 특수 조건(대량발생, 라디오, 요일, 벌레잡기대회, 도감 완성 후, 고정 심볼 등)으로만 나오는
-//   일반 포켓몬은 출현율 0.1% 고정. 전설/환상, 선물/교환 포켓몬은 제외
+//   일반 포켓몬은 출현율 0.1% 고정 (고정 심볼류는 풀숲 스테이지에). 전설/환상, 선물/교환 포켓몬은 제외
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,16 +32,24 @@ const VERSION_KO = {
   diamond: '디아루가', pearl: '펄기아', platinum: '플라티나', heartgold: '하트골드', soulsilver: '소울실버',
 }
 
-// 조우 방법별 가중치 (스테이지 내 방법이 여러 개일 때 비율)
-const LAND_WEIGHTS = { walk: 0.8, headbutt: 0.1, 'rock-smash': 0.1 }
+// 버전 → 버전 그룹 (야생 포켓몬 기술 배치)
+const VERSION_VG = {
+  red: 'red-blue', blue: 'red-blue', yellow: 'yellow', gold: 'gold-silver', silver: 'gold-silver', crystal: 'crystal',
+  ruby: 'ruby-sapphire', sapphire: 'ruby-sapphire', emerald: 'emerald', firered: 'firered-leafgreen', leafgreen: 'firered-leafgreen',
+  diamond: 'diamond-pearl', pearl: 'diamond-pearl', platinum: 'platinum', heartgold: 'heartgold-soulsilver', soulsilver: 'heartgold-soulsilver',
+}
+
+// 육지 조우 방법 (각각 별도 스테이지) → 이름에 붙는 표기
+const LAND_METHODS = { walk: null, headbutt: '박치기', 'rock-smash': '바위깨기' }
+// 수상 조우 방법별 가중치 (전체 출현표용)
 const WATER_WEIGHTS = { surf: 0.4, 'old-rod': 0.2, 'good-rod': 0.2, 'super-rod': 0.2 }
 const SPECIAL_METHODS = new Set(['static', 'pokeflute', 'squirt-bottle', 'honey-tree', 'feebas-tile-fishing', 'devon-scope', 'seaweed'])
 const EXCLUDED_METHODS = new Set(['gift', 'gift-egg', 'npc-trade'])
 // 같은 방법으로 묶어서 계산 (하트골드·소울실버 박치기 나무 높이별 구분)
 const METHOD_ALIAS = { 'headbutt-low': 'headbutt', 'headbutt-normal': 'headbutt', 'headbutt-high': 'headbutt' }
 
-// 레벨 차이가 커서 분리하는 구역. 키 = 원래 스테이지(장소) 이름
-const SPLITS = {
+// 이전(stageOrder 3)에 장소와 다른 이름의 스테이지로 나눴던 구역. base 계산용. 키 = 장소 이름
+const LEGACY_SPLITS = {
   '어둠의 동굴': [
     { name: '어둠의 동굴', areas: ['dark-cave-violet-city-entrance'] },
     { name: '어둠의 동굴 (검은먹시티 쪽)', areas: ['dark-cave-blackthorn-city-entrance'] },
@@ -162,7 +172,8 @@ function finalize(normal, specials) {
   return out
 }
 
-function buildStage(rows, weights) {
+/** withStatic = 고정 심볼류(SPECIAL_METHODS)도 특수 출현으로 넣음 (풀숲 스테이지) */
+function buildStage(rows, weights, withStatic = false) {
   const normals = { day: buildTable(rows, weights, 'day'), night: buildTable(rows, weights, 'night') }
   if (!Object.keys(normals.day.rate).length && !Object.keys(normals.night.rate).length) return null
   // 특수: 낮/밤 어느 일반 상황에서도 적용되지 않은 행 + 고정 심볼류 (육지 스테이지에만)
@@ -170,7 +181,7 @@ function buildStage(rows, weights) {
   const specials = {}
   for (const r of rows) {
     const isSpecialMethod = SPECIAL_METHODS.has(r.method)
-    if (isSpecialMethod ? weights !== LAND_WEIGHTS : weights[r.method] == null || usedAny.has(r)) continue
+    if (isSpecialMethod ? !withStatic : weights[r.method] == null || usedAny.has(r)) continue
     if (raw.species[r.pokemon].legendary) continue
     const lv = (specials[r.pokemon] ??= [r.min, r.max])
     lv[0] = Math.min(lv[0], r.min)
@@ -183,18 +194,91 @@ function buildStage(rows, weights) {
   return tables
 }
 
+// 구역 slug 의 장소 slug 뒤 부분 → 표기. 층(1F, B1F...)은 장소 이름 뒤에, 나머지는 괄호 안에
+const AREA_KO = {
+  area: '', 'south-towards-viridian-city': '남쪽', 'north-towards-pewter-city': '북쪽', 'pokemon-center': '포켓몬센터',
+  middle: '중앙', 'area-1-east': '동쪽 구역', 'area-2-north': '북쪽 구역', 'area-3-west': '서쪽 구역',
+  'violet-city-entrance': '도라지시티 쪽', 'blackthorn-city-entrance': '검은먹시티 쪽', outside: '바깥',
+  'interior-a': '안쪽 A', 'interior-b': '안쪽 B', 'interior-c': '안쪽 C', 'interior-d': '안쪽 D',
+  'lower-cave': '아래층 동굴', 'upper-cave': '위층 동굴', roof: '옥상', top: '꼭대기', back: '안쪽', 'backsmall-room': '안쪽 작은 방',
+  '1fsmall-room': '1F 작은 방', entrance: '입구', 'weather-institute': '기상연구소 앞', // 확인필요
+  'nwmach-bike-area': '북서쪽 마하자전거 구역', 'neacro-bike-area': '북동쪽 곡예자전거 구역', sw: '남서쪽', se: '남동쪽',
+  summit: '정상', underwater: '해저', 'high-tide': '만조', 'low-tide': '간조', apex: '꼭대기',
+  'expansion-south': '남쪽 확장 구역', 'expansion-north': '북쪽 확장 구역', cave: '동굴', inside: '안',
+  '1f-cave-behind-team-rocket': '1F 로켓단 뒤 동굴',
+  waterfall: '폭포', 'item-rooms': '아이템 방', 'exterior-snowfall': '바깥 눈', 'exterior-blizzard': '바깥 눈보라',
+  '4f-small-room': '4F 작은 방', '1f-from-exterior': '1F 바깥 쪽',
+  '26-plus-different-unown-caught': '안농 26종 이상 잡은 후', '10-25-different-unown-caught': '안농 10~25종 잡은 후',
+  '0-9-different-unown-caught': '안농 9종 이하', 'dining-room': '식당', '2f-private-room': '2F 개인실',
+  '2f-leftmost-room': '2F 맨 왼쪽 방', '2f-left-room': '2F 왼쪽 방', '2f-middle-room': '2F 가운데 방',
+  '2f-right-room': '2F 오른쪽 방', '2f-rightmost-room': '2F 맨 오른쪽 방', cavern: '동굴 안',
+  'before-galactic-intervention': '갤럭시단 사건 전', 'after-galactic-intervention': '갤럭시단 사건 후',
+  'inside-b1f': '안 B1F', 'inside-exit': '안 출구', 'island-house': '섬의 집', 'heatran-chamber': '히드런의 방',
+  'before-pillar-1': '첫째 기둥 앞', 'between-pillars-1-and-2': '첫째~둘째 기둥 사이', 'between-pillars-2-and-3': '둘째~셋째 기둥 사이',
+  'after-pillar-3': '셋째 기둥 뒤', 'cave-gate': '동굴 입구', 'inside-cave': '동굴 안', peak: '정상',
+  desert: '사막', plains: '평원', meadow: '초원', forest: '숲', swamp: '늪', marshland: '습지', mountain: '산',
+  'rocky-beach': '바위 해변', wasteland: '황무지', savannah: '사바나', wetland: '습원',
+  'mt-moon-square': '달맞이산 광장', '1f-top': '1F 위쪽', mountainside: '산기슭',
+}
+function areaLabel(slug, area) {
+  if (area === slug) return ''
+  const suf = area.startsWith(slug + '-') ? area.slice(slug.length + 1) : area
+  if (suf in AREA_KO) return AREA_KO[suf]
+  let m
+  if ((m = suf.match(/^(b?)(\d+)f(?:-([a-z]))?$/))) return `${m[1].toUpperCase()}${m[2]}F${m[3] ? '-' + m[3].toUpperCase() : ''}`
+  if ((m = suf.match(/^(b?\d+f)-(left|right)$/))) return `${areaLabel(slug, `${slug}-${m[1]}`)} ${m[2] === 'left' ? '왼쪽' : '오른쪽'}`
+  if ((m = suf.match(/^1f-route-(\d+)$/))) return `1F ${m[1]}번도로 쪽`
+  if ((m = suf.match(/^(south|north|east|west)-towards-/))) return { south: '남쪽', north: '북쪽', east: '동쪽', west: '서쪽' }[m[1]]
+  if ((m = suf.match(/^room-(\d+)$/))) return `${m[1]}번 방`
+  if ((m = suf.match(/^area-(\d+)$/))) return `${m[1]}구역`
+  if ((m = suf.match(/^pillar-(\d+)$/))) return `${m[1]}번 기둥`
+  console.warn(`구역 표기 없음: ${area}`)
+  return suf
+}
+// 앞부분이 같은 표기는 뒷부분만 이음 (안쪽 A·안쪽 B → 안쪽 A·B)
+function joinLabels(labels) {
+  const parts = labels.map((l) => l.match(/^(.*) (\S+)$/))
+  if (labels.length > 1 && parts.every((m) => m && m[1] === parts[0][1])) return `${parts[0][1]} ${parts.map((m) => m[2]).join('·')}`
+  return labels.join('·')
+}
+const isFloor = (l) => /^B?\d+F(-[A-Z])?$/.test(l)
+
 const speciesOf = (set) => [...new Set([set.all, set.day, set.night].flatMap((t) => t ?? []).map((e) => e.p))].sort().join(',')
 
-// 버전별로 스테이지를 만들고 결과가 같은 버전끼리 묶음 → [{ versions, set }] (데이터가 있는 버전만)
-function byVersion(versions, rows, make) {
+/**
+ * 장소의 한 조우 방법 출현을 구역 × 버전으로 나눔 → [{ areas, versions, set }]
+ * 구역: 모든 버전의 출현표가 같은 구역끼리 묶음. 버전: 그 구역 묶음 안에서 출현표가 같은 버전끼리 묶음
+ */
+function variantsOf(group, rows, make) {
+  const areas = [...new Set(rows.map((r) => r.area))]
+  const areaGroups = []
+  for (const area of areas) {
+    const byVer = group.versions.map((v) => {
+      const set = make(rows.filter((r) => r.area === area && r.version === v), [v])
+      return set && JSON.stringify({ ...set, vg: undefined, versions: undefined })
+    })
+    if (byVer.every((x) => !x)) continue
+    const sig = JSON.stringify(byVer)
+    const hit = areaGroups.find((g) => g.sig === sig)
+    if (hit) hit.areas.push(area)
+    else areaGroups.push({ areas: [area], sig, byVer })
+  }
   const out = []
-  for (const v of versions) {
-    const set = make(rows.filter((r) => r.version === v))
-    if (!set) continue
-    const sig = JSON.stringify(set)
-    const hit = out.find((o) => o.sig === sig)
-    if (hit) hit.versions.push(v)
-    else out.push({ versions: [v], set, sig })
+  for (const g of areaGroups) {
+    const vers = []
+    g.byVer.forEach((sig, i) => {
+      if (!sig) return
+      const v = group.versions[i]
+      // 버전 그룹(기술 배치)이 다르면 출현표가 같아도 나눔
+      const hit = vers.find((x) => x.sig === sig && VERSION_VG[x.versions[0]] === VERSION_VG[v])
+      if (hit) hit.versions.push(v)
+      else vers.push({ sig, versions: [v] })
+    })
+    for (const v of vers) {
+      // 묶인 구역·버전 전체로 다시 만듦 (vg·versions 반영)
+      const set = make(rows.filter((r) => g.areas.includes(r.area) && v.versions.includes(r.version)), v.versions)
+      out.push({ areas: g.areas, versions: v.versions, set })
+    }
   }
   return out
 }
@@ -205,39 +289,24 @@ for (const group of GROUPS) {
   const stages = {}
   const order = []
   const usedSpecies = new Set()
-  // 버전별 변형이 하나면 원래 이름 그대로, 여럿이면 "이름 (버전)" 으로 나눔
-  const addVariants = (base, variants, nameOf = (ver) => `${base} (${ver})`) => {
-    if (variants.length === 1) {
-      stages[base] = variants[0].set
-      order.push(base)
-      return
-    }
-    const bySpecies = {}
-    for (const v of variants) (bySpecies[speciesOf(v.set)] ??= []).push(v)
-    for (const v of variants) {
-      const ver = v.versions.map((x) => VERSION_KO[x]).join('·')
-      const name = nameOf(ver)
-      const sp = speciesOf(v.set)
-      const alt = bySpecies[sp].length > 1 ? `${base}#${Object.keys(bySpecies).indexOf(sp)}` : undefined
-      stages[name] = { ...v.set, base, ver, ...(alt && { alt }) }
-      order.push(name)
-    }
-  }
   for (const [place, slugs] of group.stages) {
-    const rows = [slugs].flat().flatMap((slug) => raw.locations[slug] ?? [])
+    const slugList = [slugs].flat()
+    const rows = slugList.flatMap((slug) => raw.locations[slug] ?? [])
       .filter((r) => group.versions.includes(r.version) && !EXCLUDED_METHODS.has(r.method))
       .map((r) => (METHOD_ALIAS[r.method] ? { ...r, method: METHOD_ALIAS[r.method] } : r))
-    const parts = SPLITS[place] ?? [{ name: place, areas: null }]
-    const before = order.length
-    for (const part of parts) {
-      const partRows = part.areas ? rows.filter((r) => part.areas.includes(r.area)) : rows
-      const variants = byVersion(group.versions, partRows, (vr) => {
-        const land = buildStage(vr, LAND_WEIGHTS)
-        return land && { place, kind: 'land', vg: group.vg, ...land }
-      })
-      addVariants(part.name, variants)
-    }
-    const waterVariants = byVersion(group.versions, rows, (vr) => {
+    const slugOf = (area) => slugList.find((s) => area === s || area.startsWith(s + '-')) ?? slugList[0]
+    const legacyBase = (areas) => LEGACY_SPLITS[place]?.find((p) => areas.some((a) => p.areas.includes(a)))?.name ?? place
+    const vgOf = (versions) => VERSION_VG[versions[0]] ?? group.vg
+
+    const landVariants = Object.entries(LAND_METHODS).map(([m, label]) => [
+      label,
+      variantsOf(group, rows, (vr, versions) => {
+        const t = buildStage(vr.filter((r) => r.method === m || SPECIAL_METHODS.has(r.method)), { [m]: 1 }, m === 'walk')
+        return t && { place, kind: 'land', vg: vgOf(versions), versions, ...t }
+      }),
+    ])
+    const hasLand = landVariants.some(([, v]) => v.length)
+    const waterVariants = variantsOf(group, rows, (vr, versions) => {
       const water = buildStage(vr, WATER_WEIGHTS)
       if (!water) return null
       const methods = {}
@@ -245,10 +314,44 @@ for (const group of GROUPS) {
         const t = buildStage(vr, { [m]: 1 })
         if (t) methods[m] = t
       }
-      return { place, kind: 'water', vg: group.vg, ...water, methods }
+      return { place, kind: 'water', vg: vgOf(versions), versions, ...water, methods }
     })
+    // 장소 전체에서 구역·버전이 여럿으로 나뉘었는지 (나뉘었으면 모든 스테이지 이름에 표기)
+    const all = [...landVariants.flatMap(([, v]) => v), ...waterVariants]
+    const multiArea = new Set(all.flatMap((v) => v.areas)).size > 1 && all.some((v) => v.areas.length < new Set(all.flatMap((x) => x.areas)).size)
+    const multiVer = new Set(all.map((v) => v.versions.join())).size > 1
+
+    // 이름 = 장소 [층] (구역, 방법, 수상, 버전)
+    const emit = (variants, { kind, method, base }) => {
+      const bySpecies = {}
+      for (const v of variants) (bySpecies[speciesOf(v.set)] ??= []).push(v)
+      for (const v of variants) {
+        const labels = multiArea ? v.areas.map((a) => areaLabel(slugOf(a), a)).filter(Boolean) : []
+        const floor = labels.length && labels.every(isFloor) ? labels.join('·') : ''
+        const tags = [
+          ...(labels.length && !floor ? [joinLabels(labels)] : []),
+          ...(method ? [method] : []),
+          ...(kind === 'water' && hasLand ? ['수상'] : []),
+          ...(multiVer ? [v.versions.map((x) => VERSION_KO[x]).join('·')] : []),
+        ]
+        // 장소 이름에 이미 괄호가 있으면 그 안에 이어 씀 (사파리존 (성도) → 사파리존 (성도, 정상))
+        const own = place.match(/^(.*) \((.*)\)$/)
+        const head = own ? own[1] : place
+        const all = [...(own ? [own[2]] : []), ...tags]
+        let name = `${head}${floor ? ' ' + floor : ''}${all.length ? ` (${all.join(', ')})` : ''}`
+        while (stages[name]) name += '+'
+        const b = typeof base === 'function' ? base(v.areas) : base
+        const sp = speciesOf(v.set)
+        const alt = bySpecies[sp].length > 1 ? `${place}|${kind}|${method ?? ''}#${Object.keys(bySpecies).indexOf(sp)}` : undefined
+        stages[name] = { ...v.set, ...(b !== name && { base: b }), ...(alt && { alt }) }
+        order.push(name)
+      }
+    }
+
+    const before = order.length
+    for (const [label, variants] of landVariants) emit(variants, { kind: 'land', method: label, base: legacyBase })
     // 육지가 없는 장소(바닷길 등)는 장소 자리에, 있으면 육지 뒤에
-    addVariants(`${place} (수상)`, waterVariants, (ver) => `${place} (수상·${ver})`)
+    emit(waterVariants, { kind: 'water', method: null, base: hasLand ? `${place} (수상)` : place })
     if (order.length === before) console.warn(`${group.key}: 일반 출현 없음 → 제외: ${place}`)
   }
   for (const s of Object.values(stages))
