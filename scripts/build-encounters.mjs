@@ -201,7 +201,7 @@ const AREA_KO = {
   'violet-city-entrance': '도라지시티 쪽', 'blackthorn-city-entrance': '검은먹시티 쪽', outside: '바깥',
   'interior-a': '안쪽 A', 'interior-b': '안쪽 B', 'interior-c': '안쪽 C', 'interior-d': '안쪽 D',
   'lower-cave': '아래층 동굴', 'upper-cave': '위층 동굴', roof: '옥상', top: '꼭대기', back: '안쪽', 'backsmall-room': '안쪽 작은 방',
-  '1fsmall-room': '1F 작은 방', entrance: '입구', 'weather-institute': '기상연구소 앞', // 확인필요
+  '1fsmall-room': '1F 작은 방', entrance: '입구', 'weather-institute': '날씨연구소',
   'nwmach-bike-area': '북서쪽 마하자전거 구역', 'neacro-bike-area': '북동쪽 곡예자전거 구역', sw: '남서쪽', se: '남동쪽',
   summit: '정상', underwater: '해저', 'high-tide': '만조', 'low-tide': '간조', apex: '꼭대기',
   'expansion-south': '남쪽 확장 구역', 'expansion-north': '북쪽 확장 구역', cave: '동굴', inside: '안',
