@@ -10,6 +10,7 @@ import { loadLearnMethods } from '../src/data/dex'
 import { pickAutoBall, rankAutoBalls } from '../src/data/shop'
 import { useBattleLogStore } from '../src/stores/battleLog'
 import { REGIONS } from '../src/data/stages'
+import { MISSING_TOWNS, townsOf } from '../src/data/towns'
 import { leagueOf } from '../src/data/league'
 
 beforeAll(loadAllData)
@@ -244,21 +245,26 @@ describe('상점', () => {
     // 가는 중에는 아직 못 삼
     expect(game.buyItem('potion')).toBe(false)
     run(game, 6000)
-    expect(game.shopVisit?.arrived).toBe(true)
+    expect(game.townVisit?.arrived).toBe(true)
     expect(game.buyItem('potion')).toBe(true)
     expect(game.sellItem('nugget')).toBe(true)
-    const back = game.shopVisit!.returnTo
-    game.leaveShop()
-    expect(game.shopVisit).toBeNull()
+    const back = game.townVisit!.returnTo
+    game.leaveTown()
+    expect(game.townVisit).toBeNull()
     expect(game.currentStageId).toBe(back)
     expect(game.buyItem('potion')).toBe(false)
   })
 
-  test('원격 구매를 사면 어디서나 삼', () => {
+  test('원격 구매는 프렌들리숍 안에서 사고, 사면 어디서나 삼', () => {
     const game = useGameStore()
     game.validate()
+    game.chooseStarter(starter())
     game.money = 20000
+    expect(game.buyPerk('remoteShop:buy')).toBe(false)
+    expect(game.goShop()).toBe(true)
+    run(game, 6000)
     expect(game.buyPerk('remoteShop:buy')).toBe(true)
+    game.leaveTown()
     expect(game.buyItem('potion')).toBe(true)
   })
 
@@ -281,14 +287,76 @@ describe('상점', () => {
     expect(game.autoUseItem()).toBe(false)
     expect(game.shopNeeds).toEqual(['pecha-berry'])
     expect(game.autoShopForNeeds()).toBe(true)
-    expect(game.shopVisit?.auto).toBe(true)
+    expect(game.townVisit?.auto).toBe(true)
     run(game, 6000)
-    expect(game.shopVisit).toBeNull()
+    expect(game.townVisit).toBeNull()
     expect(game.money).toBe(10000 - 5 * 100)
     expect(game.shopNeeds).toEqual([])
     // 돌아온 뒤 게임 루프가 가진 것을 바로 씀 (상점 밖에서도)
     expect(game.items['pecha-berry']).toBe(4)
     expect(game.party[0]!.status).toBeFalsy()
+  })
+})
+
+describe('마을', () => {
+  test('모든 마을이 스테이지 목록에 들어갈 자리를 찾음', () => {
+    for (const r of REGIONS) townsOf(r)
+    expect(MISSING_TOWNS).toEqual([])
+    const kanto = REGIONS.find((r) => r.key === 'kanto-rby')!
+    expect(townsOf(kanto)[0]).toMatchObject({ name: '태초마을', at: 0, home: true, center: false })
+  })
+
+  test('앞 스테이지를 지나야 마을에 갈 수 있음', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter())
+    const kanto = REGIONS[0]!
+    const [pallet, viridian] = townsOf(kanto)
+    expect(game.townOpen(kanto, pallet!)).toBe(true)
+    expect(game.townOpen(kanto, viridian!)).toBe(false)
+    expect(game.goTown(kanto.id, viridian!.name)).toBe(false)
+    for (const s of kanto.stages.slice(0, viridian!.at)) game.clearedStages.push(s.id)
+    expect(game.townOpen(kanto, viridian!)).toBe(true)
+  })
+
+  test('마을에 가서 센터에서 회복하고, 상점 안에서만 사고팔고, 나가면 원래 스테이지로', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter())
+    game.money = 20000
+    const m = game.party[0]!
+    m.hp = 1
+    m.status = 'psn'
+    const before = game.currentStageId
+    expect(game.goTown(1, '태초마을')).toBe(true)
+    expect(game.townVisit?.arrived).toBe(false)
+    run(game, 6000)
+    expect(game.townVisit?.arrived).toBe(true)
+    // 태초마을: 상점 없음, 집에서 회복
+    expect(game.enterRoom('mart')).toBe(false)
+    expect(game.enterRoom('center')).toBe(true)
+    expect(game.healAtCenter()).toBe(true)
+    run(game, 3000)
+    expect(m.hp).toBeNull()
+    expect(m.status).toBeFalsy()
+    game.enterRoom('out')
+    game.leaveTown()
+    expect(game.townVisit).toBeNull()
+    expect(game.currentStageId).toBe(before)
+
+    // 상점이 있는 마을: 바깥에서는 못 사고, 상점 안에서는 삼
+    const kanto = REGIONS[0]!
+    const viridian = townsOf(kanto)[1]!
+    for (const s of kanto.stages.slice(0, viridian.at)) game.clearedStages.push(s.id)
+    expect(game.goTown(1, viridian.name)).toBe(true)
+    run(game, 6000)
+    expect(game.buyItem('potion')).toBe(false)
+    expect(game.enterRoom('mart')).toBe(true)
+    expect(game.buyItem('potion')).toBe(true)
+    // 원격 구매는 상점 안에서 삼
+    expect(game.buyPerk('remoteShop:buy')).toBe(true)
+    game.leaveTown()
+    expect(game.buyItem('potion')).toBe(true)
   })
 })
 

@@ -1,0 +1,503 @@
+<script setup lang="ts">
+// 마을 화면 (마을에 있는 동안 전투 화면 대신 보임)
+// 가는 중 → 마을 바깥(건물 배치) → 포켓몬센터(집) 안: 간호순(엄마)에게 말을 걸면 회복 / 프렌들리숍 안: 사고팔기·원격 구매
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { ro } from '../core/battle'
+import { contentsOf } from '../data/contents'
+import { REMOTE_SHOP_PERK } from '../data/shop'
+import { findStage, REGIONS } from '../data/stages'
+import { HEAL_MS, useGameStore, type TownVisit } from '../stores/game'
+import { activeTab } from './tabs'
+import { toast } from './toast'
+
+const props = defineProps<{ visit: TownVisit }>()
+const game = useGameStore()
+
+// 진행 바를 부드럽게 갱신
+const now = ref(Date.now())
+let raf = 0
+const loop = () => {
+  now.value = Date.now()
+  raf = requestAnimationFrame(loop)
+}
+onMounted(() => (raf = requestAnimationFrame(loop)))
+onUnmounted(() => cancelAnimationFrame(raf))
+
+const left = computed(() => Math.max(0, props.visit.arriveAt - now.value))
+const progress = computed(() => (props.visit.arrived || !props.visit.total ? 1 : 1 - left.value / props.visit.total))
+const returnStage = computed(() => findStage(props.visit.returnTo)?.stage)
+const townName = computed(() => props.visit.town || '마을')
+const facilities = computed(() => game.townFacilities(props.visit.region, props.visit.town))
+const region = computed(() => REGIONS.find((r) => r.id === props.visit.region))
+/** 이 마을에 체육관이 있는지 (콘텐츠 목록 기준. 아직 도전할 수 없음) */
+const hasGym = computed(() => !!region.value && contentsOf(region.value.key).some((c) => c.kind === 'gym' && c.place === props.visit.town))
+
+const healing = computed(() => !!props.visit.healUntil)
+const healProgress = computed(() =>
+  props.visit.healUntil ? Math.min(1, 1 - (props.visit.healUntil - now.value) / HEAL_MS) : 0,
+)
+/** 회복할 게 있는지 (HP·PP·상태이상) */
+const needsHeal = computed(() => game.party.some((m) => m.hp !== null || !!m.status || Object.keys(m.pp ?? {}).length > 0))
+const healedOnce = ref(false)
+function talkNurse() {
+  if (game.healAtCenter()) healedOnce.value = true
+}
+function enter(room: 'center' | 'mart') {
+  healedOnce.value = false
+  game.enterRoom(room)
+}
+
+// ---------- 마을 바깥: 건물 배치 ----------
+type Building = 'center' | 'mart' | 'home' | 'gym' | 'house'
+/** 마을 이름으로 정해지는 난수 (마을마다 배치가 다르지만 항상 같음) */
+function seeded(name: string) {
+  let h = 2166136261
+  for (const ch of name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507)
+    h = Math.imul(h ^ (h >>> 13), 3266489909)
+    h ^= h >>> 16
+    return (h >>> 0) / 4294967296
+  }
+}
+/** 건물 자리 (왼쪽 위 x, y). 가운데 길을 사이에 두고 위·아래 줄 */
+const SLOTS: [number, number][] = [
+  [14, 22],
+  [94, 22],
+  [174, 22],
+  [254, 22],
+  [34, 104],
+  [124, 104],
+  [214, 104],
+]
+const layout = computed(() => {
+  const rnd = seeded(townName.value)
+  const list: Building[] = []
+  const f = facilities.value
+  if (f.home) list.push('home')
+  if (f.center) list.push('center')
+  if (f.mart) list.push('mart')
+  if (hasGym.value) list.push('gym')
+  const houses = 1 + Math.floor(rnd() * 3)
+  for (let i = 0; i < houses; i++) list.push('house')
+  // 자리 섞기
+  const slots = SLOTS.slice()
+  for (let i = slots.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1))
+    ;[slots[i], slots[j]] = [slots[j]!, slots[i]!]
+  }
+  const trees = Array.from({ length: 6 }, () => [Math.floor(rnd() * 300) + 10, rnd() < 0.5 ? 8 : 170] as const)
+  return { buildings: list.map((kind, i) => ({ kind, x: slots[i]![0], y: slots[i]![1] })), trees }
+})
+const LABEL: Record<Building, string> = { center: '포켓몬센터', mart: '프렌들리숍', home: '우리 집', gym: '체육관', house: '' }
+function clickBuilding(kind: Building) {
+  if (kind === 'center' || kind === 'home') enter('center')
+  else if (kind === 'mart') enter('mart')
+  else if (kind === 'gym') toast('체육관 도전은 아직 준비 중입니다')
+}
+</script>
+
+<template>
+  <div class="town">
+    <!-- 가는 중 -->
+    <template v-if="!visit.arrived">
+      <p class="title">{{ visit.auto ? '떨어진 아이템을 사러 가는 중' : `${townName}에 가는 중` }}</p>
+      <p class="desc">{{ ro(townName) }} 가는 중…</p>
+      <div class="bar"><span :style="{ width: `${progress * 100}%` }" /></div>
+      <p class="desc small">{{ Math.ceil(left / 1000) }}초 후 도착</p>
+    </template>
+
+    <!-- 마을 바깥 -->
+    <template v-else-if="visit.room === 'out'">
+      <header class="head">
+        <span class="name">🏘 {{ townName }}</span>
+        <button type="button" class="btn" @click="game.leaveTown()">
+          떠나기<template v-if="returnStage"> → {{ visit.fly ? '공중날기 · ' : '' }}{{ returnStage.id }} {{ returnStage.name }}</template>
+        </button>
+      </header>
+      <svg class="map" viewBox="0 0 320 190" role="img" :aria-label="`${townName} 지도`">
+        <rect x="0" y="0" width="320" height="190" fill="#8fd078" />
+        <!-- 길 -->
+        <rect x="0" y="84" width="320" height="18" fill="#e8d7a8" />
+        <rect x="150" y="0" width="18" height="190" fill="#e8d7a8" />
+        <!-- 나무 -->
+        <g v-for="(t, i) in layout.trees" :key="`t${i}`">
+          <rect :x="t[0] - 1.5" :y="t[1] + 4" width="3" height="5" fill="#7a5230" />
+          <circle :cx="t[0]" :cy="t[1]" r="6" fill="#3f9a4a" stroke="#2c6b35" stroke-width="1" />
+        </g>
+        <!-- 건물 -->
+        <g
+          v-for="(b, i) in layout.buildings"
+          :key="`b${i}`"
+          :transform="`translate(${b.x} ${b.y})`"
+          :class="['bld', b.kind, { click: b.kind !== 'house' }]"
+          @click="clickBuilding(b.kind)"
+        >
+          <title v-if="LABEL[b.kind]">{{ LABEL[b.kind] }}</title>
+          <template v-if="b.kind === 'center'">
+            <rect x="4" y="18" width="56" height="34" fill="#f4f1ea" stroke="#3a3a44" stroke-width="1.5" />
+            <polygon points="0,20 32,4 64,20" fill="#e04848" stroke="#3a3a44" stroke-width="1.5" />
+            <circle cx="32" cy="13" r="5" fill="#fff" stroke="#3a3a44" stroke-width="1" />
+            <text x="32" y="15.8" text-anchor="middle" font-size="7" font-weight="900" fill="#e04848">P</text>
+            <rect x="25" y="34" width="14" height="18" fill="#6fb6e0" stroke="#3a3a44" stroke-width="1.2" />
+            <rect x="9" y="26" width="11" height="8" fill="#9fd4f0" stroke="#3a3a44" stroke-width="1" />
+            <rect x="44" y="26" width="11" height="8" fill="#9fd4f0" stroke="#3a3a44" stroke-width="1" />
+          </template>
+          <template v-else-if="b.kind === 'mart'">
+            <rect x="6" y="18" width="52" height="34" fill="#f4f1ea" stroke="#3a3a44" stroke-width="1.5" />
+            <polygon points="2,20 32,6 62,20" fill="#3f7fd8" stroke="#3a3a44" stroke-width="1.5" />
+            <rect x="18" y="9" width="28" height="7" rx="1" fill="#fff" stroke="#3a3a44" stroke-width="1" />
+            <text x="32" y="14.8" text-anchor="middle" font-size="5.5" font-weight="900" fill="#3f7fd8">MART</text>
+            <rect x="25" y="34" width="14" height="18" fill="#6fb6e0" stroke="#3a3a44" stroke-width="1.2" />
+            <rect x="10" y="26" width="11" height="8" fill="#9fd4f0" stroke="#3a3a44" stroke-width="1" />
+            <rect x="43" y="26" width="11" height="8" fill="#9fd4f0" stroke="#3a3a44" stroke-width="1" />
+          </template>
+          <template v-else-if="b.kind === 'gym'">
+            <rect x="2" y="16" width="60" height="36" fill="#d9c8a0" stroke="#3a3a44" stroke-width="1.5" />
+            <polygon points="0,18 32,6 64,18" fill="#8a6a3a" stroke="#3a3a44" stroke-width="1.5" />
+            <rect x="24" y="34" width="16" height="18" fill="#5a4a3a" stroke="#3a3a44" stroke-width="1.2" />
+            <text x="32" y="28" text-anchor="middle" font-size="7" font-weight="900" fill="#3a3a44">GYM</text>
+          </template>
+          <template v-else>
+            <!-- 집 (우리 집은 지붕 색이 다름) -->
+            <rect x="12" y="24" width="40" height="28" fill="#f4e7d0" stroke="#3a3a44" stroke-width="1.5" />
+            <polygon points="8,26 32,10 56,26" :fill="b.kind === 'home' ? '#d85a5a' : '#5a7fd1'" stroke="#3a3a44" stroke-width="1.5" />
+            <rect x="17" y="31" width="10" height="8" fill="#9fd4f0" stroke="#3a3a44" stroke-width="1" />
+            <rect x="34" y="36" width="10" height="16" fill="#a0703c" stroke="#3a3a44" stroke-width="1" />
+          </template>
+          <text v-if="LABEL[b.kind]" x="32" y="62" text-anchor="middle" class="label">{{ LABEL[b.kind] }}</text>
+        </g>
+      </svg>
+      <p class="hint">건물을 눌러 들어갈 수 있습니다.</p>
+    </template>
+
+    <!-- 포켓몬센터 / 집 안 -->
+    <template v-else-if="visit.room === 'center'">
+      <header class="head">
+        <span class="name">{{ facilities.home ? `🏠 ${townName} 우리 집` : `🏥 ${townName} 포켓몬센터` }}</span>
+        <button type="button" class="btn" :disabled="healing" @click="game.enterRoom('out')">나가기</button>
+      </header>
+      <svg class="room" viewBox="0 0 320 150" aria-hidden="true">
+        <rect x="0" y="0" width="320" height="150" :fill="facilities.home ? '#e9dcc0' : '#f3e6ea'" />
+        <rect x="0" y="0" width="320" height="56" :fill="facilities.home ? '#d6c49c' : '#f7d2dc'" />
+        <template v-if="!facilities.home">
+          <!-- 회복 기계 -->
+          <rect x="196" y="44" width="56" height="34" rx="4" fill="#d8d8e0" stroke="#3a3a44" stroke-width="1.5" />
+          <g v-for="i in 6" :key="i">
+            <circle
+              :cx="206 + ((i - 1) % 3) * 18"
+              :cy="54 + Math.floor((i - 1) / 3) * 14"
+              r="5"
+              :class="{ blink: healing && i <= game.party.length }"
+              :fill="i <= game.party.length ? '#e04848' : '#9a9aa6'"
+              stroke="#3a3a44"
+              stroke-width="1"
+            />
+          </g>
+        </template>
+        <template v-else>
+          <!-- 식탁 -->
+          <rect x="70" y="92" width="120" height="16" fill="#a0703c" stroke="#3a3a44" stroke-width="1.5" />
+          <rect x="230" y="30" width="50" height="40" fill="#5a5a66" stroke="#3a3a44" stroke-width="1.5" />
+          <rect x="235" y="35" width="40" height="28" fill="#7cc4e0" />
+        </template>
+        <!-- 간호순 / 엄마 -->
+        <g class="npc" @click="talkNurse">
+          <title>{{ facilities.home ? '엄마' : '간호순' }}</title>
+          <circle cx="140" cy="50" r="12" fill="#ffd8c0" stroke="#3a3a44" stroke-width="1.5" />
+          <template v-if="!facilities.home">
+            <path d="M126 46 q14 -22 28 0 q4 14 -2 24 l-4 -16 h-16 l-4 16 q-6 -10 -2 -24z" fill="#ff8fb0" stroke="#3a3a44" stroke-width="1.2" />
+            <rect x="133" y="34" width="14" height="7" rx="2" fill="#fff" stroke="#3a3a44" stroke-width="1" />
+            <path d="M140 35.5 v4 M138 37.5 h4" stroke="#e04848" stroke-width="1.4" />
+          </template>
+          <template v-else>
+            <path d="M127 48 q13 -20 26 0 l0 -6 q-13 -12 -26 0z" fill="#6b4a2a" stroke="#3a3a44" stroke-width="1.2" />
+          </template>
+          <rect x="128" y="62" width="24" height="24" rx="4" :fill="facilities.home ? '#e8a858' : '#fff'" stroke="#3a3a44" stroke-width="1.5" />
+          <circle cx="136" cy="50" r="1.5" fill="#3a3a44" />
+          <circle cx="144" cy="50" r="1.5" fill="#3a3a44" />
+        </g>
+        <!-- 카운터 (간호순 앞) -->
+        <rect v-if="!facilities.home" x="40" y="74" width="240" height="22" fill="#e86a8a" stroke="#3a3a44" stroke-width="1.5" />
+        <g v-if="healing" class="heal">
+          <circle cx="122" cy="26" r="3" fill="#ff9ec4" />
+          <circle cx="140" cy="20" r="3" fill="#ff9ec4" />
+          <circle cx="158" cy="26" r="3" fill="#ff9ec4" />
+        </g>
+      </svg>
+      <p class="talk">
+        <template v-if="healing">{{ facilities.home ? '엄마: 푹 쉬렴…' : '간호순: 포켓몬을 맡아 회복하고 있어요…' }}</template>
+        <template v-else-if="healedOnce">{{ facilities.home ? '엄마: 다들 기운이 넘치는구나! 조심히 다녀오렴.' : '간호순: 맡기신 포켓몬은 모두 건강해졌어요! 또 오세요!' }}</template>
+        <template v-else>{{ facilities.home ? '엄마: 어서 오렴. 좀 쉬었다 가겠니?' : '간호순: 포켓몬센터에 어서 오세요! 포켓몬을 회복시켜 드릴까요?' }}</template>
+      </p>
+      <div v-if="healing" class="bar"><span :style="{ width: `${healProgress * 100}%` }" /></div>
+      <div v-else class="actions">
+        <button type="button" class="btn primary" @click="talkNurse">
+          {{ facilities.home ? '쉬기' : '회복하기' }}<template v-if="!needsHeal"> (모두 건강함)</template>
+        </button>
+      </div>
+    </template>
+
+    <!-- 프렌들리숍 안 -->
+    <template v-else>
+      <header class="head">
+        <span class="name">🏪 {{ townName }} 프렌들리숍</span>
+        <button type="button" class="btn" @click="game.enterRoom('out')">나가기</button>
+      </header>
+      <svg class="room small" viewBox="0 0 320 100" aria-hidden="true">
+        <rect x="0" y="0" width="320" height="100" fill="#e6eef6" />
+        <rect x="0" y="0" width="320" height="40" fill="#cfe0f0" />
+        <!-- 진열대 -->
+        <g v-for="i in 3" :key="i">
+          <rect :x="190 + (i - 1) * 40" y="20" width="30" height="50" fill="#b88a5a" stroke="#3a3a44" stroke-width="1.2" />
+          <circle :cx="198 + (i - 1) * 40" cy="32" r="3" fill="#e04848" />
+          <rect :x="206 + (i - 1) * 40" y="29" width="5" height="7" fill="#7ccf7c" />
+          <circle :cx="200 + (i - 1) * 40" cy="52" r="3" fill="#5a7fd1" />
+          <rect :x="207 + (i - 1) * 40" y="48" width="5" height="7" fill="#b085e0" />
+        </g>
+        <!-- 점원 -->
+        <circle cx="80" cy="36" r="11" fill="#ffd8c0" stroke="#3a3a44" stroke-width="1.5" />
+        <path d="M69 34 q11 -16 22 0z" fill="#3a5a8a" stroke="#3a3a44" stroke-width="1.2" />
+        <circle cx="76" cy="37" r="1.5" fill="#3a3a44" />
+        <circle cx="84" cy="37" r="1.5" fill="#3a3a44" />
+        <rect x="40" y="56" width="90" height="22" fill="#3f7fd8" stroke="#3a3a44" stroke-width="1.5" />
+      </svg>
+      <p class="talk">점원: 어서 오세요! 무엇을 도와 드릴까요?</p>
+      <div class="actions">
+        <button type="button" class="btn primary" @click="activeTab = 'shop'">🛒 사기 (도구상점)</button>
+        <button type="button" class="btn" @click="activeTab = 'items'">💰 팔기 (도구)</button>
+      </div>
+      <div class="perk">
+        <div class="perk-head">
+          <strong>📦 {{ REMOTE_SHOP_PERK.label }}</strong>
+          <span v-if="game.hasPerk(REMOTE_SHOP_PERK.id)" class="owned">계약함</span>
+          <button
+            v-else
+            type="button"
+            class="btn primary"
+            :disabled="game.money < REMOTE_SHOP_PERK.price"
+            @click="game.buyPerk(REMOTE_SHOP_PERK.id)"
+          >
+            {{ REMOTE_SHOP_PERK.price.toLocaleString() }}원
+          </button>
+        </div>
+        <p class="perk-desc">{{ REMOTE_SHOP_PERK.desc }}</p>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.town {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: rgba(20, 20, 26, 0.95);
+  color: #eee;
+  text-align: center;
+  overflow-y: auto;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 800;
+  text-align: left;
+}
+
+.map,
+.room {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  min-height: 0;
+  border: 2px solid #3a3a44;
+  border-radius: 6px;
+  flex: 0 1 auto;
+}
+
+.room.small {
+  max-width: 340px;
+}
+
+.bld.click {
+  cursor: pointer;
+}
+
+.bld.click:hover {
+  filter: brightness(1.12) drop-shadow(0 0 3px #ffcb05);
+}
+
+.label {
+  font-size: 9px;
+  font-weight: 800;
+  fill: #1e1e24;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 2.5px;
+}
+
+.npc {
+  cursor: pointer;
+}
+
+.npc:hover {
+  filter: drop-shadow(0 0 3px #ffcb05);
+}
+
+.blink {
+  animation: blink 0.5s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% {
+    fill: #ffe066;
+  }
+}
+
+.heal {
+  animation: heal 1.2s ease-in-out infinite;
+}
+
+@keyframes heal {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(4px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.title {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.desc,
+.hint {
+  margin: 0;
+  color: #c8c8d0;
+  font-size: 13px;
+}
+
+.hint {
+  color: #9a9aa6;
+  font-size: 11px;
+}
+
+.desc.small {
+  color: #9a9aa6;
+  font-size: 12px;
+}
+
+.talk {
+  max-width: 420px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 2px solid #3a3a44;
+  border-radius: 6px;
+  background: #f4f1ea;
+  color: #2a2a33;
+  font-size: 12px;
+  text-align: left;
+  width: 100%;
+}
+
+.bar {
+  width: 70%;
+  max-width: 260px;
+  height: 8px;
+  border-radius: 4px;
+  background: #3a3a44;
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: #ff9ec4;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn {
+  padding: 5px 10px;
+  border: 2px solid #3a3a44;
+  border-radius: 6px;
+  background: #d8d8e0;
+  color: #2a2a33;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn.primary {
+  border-color: #1f3f6e;
+  background: #6fb6e0;
+  color: #0e2440;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.perk {
+  width: 100%;
+  max-width: 420px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  text-align: left;
+}
+
+.perk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.perk-desc {
+  margin: 4px 0 0;
+  color: #b8b8c4;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.owned {
+  color: #7ccf7c;
+  font-size: 12px;
+  font-weight: 700;
+}
+</style>

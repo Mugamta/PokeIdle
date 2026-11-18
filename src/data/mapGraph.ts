@@ -2,9 +2,6 @@
 // 패배 시 돌아갈 마을(포켓몬센터)과, 그 마을에서 패배한 장소로 가는 첫 길목을 찾는 데 사용
 import type { MapPlace, Rect, RegionMap } from './maps/types'
 
-/** 포켓몬센터가 없는 마을 (원작처럼 집에서 회복) */
-export const HOME_TOWNS = new Set(['태초마을', '연두마을'])
-
 const touches = (a: Rect, b: Rect) =>
   a[0] <= b[0] + b[2] && b[0] <= a[0] + a[2] && a[1] <= b[1] + b[3] && b[1] <= a[1] + a[3] &&
   // 모서리 한 점만 닿는 경우는 제외

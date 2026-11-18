@@ -71,13 +71,13 @@ import {
 } from '../data/evolutions'
 import { calcStats } from '../data/natures'
 import { encountersAt, encountersWith, ROD_IDS, type EncounterSet, type RodId, type WaterMethod } from '../data/encounters'
-import { HOME_TOWNS, nearestTown } from '../data/mapGraph'
+import { nearestTown } from '../data/mapGraph'
+import { findTown, HOME_TOWNS, townsOf, type Town } from '../data/towns'
 import { NATURES } from '../data/natures'
 import type { SpriteDefault } from '../data/sprites'
 import {
   AUTO_CENTER_PERK,
   REMOTE_SHOP_PERK,
-  SHOP_TRIP_MS,
   AUTO_SHOP_COUNT_STEPS,
   DEFAULT_AUTO_SHOP_COUNT,
   AUTO_DEX_PERK,
@@ -174,6 +174,10 @@ export const TRAVEL_MS = 10_000
 export const FAINT_MS = 10_000
 /** 회복 버튼으로 스스로 회복하러 갈 때 걸리는 시간 */
 export const RETREAT_MS = 5_000
+/** 마을까지 가는 시간 (공중날기가 있으면 바로 도착) */
+export const TOWN_TRIP_MS = 5_000
+/** 포켓몬센터·집에서 회복하는 연출 시간 */
+export const HEAL_MS = 2_500
 /** 보스 등장 조건: 마지막 보스전 이후 이 스테이지에서 쓰러뜨린 일반 포켓몬 수 */
 export const BOSS_DEFEATS = 10
 /** 자동 전투가 해금되는 스테이지 (이 스테이지 보스 클리어 시) */
@@ -654,20 +658,28 @@ export interface StageProgress {
   defeats: number
 }
 
-/** 마을 상점 방문 중 상태 (원격 구매가 없을 때 도구상점은 여기서만) */
-export interface ShopVisit {
-  /** 상점이 있는 마을 */
+/** 마을 안에서 있는 곳: 바깥 / 포켓몬센터(집) 안 / 프렌들리숍 안 */
+export type TownRoom = 'out' | 'center' | 'mart'
+
+/** 마을 방문 중 상태 (마을에 있는 동안은 전투를 쉼) */
+export interface TownVisit {
+  /** 마을이 있는 지방 */
+  region: number
+  /** 마을 이름. 마을 정보가 없는 곳이면 '' (센터·상점이 있는 이름 없는 마을) */
   town: string
-  /** 상점 도착 시각 / 가는 데 걸리는 전체 시간 */
+  /** 마을 도착 시각 / 가는 데 걸리는 전체 시간 */
   arriveAt: number
   total: number
-  /** 도착해서 사고팔 수 있음 */
   arrived: boolean
-  /** 상점을 나오면 돌아갈 스테이지 */
+  /** 마을을 나오면 돌아갈 스테이지 */
   returnTo: string
   fly: boolean
   /** 자동 상점 방문: 떨어진 아이템을 사고 바로 돌아감 */
   auto: boolean
+  /** 마을 안에서 있는 곳 */
+  room: TownRoom
+  /** 센터 회복 연출이 끝나는 시각 (회복 중일 때만) */
+  healUntil?: number
 }
 
 /** 패배 후 회복 중 상태 */
@@ -840,7 +852,7 @@ export const useGameStore = defineStore('game', {
     /** 이동 중일 때 목적지와 도착 시각 */
     travel: null as { to: string; arriveAt: number } | null,
     /** 마을 상점 방문 중 */
-    shopVisit: null as ShopVisit | null,
+    townVisit: null as TownVisit | null,
     party: [] as PartyMember[],
     /** 도감 수집 기록 {포켓몬 id: 기록} */
     dexRecords: {} as Record<string, DexRecord>,
@@ -953,8 +965,8 @@ export const useGameStore = defineStore('game', {
     /** 전투 중 싸우는 포켓몬이 묶여 교체·도망 불가 (그림자꿰매기 등) */
     leadTrapped: (s): boolean => !!s.enemy && !!s.playerVol.trapped && (s.party[0]?.hp ?? 0) > 0,
     canFly: (s) => s.party.some((m) => m.moves.includes('fly')),
-    /** 도구상점에서 사고팔 수 있음: 원격 구매가 있거나 마을 상점에 도착해 있음 */
-    canShop: (s) => s.perks.includes(REMOTE_SHOP_PERK.id) || !!s.shopVisit?.arrived,
+    /** 도구상점에서 사고팔 수 있음: 원격 구매가 있거나 마을 프렌들리숍 안에 있음 */
+    canShop: (s) => s.perks.includes(REMOTE_SHOP_PERK.id) || (!!s.townVisit?.arrived && s.townVisit.room === 'mart'),
     /** 파도타기를 아는 파티 포켓몬이 있음 */
     canSurf: (s) => s.party.some((m) => m.moves.includes('surf')),
     /** 수상 스테이지에서 쓸 수 있는 조우 방법: 파도타기(파도타기를 아는 파티 포켓몬) + 고른 낚싯대 */
@@ -1226,8 +1238,9 @@ export const useGameStore = defineStore('game', {
         if (now >= this.faint.until) this.recover()
         return
       }
-      if (this.shopVisit) {
-        if (!this.shopVisit.arrived && now >= this.shopVisit.arriveAt) this.arriveShop()
+      if (this.townVisit) {
+        if (!this.townVisit.arrived && now >= this.townVisit.arriveAt) this.arriveTown()
+        else if (this.townVisit.healUntil && now >= this.townVisit.healUntil) this.finishHeal()
         return
       }
       if (this.travel && now >= this.travel.arriveAt) this.arrive(this.travel.to)
@@ -1343,7 +1356,13 @@ export const useGameStore = defineStore('game', {
       }
       if (!findStage(this.currentStageId)) this.currentStageId = '1-1'
       if (this.travel && !findStage(this.travel.to)) this.travel = null
-      if (this.shopVisit && (!findStage(this.shopVisit.returnTo) || this.faint)) this.shopVisit = null
+      if (this.townVisit && (!findStage(this.townVisit.returnTo) || this.faint)) this.townVisit = null
+      if (this.townVisit) {
+        if (!['out', 'center', 'mart'].includes(this.townVisit.room)) this.townVisit.room = 'out'
+        if (typeof this.townVisit.region !== 'number') this.townVisit.region = findStage(this.townVisit.returnTo)!.region.id
+      }
+      // 마을 추가 전 저장 데이터의 상점 방문 상태
+      delete (this.$state as unknown as Record<string, unknown>).shopVisit
       if (!Array.isArray(this.shopNeeds)) this.shopNeeds = []
       if (!AUTO_SHOP_COUNT_STEPS.includes(this.autoShopCount)) this.autoShopCount = DEFAULT_AUTO_SHOP_COUNT
       // 이전 저장 데이터 호환: 아이템별 자동사용 설정 시절의 값 정리
@@ -1538,9 +1557,9 @@ export const useGameStore = defineStore('game', {
     moveTo(stageId: string) {
       const target = findStage(stageId)
       if (!target || !this.canEnter(target.region) || this.regionLocked(target.region) || !this.stageUnlocked(stageId) || this.faint) return
-      // 상점에 가는 중·있는 중이면 상점을 나와 그곳으로 감
-      if (this.shopVisit) {
-        this.shopVisit = null
+      // 마을에 가는 중·있는 중이면 마을을 나와 그곳으로 감
+      if (this.townVisit) {
+        this.townVisit = null
         this.shopNeeds = []
       }
       if (stageId === this.currentStageId) {
@@ -1587,7 +1606,7 @@ export const useGameStore = defineStore('game', {
       this.endBattleGimmick()
       this.enemy = null
       this.travel = null
-      this.shopVisit = null
+      this.townVisit = null
       this.shopNeeds = []
       this.playerStages = {}
       this.playerVol = {}
@@ -2514,52 +2533,119 @@ export const useGameStore = defineStore('game', {
         this.shopNeeds = []
         return false
       }
-      if (!this.auto || this.league || this.faint || this.travel || this.enemy || this.shopVisit) return false
+      if (!this.auto || this.league || this.faint || this.travel || this.enemy || this.townVisit) return false
       this.shopNeeds = this.shopNeeds.filter((id) => this.money >= (priceOf(id) ?? Infinity))
       if (!this.shopNeeds.length) return false
       const names = this.shopNeeds.map((id) => dexData.value?.items[id]?.ko ?? id).join('·')
       useBattleLogStore().push(`${josa(names, '이', '가')} 떨어져 상점에 사러 갔다.`, 'info')
       return this.goShop(true)
     },
-    /** 가장 가까운 마을과, 다녀온 뒤 돌아갈 스테이지 (공중날기가 없으면 마을에서 지금 장소로 가는 첫 길목) */
-    townTrip(accept?: (town: string) => boolean): { town: string | null; returnTo: string; fly: boolean } {
+    /** 마을에 갈 수 있음: 마을 앞 스테이지를 지났거나(클리어·통과) 마을 다음 스테이지에 갈 수 있음. 맨 앞 마을은 지방에 들어가면 바로 */
+    townOpen(region: Region, town: Town): boolean {
+      if (!this.canEnter(region) || this.regionLocked(region)) return false
+      const prev = region.stages[town.at - 1]
+      const next = region.stages[town.at]
+      if (!prev) return true
+      if (this.stageDone(prev, region)) return true
+      return !!next && next.kind === 'land' && this.stageUnlocked(next.id)
+    },
+    /**
+     * 가장 가까운 (갈 수 있는) 마을과, 다녀온 뒤 돌아갈 스테이지 (공중날기가 없으면 마을에서 지금 장소로 가는 첫 길목).
+     * 지도가 있으면 지도의 연결로, 없으면 스테이지 목록의 순서로 찾음
+     */
+    townTrip(accept?: (town: string) => boolean): { region: number; town: string | null; returnTo: string; fly: boolean } {
       const here = findStage(this.currentStageId)
       const fly = this.canFly
       let town: string | null = null
       let returnTo = this.currentStageId
-      if (here?.region.map) {
-        const r = nearestTown(here.region.map, here.stage.place, accept && ((t) => accept(t.name)))
+      if (!here) return { region: 1, town, returnTo, fly }
+      const { region, stage } = here
+      const known = new Map(townsOf(region).map((t) => [t.name, t]))
+      const ok = (name: string) => (!accept || accept(name)) && (!known.has(name) || this.townOpen(region, known.get(name)!))
+      if (region.map) {
+        const r = nearestTown(region.map, stage.place, (t) => ok(t.name))
         if (r) {
           town = r.town.name
           if (!fly) {
             // 마을에서 지금 장소로 가는 첫 길목 (이동 가능한 스테이지 중 육지 우선)
             const firstPlace = r.path[0]
-            const candidates = here.region.stages.filter((s) => s.place === firstPlace && this.stageUnlocked(s.id))
+            const candidates = region.stages.filter((s) => s.place === firstPlace && this.stageUnlocked(s.id))
             const pick = candidates.find((s) => s.kind === 'land') ?? candidates[0]
             if (pick) returnTo = pick.id
           }
         }
       }
-      return { town, returnTo, fly }
+      if (!town) {
+        // 마을 at = region.stages[at] 바로 앞 → 스테이지 i 와의 거리 |at - 0.5 - i| (같으면 지나온 쪽)
+        const i = region.stages.indexOf(stage)
+        let best: Town | null = null
+        for (const t of known.values()) {
+          if (!ok(t.name)) continue
+          const d = Math.abs(t.at - 0.5 - i)
+          const bd = best ? Math.abs(best.at - 0.5 - i) : Infinity
+          if (d < bd || (d === bd && t.at <= i)) best = t
+        }
+        if (best) {
+          town = best.name
+          if (!fly) {
+            const first = best.at <= i ? region.stages[best.at] : region.stages[best.at - 1]
+            if (first && this.stageUnlocked(first.id)) returnTo = first.id
+          }
+        }
+      }
+      return { region: region.id, town, returnTo, fly }
     },
-    /** 가장 가까운 마을 상점에 감 (전투 중이면 배틀을 그만둠). auto = 자동 상점 방문. 갔으면 true */
-    goShop(auto = false): boolean {
-      if (this.faint || this.shopVisit || this.league || !this.party.length) return false
+    /** 마을에 있는 시설 (마을 정보가 없는 이름 없는 마을은 센터·상점 모두 있음) */
+    townFacilities(regionId: number, name: string): { center: boolean; mart: boolean; home: boolean } {
+      const t = findTown(regionId, name)?.town
+      return t ? { center: t.center, mart: t.mart, home: t.home } : { center: true, mart: true, home: false }
+    },
+    /** 마을 방문 시작 (공통): 배틀을 그만두고 마을로 출발 */
+    startTownVisit(v: Omit<TownVisit, 'arriveAt' | 'total' | 'arrived'>) {
       if (this.enemy?.boss && !this.enemy.trainer) this.onBossFailed()
-      const log = useBattleLogStore()
-      if (!auto) log.push(this.enemy ? '배틀을 그만두고 상점에 갔다.' : '상점에 갔다.', 'info')
-      // 집만 있는 마을(태초마을 등)에는 상점이 없음
-      const { town, returnTo, fly } = this.townTrip((t) => !HOME_TOWNS.has(t))
       this.endBattleGimmick()
       this.enemy = null
       this.travel = null
-      log.pending = null
-      this.shopVisit = { town: town ?? '', arriveAt: Date.now() + SHOP_TRIP_MS, total: SHOP_TRIP_MS, arrived: false, returnTo, fly, auto }
+      useBattleLogStore().pending = null
+      const ms = v.fly ? 0 : TOWN_TRIP_MS
+      this.townVisit = { ...v, arriveAt: Date.now() + ms, total: ms, arrived: false }
+      if (!ms) this.arriveTown()
+    },
+    /** 스테이지 목록에서 고른 마을로 감. 갔으면 true */
+    goTown(regionId: number, name: string): boolean {
+      if (this.faint || !this.party.length) return false
+      const found = findTown(regionId, name)
+      if (!found || !this.townOpen(found.region, found.town)) return false
+      const v = this.townVisit
+      if (v && v.region === regionId && v.town === name) return true
+      this.quitLeague('리그를 떠났다. 도전 기록이 초기화되었다.')
+      const { region, town } = found
+      // 같은 지방이면 원래 있던 곳으로 돌아오고, 다른 지방이면 마을 다음(없으면 앞) 스테이지가 그 지방에서의 현재 위치
+      let returnTo = v?.returnTo ?? this.currentStageId
+      if (findStage(returnTo)?.region.id !== region.id) {
+        const next = region.stages[town.at]
+        const prev = region.stages[town.at - 1]
+        const pick = next && this.stageUnlocked(next.id) ? next : (prev ?? next)
+        if (!pick) return false
+        returnTo = pick.id
+        this.currentStageId = pick.id
+      }
+      useBattleLogStore().push(`${ro(name)} 갔다.`, 'info')
+      this.startTownVisit({ region: region.id, town: name, returnTo, fly: this.canFly, auto: false, room: 'out' })
       return true
     },
-    /** 상점 도착: 자동 상점 방문이면 떨어진 아이템을 사고 바로 돌아감 */
-    arriveShop() {
-      const v = this.shopVisit
+    /** 가장 가까운 프렌들리숍에 감 (전투 중이면 배틀을 그만둠). auto = 자동 상점 방문. 갔으면 true */
+    goShop(auto = false): boolean {
+      if (this.faint || this.townVisit || this.league || !this.party.length) return false
+      if (!auto) useBattleLogStore().push(this.enemy ? '배틀을 그만두고 상점에 갔다.' : '상점에 갔다.', 'info')
+      const here = findStage(this.currentStageId)
+      const { region, town, returnTo, fly } = this.townTrip((t) => !!here && this.townFacilities(here.region.id, t).mart)
+      this.startTownVisit({ region, town: town ?? '', returnTo, fly, auto, room: 'mart' })
+      return true
+    },
+    /** 마을 도착: 자동 상점 방문이면 떨어진 아이템을 사고 바로 돌아감 */
+    arriveTown() {
+      const v = this.townVisit
       if (!v) return
       v.arrived = true
       if (!v.auto) return
@@ -2571,13 +2657,48 @@ export const useGameStore = defineStore('game', {
         if (n > 0 && this.buyItem(id, n)) bought.push(`${dexData.value?.items[id]?.ko ?? id} ${n}개`)
       }
       useBattleLogStore().push(bought.length ? `상점에서 ${bought.join(', ')}를 샀다.` : '상점에서 아무것도 사지 못했다.', 'info')
-      this.leaveShop()
+      this.leaveTown()
     },
-    /** 상점을 나와 원래 장소(공중날기가 없으면 첫 길목)로 돌아감 */
-    leaveShop() {
-      const v = this.shopVisit
+    /** 마을 안에서 건물에 들어가거나(센터·상점) 바깥으로 나옴 */
+    enterRoom(room: TownRoom): boolean {
+      const v = this.townVisit
+      if (!v?.arrived || v.healUntil) return false
+      if (room !== 'out') {
+        const f = this.townFacilities(v.region, v.town)
+        if (room === 'center' ? !(f.center || f.home) : !f.mart) return false
+      }
+      v.room = room
+      return true
+    },
+    /** 센터(집)에서 회복 시작: HEAL_MS 뒤 파티 전원 회복 */
+    healAtCenter(): boolean {
+      const v = this.townVisit
+      if (!v?.arrived || v.room !== 'center' || v.healUntil) return false
+      v.healUntil = Date.now() + HEAL_MS
+      return true
+    },
+    finishHeal() {
+      const v = this.townVisit
       if (!v) return
-      this.shopVisit = null
+      v.healUntil = undefined
+      this.healParty()
+      sfx('heal')
+      useBattleLogStore().push('포켓몬이 모두 회복되었다!', 'info')
+    },
+    /** 파티 전원 HP·PP·상태이상 회복 */
+    healParty() {
+      for (const m of this.party) {
+        m.hp = null
+        m.pp = {}
+        cureStatus(m)
+      }
+      this.playerStages = {}
+    },
+    /** 마을을 나와 원래 장소(공중날기가 없으면 첫 길목)로 돌아감 */
+    leaveTown() {
+      const v = this.townVisit
+      if (!v) return
+      this.townVisit = null
       this.shopNeeds = []
       this.arrive(v.returnTo)
       const stage = findStage(v.returnTo)?.stage
@@ -3105,6 +3226,8 @@ export const useGameStore = defineStore('game', {
       return true
     },
     buyPerk(id: PerkId): boolean {
+      // 원격 구매는 마을 프렌들리숍 안에서만 팖
+      if (id === REMOTE_SHOP_PERK.id && !(this.townVisit?.arrived && this.townVisit.room === 'mart')) return false
       const chain = CHAIN_PERKS.find((p) => p.id === id)
       const perk =
         chain ??
@@ -3725,7 +3848,7 @@ export const useGameStore = defineStore('game', {
       if (!region || !trainers || !stage || this.league || this.faint || !this.party.length || !this.leagueReady(region)) return false
       const champion = trainers[trainers.length - 1]!
       this.travel = null
-      this.shopVisit = null
+      this.townVisit = null
       this.arrive(stage.id)
       // 도전 시작 시 파티 전원 HP·PP·상태이상 회복 (패배하면 일반 패배처럼 포켓몬센터로)
       for (const m of this.party) {
@@ -3850,7 +3973,7 @@ export const useGameStore = defineStore('game', {
 
     /** 회복 버튼: 현재 배틀을 포기하고 회복하러 감 (패배와 같은 처리, 시간만 RETREAT_MS). 리그 도전 중엔 포기 버튼 = 패배 */
     retreat() {
-      if (this.faint || this.travel || this.shopVisit || !this.party.length) return
+      if (this.faint || this.travel || this.townVisit || !this.party.length) return
       const log = useBattleLogStore()
       // 리그 등 일반 배틀이 아닌 도전 중에는 포기 = 패배 (포켓몬센터로, 패배와 같은 시간)
       if (this.league) {
@@ -3866,7 +3989,11 @@ export const useGameStore = defineStore('game', {
     goRecover(ms: number, retreat: boolean) {
       if (this.enemy?.boss && !this.enemy.trainer) this.onBossFailed()
       this.quitLeague('포켓몬센터에 가서 리그 도전 기록이 초기화되었다.')
-      const trip = this.townTrip()
+      const here = findStage(this.currentStageId)
+      const trip = this.townTrip((t) => {
+        const f = here ? this.townFacilities(here.region.id, t) : null
+        return !f || f.center || f.home
+      })
       const town = trip.town ?? '포켓몬센터'
       const home = HOME_TOWNS.has(town)
       const { returnTo, fly } = trip
@@ -3881,12 +4008,7 @@ export const useGameStore = defineStore('game', {
     recover() {
       const f = this.faint
       if (!f) return
-      for (const m of this.party) {
-        m.hp = null
-        m.pp = {}
-        cureStatus(m)
-      }
-      this.playerStages = {}
+      this.healParty()
       this.faint = null
       sfx('heal')
       this.arrive(f.returnTo)

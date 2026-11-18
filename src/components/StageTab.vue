@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { findStage, REGIONS, stageWeather, type Region } from '../data/stages'
+import { findStage, REGIONS, stageWeather, type Region, type Stage } from '../data/stages'
+import { townsOf, type Town } from '../data/towns'
+import { TOWN_TRIP_MS } from '../stores/game'
 import { DIFFICULTIES, WEATHER_LABELS, type Difficulty } from '../core/battle'
 import { useGameStore } from '../stores/game'
 import { useStageViewStore } from '../stores/stageView'
@@ -20,6 +22,31 @@ const contentGroups = computed(() =>
 )
 const contentOpen = (ct: Content) => game.stageVisited(view.region.key, ct.gate)
 const showStages = ref(false)
+
+/** 스테이지 목록 + 사이사이의 마을 */
+type Row = { type: 'stage'; stage: Stage } | { type: 'town'; town: Town }
+const rows = computed<Row[]>(() => {
+  const region = view.region
+  const towns = townsOf(region)
+  const out: Row[] = []
+  region.stages.forEach((stage, i) => {
+    for (const town of towns) if (town.at === i) out.push({ type: 'town', town })
+    out.push({ type: 'stage', stage })
+  })
+  for (const town of towns) if (town.at >= region.stages.length) out.push({ type: 'town', town })
+  return out
+})
+/** 펼친 마을 */
+const openTown = ref<string | null>(null)
+watch(
+  () => view.regionId,
+  () => (openTown.value = null),
+)
+const inTown = (town: Town) => game.townVisit?.region === view.region.id && game.townVisit.town === town.name
+function goTown(town: Town) {
+  if (game.league && !confirm('리그 도전 중입니다. 마을에 가면 도전 기록이 초기화됩니다. 갈까요?')) return
+  game.goTown(view.region.id, town.name)
+}
 
 /** 정복한 스테이지 수: 클리어 + 도감 완성 (출현 정보가 없는 스테이지는 클리어만) */
 function conquered(region: Region) {
@@ -122,32 +149,66 @@ watch(
       <h2 class="title">{{ view.region.id }}. {{ view.region.title }}</h2>
     </header>
     <ul ref="listEl" class="list">
-      <li v-for="stage in view.region.stages" :key="stage.id" :data-id="stage.id" class="stage">
-        <button
-          type="button"
-          class="item clickable"
-          :class="{ selected: view.stageId === stage.id, current: game.currentStageId === stage.id }"
-          @click="view.toggleStage(stage.id)"
-        >
-          <span class="stage-id">{{ stage.id }}</span>
-          <span class="name">{{ stage.name }}</span>
-          <span v-if="stage.kind === 'water'" class="tag water">수상</span>
-          <span v-if="stageWeather(stage.id)" class="tag weather" title="이곳에서는 항상 이 날씨로 전투합니다">{{ WEATHER_LABELS[stageWeather(stage.id)!] }}</span>
-          <span v-if="game.currentStageId === stage.id" class="tag here">현재</span>
-          <span v-if="game.stageDexDone(stage)" class="tag dex" title="출현 포켓몬을 모두 잡았습니다">도감 완성</span>
-          <span v-if="game.clearedStages.includes(stage.id)" class="tag cleared">클리어</span>
-          <span
-            v-else-if="game.stageDone(stage, view.region)"
-            class="tag cleared"
-            title="출현 포켓몬이 같은 다른 버전 스테이지를 클리어해서 건너뛸 수 있습니다"
-            >통과</span
+      <template v-for="row in rows" :key="row.type === 'stage' ? row.stage.id : `town:${row.town.name}`">
+        <!-- 마을 -->
+        <li v-if="row.type === 'town'" class="stage">
+          <button
+            type="button"
+            class="item clickable town-row"
+            :class="{ selected: openTown === row.town.name, current: inTown(row.town) }"
+            @click="openTown = openTown === row.town.name ? null : row.town.name"
           >
-          <span v-if="game.waterLocked(stage.id)" class="tag lock" title="파도타기 포켓몬이나 이곳에서 쓸 수 있는 낚싯대 필요">🔒</span>
-          <span v-else-if="!game.clearedStages.includes(stage.id) && !game.stageUnlocked(stage.id)" class="tag lock">🔒</span>
-          <span class="chevron">{{ view.stageId === stage.id ? '▴' : '▾' }}</span>
-        </button>
-        <StageDetail v-if="view.stageId === stage.id" :stage="stage" />
-      </li>
+            <span class="stage-id town-icon">🏘</span>
+            <span class="name">{{ row.town.name }}</span>
+            <span v-if="row.town.home" class="tag fac" title="집에서 쉬면 포켓몬이 회복됩니다">집</span>
+            <span v-if="row.town.center" class="tag fac center" title="포켓몬센터에서 포켓몬을 회복할 수 있습니다">센터</span>
+            <span v-if="row.town.mart" class="tag fac mart" title="프렌들리숍에서 도구를 사고팔 수 있습니다">상점</span>
+            <span v-if="inTown(row.town)" class="tag here">현재</span>
+            <span v-if="!game.townOpen(view.region, row.town)" class="tag lock" title="앞 스테이지를 지나면 갈 수 있습니다">🔒</span>
+            <span class="chevron">{{ openTown === row.town.name ? '▴' : '▾' }}</span>
+          </button>
+          <div v-if="openTown === row.town.name" class="town-detail">
+            <p class="town-desc">
+              <template v-if="row.town.home">주인공의 집이 있는 마을입니다. 집에서 쉬면 포켓몬이 회복됩니다.</template>
+              <template v-else-if="row.town.center">포켓몬센터에서 회복하고, 프렌들리숍에서 도구를 사고팔 수 있습니다.</template>
+              <template v-else>포켓몬센터가 없는 마을입니다.</template>
+              마을에 있는 동안은 전투를 쉽니다.
+            </p>
+            <button v-if="inTown(row.town)" type="button" class="move" disabled>현재 위치</button>
+            <button v-else-if="!game.townOpen(view.region, row.town)" type="button" class="move" disabled>🔒 앞 스테이지를 지나면 갈 수 있음</button>
+            <button v-else-if="game.faint" type="button" class="move" disabled>포켓몬 회복 중…</button>
+            <button v-else type="button" class="move" @click="goTown(row.town)">
+              {{ game.canFly ? '공중날기로 가기' : `마을로 가기 (${TOWN_TRIP_MS / 1000}초)` }}
+            </button>
+          </div>
+        </li>
+        <li v-else :data-id="row.stage.id" class="stage">
+          <button
+            type="button"
+            class="item clickable"
+            :class="{ selected: view.stageId === row.stage.id, current: game.currentStageId === row.stage.id && !game.townVisit }"
+            @click="view.toggleStage(row.stage.id)"
+          >
+            <span class="stage-id">{{ row.stage.id }}</span>
+            <span class="name">{{ row.stage.name }}</span>
+            <span v-if="row.stage.kind === 'water'" class="tag water">수상</span>
+            <span v-if="stageWeather(row.stage.id)" class="tag weather" title="이곳에서는 항상 이 날씨로 전투합니다">{{ WEATHER_LABELS[stageWeather(row.stage.id)!] }}</span>
+            <span v-if="game.currentStageId === row.stage.id && !game.townVisit" class="tag here">현재</span>
+            <span v-if="game.stageDexDone(row.stage)" class="tag dex" title="출현 포켓몬을 모두 잡았습니다">도감 완성</span>
+            <span v-if="game.clearedStages.includes(row.stage.id)" class="tag cleared">클리어</span>
+            <span
+              v-else-if="game.stageDone(row.stage, view.region)"
+              class="tag cleared"
+              title="출현 포켓몬이 같은 다른 버전 스테이지를 클리어해서 건너뛸 수 있습니다"
+              >통과</span
+            >
+            <span v-if="game.waterLocked(row.stage.id)" class="tag lock" title="파도타기 포켓몬이나 이곳에서 쓸 수 있는 낚싯대 필요">🔒</span>
+            <span v-else-if="!game.clearedStages.includes(row.stage.id) && !game.stageUnlocked(row.stage.id)" class="tag lock">🔒</span>
+            <span class="chevron">{{ view.stageId === row.stage.id ? '▴' : '▾' }}</span>
+          </button>
+          <StageDetail v-if="view.stageId === row.stage.id" :stage="row.stage" />
+        </li>
+      </template>
     </ul>
 
     <!-- 콘텐츠: 필드는 아니지만 가야 하는 곳·특별한 콘텐츠 -->
@@ -296,6 +357,61 @@ watch(
 
 .tag.lock {
   background: transparent;
+}
+
+.tag.fac {
+  background: #3a3a44;
+  color: #d8d8e0;
+}
+
+.tag.fac.center {
+  background: #6b2a3a;
+  color: #ffd0dc;
+}
+
+.tag.fac.mart {
+  background: #22406b;
+  color: #cfe6ff;
+}
+
+.town-row {
+  background: #262b26;
+}
+
+.town-icon {
+  font-size: 16px;
+}
+
+.town-detail {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #24242b;
+}
+
+.town-desc {
+  margin: 0 0 8px;
+  color: #b8b8c4;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.town-detail .move {
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-radius: 6px;
+  background: #ffcb05;
+  color: #1e1e24;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.town-detail .move:disabled {
+  background: #3a3a44;
+  color: #8a8a96;
+  cursor: default;
 }
 
 .list {

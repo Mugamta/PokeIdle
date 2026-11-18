@@ -103,7 +103,8 @@ const travelLeft = computed(() =>
     </p>
 
     <div class="actions">
-      <button v-if="isHere" type="button" class="move" disabled>현재 위치</button>
+      <button v-if="isHere && game.townVisit?.arrived" type="button" class="move" @click="game.leaveTown()">마을을 나와 돌아가기</button>
+      <button v-else-if="isHere" type="button" class="move" disabled>현재 위치</button>
       <button v-else-if="game.waterLocked(stage.id)" type="button" class="move" disabled>
         🔒 파도타기를 아는 파티 포켓몬이나 이곳에서 쓸 수 있는 낚싯대가 있어야 이동 가능
       </button>

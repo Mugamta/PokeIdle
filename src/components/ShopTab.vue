@@ -7,7 +7,6 @@ import {
   AUTO_CENTER_PERK,
   AUTO_SHOP_COUNT_STEPS,
   REMOTE_SHOP_PERK,
-  SHOP_TRIP_MS,
   AUTO_CENTER_COST_STEPS,
   PARTY_USE_PERKS,
   type PartyUseKey,
@@ -68,6 +67,7 @@ import HScroll from './HScroll.vue'
 import ShopRow from './ShopRow.vue'
 import { afterBuy } from './quickUse'
 import {
+  TOWN_TRIP_MS,
   BASE_SLOTS_MAX,
   canLearnMachine,
   EXTRA_SLOTS,
@@ -393,25 +393,36 @@ const slotNeed = SLOT_DEFEATS[SLOT_DEFEATS.length - 1]!
       <ScrollTabs v-if="miniTabs" :items="miniTabs" :model-value="curEntry.key" @update:model-value="picked[curGroup.id] = $event" />
     </div>
 
-    <!-- 원격 구매가 없으면 마을 상점에 있을 때만 사고팔 수 있음 -->
+    <!-- 원격 구매가 없으면 마을 프렌들리숍 안에 있을 때만 사고팔 수 있음 -->
     <div v-if="kind === 'item' && !game.hasPerk(REMOTE_SHOP_PERK.id)" class="mart-bar" :class="{ here: game.canShop }">
-      <template v-if="game.shopVisit?.arrived">
-        <span class="grow">🏪 <strong>{{ game.shopVisit.town ? `${game.shopVisit.town} ` : '' }}프렌들리숍</strong>에 있습니다</span>
-        <button type="button" class="buy" @click="game.leaveShop()">돌아가기</button>
+      <template v-if="game.canShop">
+        <span class="grow">🏪 <strong>{{ game.townVisit?.town ? `${game.townVisit.town} ` : '' }}프렌들리숍</strong>에 있습니다</span>
+        <button type="button" class="buy" @click="game.enterRoom('out')">나가기</button>
       </template>
-      <template v-else-if="game.shopVisit">
-        <span class="grow">🚶 {{ game.shopVisit.town ? `${game.shopVisit.town} ` : '' }}프렌들리숍에 가는 중…</span>
+      <template v-else-if="game.townVisit?.arrived">
+        <span class="grow">🏘 {{ game.townVisit.town || '마을' }}에 있습니다. 프렌들리숍에 들어가면 사고팔 수 있습니다.</span>
+        <button
+          v-if="game.townFacilities(game.townVisit.region, game.townVisit.town).mart"
+          type="button"
+          class="buy"
+          @click="game.enterRoom('mart')"
+        >
+          🏪 들어가기
+        </button>
+      </template>
+      <template v-else-if="game.townVisit">
+        <span class="grow">🚶 {{ game.townVisit.town || '마을' }}에 가는 중…</span>
       </template>
       <template v-else>
-        <span class="grow">마을 상점에 있을 때만 사고팔 수 있습니다.</span>
+        <span class="grow">마을 프렌들리숍에서만 사고팔 수 있습니다. 스테이지 탭에서 마을로 가세요.</span>
         <button
           type="button"
           class="buy"
           :disabled="!!game.faint || !!game.league || !game.party.length"
-          :title="game.league ? '리그 도전 중에는 상점에 갈 수 없습니다' : `현재 배틀을 그만두고 가장 가까운 마을 상점에 갑니다 (${SHOP_TRIP_MS / 1000}초)`"
+          :title="game.league ? '리그 도전 중에는 상점에 갈 수 없습니다' : `현재 배틀을 그만두고 가장 가까운 마을의 프렌들리숍에 갑니다 (${TOWN_TRIP_MS / 1000}초)`"
           @click="game.goShop()"
         >
-          🛒 상점 가기
+          🛒 가까운 상점
         </button>
       </template>
     </div>
@@ -882,14 +893,9 @@ const slotNeed = SLOT_DEFEATS[SLOT_DEFEATS.length - 1]!
             <div class="main">
               <span class="grow"><strong>{{ REMOTE_SHOP_PERK.label }}</strong></span>
               <span v-if="game.hasPerk(REMOTE_SHOP_PERK.id)" class="owned">구매함</span>
-              <template v-else>
-                <span class="price">{{ won(REMOTE_SHOP_PERK.price) }}</span>
-                <button type="button" class="buy" :disabled="game.money < REMOTE_SHOP_PERK.price" @click="game.buyPerk(REMOTE_SHOP_PERK.id)">
-                  구매
-                </button>
-              </template>
+              <span v-else class="muted">마을 프렌들리숍에서 판매</span>
             </div>
-            <p class="desc">{{ REMOTE_SHOP_PERK.desc }} 사기 전에는 전투 화면의 🛒 상점 버튼으로 가장 가까운 마을 상점에 다녀와야 합니다.</p>
+            <p class="desc">{{ REMOTE_SHOP_PERK.desc }} 마을의 프렌들리숍 점원에게서 {{ won(REMOTE_SHOP_PERK.price) }}에 살 수 있습니다.</p>
           </li>
           <li v-if="!game.hasPerk(REMOTE_SHOP_PERK.id)">
             <div class="main">
