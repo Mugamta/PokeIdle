@@ -15,6 +15,7 @@ import { BOSS_DEFEATS, BOSS_INTRO_MS, maxPpOf, ppOf, useGameStore } from '../sto
 import HpBar from './HpBar.vue'
 import ItemIcon from './ItemIcon.vue'
 import PokemonCenter from './PokemonCenter.vue'
+import FriendlyShop from './FriendlyShop.vue'
 import PokeSprite from './PokeSprite.vue'
 
 const game = useGameStore()
@@ -333,7 +334,16 @@ const foeItem = computed(() => {
         변함없는돌
       </label>
       <button
-        v-if="!game.faint && !game.travel"
+        v-if="!game.faint && !game.travel && !game.shopVisit && !game.league && !game.canShop"
+        type="button"
+        class="heal-btn mart-btn"
+        title="현재 배틀을 그만두고 가장 가까운 마을 상점에 갑니다 (원격 구매가 없으면 상점에서만 사고팔 수 있음)"
+        @click="game.goShop()"
+      >
+        🛒 상점
+      </button>
+      <button
+        v-if="!game.faint && !game.travel && !game.shopVisit"
         type="button"
         class="heal-btn"
         :class="{ forfeit: game.league }"
@@ -345,6 +355,7 @@ const foeItem = computed(() => {
     </div>
 
     <PokemonCenter v-if="game.faint" :faint="game.faint" />
+    <FriendlyShop v-else-if="game.shopVisit" :visit="game.shopVisit" />
 
     <!-- 보스 등장 연출 -->
     <div v-if="bossIntro" :key="bossIntro.key" class="boss-intro">
@@ -807,6 +818,12 @@ const foeItem = computed(() => {
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
+}
+
+.heal-btn.mart-btn {
+  border-color: #1f3f6e;
+  background: #6fb6e0;
+  color: #0e2440;
 }
 
 .heal-btn.forfeit {

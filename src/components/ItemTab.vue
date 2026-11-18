@@ -554,6 +554,9 @@ function sell(id: string, n: number) {
         </template>
       </template>
       <template v-else-if="cat === 'sell'">
+        <p v-if="!game.canShop" class="item-text why">
+          마을 상점에 있을 때만 팔 수 있습니다. 전투 화면의 🛒 상점 버튼으로 가거나, 강화상점 → 편의성 → 자동 회복의 원격 구매를 사면 어디서나 팔 수 있습니다.
+        </p>
         <p v-if="!sellRows.length" class="msg">팔 수 있는 아이템이 없습니다. 야생 포켓몬이 지니고 있던 도구(금구슬 등)는 비싸게 팔 수 있습니다.</p>
         <ul v-else class="rows">
           <li v-for="r in sellRows" :key="r.id" class="item-row">
@@ -561,8 +564,8 @@ function sell(id: string, n: number) {
               <ItemIcon :id="r.id" lazy />
               <span class="grow">{{ r.name }} <span class="muted">보유 {{ r.n }}</span></span>
               <span class="price">{{ won(r.price) }}</span>
-              <button type="button" class="small-btn" @click="sell(r.id, 1)">1개</button>
-              <button v-if="r.n > 1" type="button" class="small-btn" @click="sell(r.id, r.n)">모두</button>
+              <button type="button" class="small-btn" :disabled="!game.canShop" @click="sell(r.id, 1)">1개</button>
+              <button v-if="r.n > 1" type="button" class="small-btn" :disabled="!game.canShop" @click="sell(r.id, r.n)">모두</button>
             </div>
           </li>
         </ul>

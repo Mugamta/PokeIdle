@@ -223,12 +223,72 @@ describe('상점', () => {
   test('돈이 있으면 구매, 없으면 실패', () => {
     const game = useGameStore()
     game.validate()
+    game.perks.push('remoteShop:buy') // 원격 구매: 상점에 가지 않고 삼
     game.money = 250
     expect(game.buyItem('potion')).toBe(true)
     expect(game.items.potion).toBe(1)
     expect(game.money).toBe(50)
     expect(game.buyItem('potion')).toBe(false)
     expect(game.money).toBe(50)
+  })
+
+  test('원격 구매가 없으면 마을 상점에 도착해 있을 때만 사고팖', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter())
+    game.money = 10000
+    game.items.nugget = 1
+    expect(game.buyItem('potion')).toBe(false)
+    expect(game.sellItem('nugget')).toBe(false)
+    expect(game.goShop()).toBe(true)
+    // 가는 중에는 아직 못 삼
+    expect(game.buyItem('potion')).toBe(false)
+    run(game, 6000)
+    expect(game.shopVisit?.arrived).toBe(true)
+    expect(game.buyItem('potion')).toBe(true)
+    expect(game.sellItem('nugget')).toBe(true)
+    const back = game.shopVisit!.returnTo
+    game.leaveShop()
+    expect(game.shopVisit).toBeNull()
+    expect(game.currentStageId).toBe(back)
+    expect(game.buyItem('potion')).toBe(false)
+  })
+
+  test('원격 구매를 사면 어디서나 삼', () => {
+    const game = useGameStore()
+    game.validate()
+    game.money = 20000
+    expect(game.buyPerk('remoteShop:buy')).toBe(true)
+    expect(game.buyItem('potion')).toBe(true)
+  })
+
+  test('자동 사용: 원격 구매가 없으면 사지 않고, 자동 상점 방문이 켜져 있으면 상점에 가서 사 옴', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter())
+    game.party[0]!.status = 'psn'
+    game.perks.push('autoUse:status')
+    game.autoUse.status = true
+    game.auto = true
+    game.money = 10000
+    // 자동 상점 방문 꺼짐: 아무것도 안 하고 돈도 그대로
+    expect(game.autoUseItem()).toBe(false)
+    expect(game.autoShopForNeeds()).toBe(false)
+    expect(game.money).toBe(10000)
+    // 켜짐: 떨어진 아이템을 적어 두고 상점에 감 → 도착하면 정해진 개수만큼 사고 돌아옴
+    game.autoShop = true
+    game.autoShopCount = 5
+    expect(game.autoUseItem()).toBe(false)
+    expect(game.shopNeeds).toEqual(['pecha-berry'])
+    expect(game.autoShopForNeeds()).toBe(true)
+    expect(game.shopVisit?.auto).toBe(true)
+    run(game, 6000)
+    expect(game.shopVisit).toBeNull()
+    expect(game.money).toBe(10000 - 5 * 100)
+    expect(game.shopNeeds).toEqual([])
+    // 돌아온 뒤 게임 루프가 가진 것을 바로 씀 (상점 밖에서도)
+    expect(game.items['pecha-berry']).toBe(4)
+    expect(game.party[0]!.status).toBeFalsy()
   })
 })
 
@@ -484,6 +544,7 @@ describe('체력 자동 회복 (전투 중·전투 후)', () => {
   test('전투 후: 목표까지 돈이 가장 적게 드는 조합을 사서 한꺼번에 씀', () => {
     const game = useGameStore()
     game.validate()
+    game.perks.push('remoteShop:buy') // 원격 구매: 상점에 가지 않고 삼
     game.chooseStarter(starter())
     const m = game.party[0]!
     const max = maxHpOf({ species: m.species, level: m.level, ivs: m.ivs!, evs: m.evs!, nature: m.nature })
@@ -557,6 +618,7 @@ describe('자동 사용에 합쳐진 자동 구매', () => {
   test('몬스터볼: 도감에 없는 야생 포켓몬에게 가진 볼을 먼저, 없으면 사서 던짐', () => {
     const game = useGameStore()
     game.validate()
+    game.perks.push('remoteShop:buy') // 원격 구매: 상점에 가지 않고 삼
     game.chooseStarter({ ...starter('snorlax', ['splash']), level: 100 })
     game.perks.push('autoUse:ball')
     game.autoUse.ball = true
@@ -583,6 +645,7 @@ describe('자동 사용에 합쳐진 자동 구매', () => {
   test('상태이상: 가방에 없으면 고칠 수 있는 것 중 가장 싼 아이템을 사서 씀', () => {
     const game = useGameStore()
     game.validate()
+    game.perks.push('remoteShop:buy') // 원격 구매: 상점에 가지 않고 삼
     game.chooseStarter(starter())
     game.clearedStages.push('1-1')
     const m = game.party[0]!
@@ -614,6 +677,7 @@ describe('자동 사용에 합쳐진 자동 구매', () => {
   test('PP: 가방에 없으면 가장 싼 아이템을 사서 씀', () => {
     const game = useGameStore()
     game.validate()
+    game.perks.push('remoteShop:buy') // 원격 구매: 상점에 가지 않고 삼
     game.chooseStarter(starter())
     game.clearedStages.push('1-1')
     const m = game.party[0]!
@@ -667,6 +731,7 @@ describe('기절 회복 자동 사용·구매 (전투 중·전투 후)', () => {
   test('전투 후: 기절한 파티 포켓몬마다 가진 것 먼저, 없으면 고른 아이템을 사서', () => {
     const game = useGameStore()
     party3(game)
+    game.perks.push('remoteShop:buy') // 원격 구매: 상점에 가지 않고 삼
     game.party[1]!.hp = 0
     game.party[2]!.hp = 0
     game.items['max-revive'] = 1
@@ -683,6 +748,7 @@ describe('기절 회복 자동 사용·구매 (전투 중·전투 후)', () => {
   test('전투 후: 기절한 수가 기준 이상이면 성스러운분을 사서 모두 살림', () => {
     const game = useGameStore()
     party3(game)
+    game.perks.push('remoteShop:buy') // 원격 구매: 상점에 가지 않고 삼
     game.party[1]!.hp = 0
     game.party[2]!.hp = 0
     game.perks.push('autoUse:reviveAfter')
@@ -697,6 +763,7 @@ describe('기절 회복 자동 사용·구매 (전투 중·전투 후)', () => {
   test('기준 미만이면 성스러운분을 쓰지 않음', () => {
     const game = useGameStore()
     party3(game)
+    game.perks.push('remoteShop:buy') // 원격 구매: 상점에 가지 않고 삼
     game.party[1]!.hp = 0
     game.items['sacred-ash'] = 1
     game.perks.push('autoUse:reviveAfter')
@@ -732,6 +799,7 @@ describe('전투 후 파티 전체 회복·자동 센터 귀환', () => {
 
   test('파티 전체 기능이 켜져 있으면 다른 파티 포켓몬의 상태이상도 고침 (기절한 포켓몬 제외)', () => {
     const game = setup()
+    game.perks.push('remoteShop:buy') // 원격 구매: 상점에 가지 않고 삼
     game.party[1]!.status = 'psn'
     game.party[2]!.status = 'psn'
     game.party[2]!.hp = 0

@@ -76,6 +76,10 @@ import { NATURES } from '../data/natures'
 import type { SpriteDefault } from '../data/sprites'
 import {
   AUTO_CENTER_PERK,
+  REMOTE_SHOP_PERK,
+  SHOP_TRIP_MS,
+  AUTO_SHOP_COUNT_STEPS,
+  DEFAULT_AUTO_SHOP_COUNT,
   AUTO_DEX_PERK,
   DEX_ADVANCE_PERK,
   AUTO_CENTER_COST_STEPS,
@@ -650,6 +654,22 @@ export interface StageProgress {
   defeats: number
 }
 
+/** 마을 상점 방문 중 상태 (원격 구매가 없을 때 도구상점은 여기서만) */
+export interface ShopVisit {
+  /** 상점이 있는 마을 */
+  town: string
+  /** 상점 도착 시각 / 가는 데 걸리는 전체 시간 */
+  arriveAt: number
+  total: number
+  /** 도착해서 사고팔 수 있음 */
+  arrived: boolean
+  /** 상점을 나오면 돌아갈 스테이지 */
+  returnTo: string
+  fly: boolean
+  /** 자동 상점 방문: 떨어진 아이템을 사고 바로 돌아감 */
+  auto: boolean
+}
+
 /** 패배 후 회복 중 상태 */
 export interface FaintState {
   until: number
@@ -819,6 +839,8 @@ export const useGameStore = defineStore('game', {
     stageOrder: STAGE_ORDER as number,
     /** 이동 중일 때 목적지와 도착 시각 */
     travel: null as { to: string; arriveAt: number } | null,
+    /** 마을 상점 방문 중 */
+    shopVisit: null as ShopVisit | null,
     party: [] as PartyMember[],
     /** 도감 수집 기록 {포켓몬 id: 기록} */
     dexRecords: {} as Record<string, DexRecord>,
@@ -902,6 +924,12 @@ export const useGameStore = defineStore('game', {
     autoCenter: false,
     /** 자동 센터 귀환 기준 금액: 전투 후 파티 회복에 드는 돈이 이 이상이면 센터로 */
     autoCenterCost: DEFAULT_AUTO_CENTER_COST,
+    /** 자동 상점 방문: 자동 전투 중 자동 사용할 아이템이 떨어지면 마을 상점에 다녀옴 (원격 구매가 없을 때) */
+    autoShop: false,
+    /** 자동 상점 방문 때 떨어진 아이템을 사는 개수 */
+    autoShopCount: DEFAULT_AUTO_SHOP_COUNT,
+    /** 자동 사용하려 했는데 가방에 없어 못 쓴 아이템 (다음 자동 상점 방문 때 삼) */
+    shopNeeds: [] as string[],
     /** 도감 자동 보내기 켜짐 (상점 기능 'autoDex:send' 구매 필요) */
     autoDex: false,
     /** 전투 후 파티 전체 회복 켜짐 (상점 기능 'partyUse:*' 구매 필요) */
@@ -925,6 +953,8 @@ export const useGameStore = defineStore('game', {
     /** 전투 중 싸우는 포켓몬이 묶여 교체·도망 불가 (그림자꿰매기 등) */
     leadTrapped: (s): boolean => !!s.enemy && !!s.playerVol.trapped && (s.party[0]?.hp ?? 0) > 0,
     canFly: (s) => s.party.some((m) => m.moves.includes('fly')),
+    /** 도구상점에서 사고팔 수 있음: 원격 구매가 있거나 마을 상점에 도착해 있음 */
+    canShop: (s) => s.perks.includes(REMOTE_SHOP_PERK.id) || !!s.shopVisit?.arrived,
     /** 파도타기를 아는 파티 포켓몬이 있음 */
     canSurf: (s) => s.party.some((m) => m.moves.includes('surf')),
     /** 수상 스테이지에서 쓸 수 있는 조우 방법: 파도타기(파도타기를 아는 파티 포켓몬) + 고른 낚싯대 */
@@ -1196,6 +1226,10 @@ export const useGameStore = defineStore('game', {
         if (now >= this.faint.until) this.recover()
         return
       }
+      if (this.shopVisit) {
+        if (!this.shopVisit.arrived && now >= this.shopVisit.arriveAt) this.arriveShop()
+        return
+      }
       if (this.travel && now >= this.travel.arriveAt) this.arrive(this.travel.to)
       // 전투 계산에 쓰는 필드 날씨 = 지금 있는 스테이지의 날씨
       setWeather(this.fieldWeather)
@@ -1219,6 +1253,7 @@ export const useGameStore = defineStore('game', {
         this.autoSendToDex()
         if (!this.league && this.autoCenterForCost()) return
         if (this.auto && this.autoUseItem()) return
+        if (this.autoShopForNeeds()) return
         if (now < this.nextEncounterAt) return
         // 리그 도전 중: 다음 트레이너 포켓몬
         if (this.league) this.sendLeagueMon()
@@ -1308,6 +1343,9 @@ export const useGameStore = defineStore('game', {
       }
       if (!findStage(this.currentStageId)) this.currentStageId = '1-1'
       if (this.travel && !findStage(this.travel.to)) this.travel = null
+      if (this.shopVisit && (!findStage(this.shopVisit.returnTo) || this.faint)) this.shopVisit = null
+      if (!Array.isArray(this.shopNeeds)) this.shopNeeds = []
+      if (!AUTO_SHOP_COUNT_STEPS.includes(this.autoShopCount)) this.autoShopCount = DEFAULT_AUTO_SHOP_COUNT
       // 이전 저장 데이터 호환: 아이템별 자동사용 설정 시절의 값 정리
       const st = this.$state as unknown as Record<string, unknown>
       delete st.autoUseUnlocked
@@ -1500,6 +1538,11 @@ export const useGameStore = defineStore('game', {
     moveTo(stageId: string) {
       const target = findStage(stageId)
       if (!target || !this.canEnter(target.region) || this.regionLocked(target.region) || !this.stageUnlocked(stageId) || this.faint) return
+      // 상점에 가는 중·있는 중이면 상점을 나와 그곳으로 감
+      if (this.shopVisit) {
+        this.shopVisit = null
+        this.shopNeeds = []
+      }
       if (stageId === this.currentStageId) {
         this.travel = null
         return
@@ -1544,6 +1587,8 @@ export const useGameStore = defineStore('game', {
       this.endBattleGimmick()
       this.enemy = null
       this.travel = null
+      this.shopVisit = null
+      this.shopNeeds = []
       this.playerStages = {}
       this.playerVol = {}
       this.playerIntel = null
@@ -2239,8 +2284,15 @@ export const useGameStore = defineStore('game', {
       // 전투 중 상대를 타격할 기술이 하나도 없으면 (PP와 무관하게) 회복약·PP 회복은 쓰지 않음
       const useless = !!this.enemy && this.bestDamageVsFoe(0, false) <= 0
 
-      // 가방에 없으면 사서 씀 (자동 사용에 포함된 자동 구매)
+      // 가방에 없으면 사서 씀 (자동 사용에 포함된 자동 구매). 상점에 있거나 원격 구매가 있을 때만 살 수 있으므로
+      // 그 밖에는 가진 것만으로 계획하고, 가진 게 없으면 살 아이템을 자동 상점 방문 목록에 적어 둠
+      const money = this.canShop ? this.money : 0
       const ready = (id: string) => (this.items[id] ?? 0) > 0 || this.buyItem(id, 1)
+      const plan = (t: number, key: PartyUseKey) => {
+        const ids = this.recoverPlan(t, key, this.items, money)
+        if (!ids.length && !this.canShop) for (const id of this.recoverPlan(t, key, this.items, this.money)) this.noteShopNeed(id)
+        return ids
+      }
       // 계획한 아이템을 차례로 씀 (하나라도 썼으면 true)
       const run = (ids: string[], target: number) => {
         let used = false
@@ -2257,26 +2309,28 @@ export const useGameStore = defineStore('game', {
         const range = this.autoHeal.heal
         if (!useless && on('heal') && (me.hp / max) * 100 < range.start) {
           const need = Math.ceil((max * range.target) / 100) - me.hp
-          const pick = pickHealInBattle(this.healOptions(0, this.items, this.money), need)?.id
+          const pick = pickHealInBattle(this.healOptions(0, this.items, money), need)?.id
+          if (!pick && !this.canShop) this.noteShopNeed(pickHealInBattle(this.healOptions(0, this.items, this.money), need)?.id)
           if (pick && ready(pick) && this.useItem(pick)) return true
         }
-      } else if (on('healAfter') && run(this.recoverPlan(0, 'healAfter', this.items, this.money), 0)) return true
+      } else if (on('healAfter') && run(plan(0, 'healAfter'), 0)) return true
       // 2. 상태이상: 고칠 수 있는 아이템 중 돈이 가장 적게 드는 것 (가진 것은 공짜, 없으면 사서 씀)
-      if (on('status') && run(this.recoverPlan(0, 'status', this.items, this.money), 0)) return true
+      if (on('status') && run(plan(0, 'status'), 0)) return true
       // 3. PP: PP가 0인 기술이 있으면. 2개 이상이면 전체 회복 아이템 우선 (없으면 가장 싼 것을 사서 씀)
-      if (!useless && on('pp') && run(this.recoverPlan(0, 'pp', this.items, this.money), 0)) return true
+      if (!useless && on('pp') && run(plan(0, 'pp'), 0)) return true
       // 3-1. 전투 후 파티 전체 회복: 다른 파티 포켓몬도 (체력 → 상태이상 → PP)
       if (!this.enemy) {
         for (const key of PARTY_USE_KEYS) {
           if (!this.partyOn(key)) continue
-          for (let t = 1; t < this.party.length; t++) if (run(this.recoverPlan(t, key, this.items, this.money), t)) return true
+          for (let t = 1; t < this.party.length; t++) if (run(plan(t, key), t)) return true
         }
       }
       // 4. 몬스터볼: 도감에 없는 야생 포켓몬이면 보정 배율이 기준 이상인 볼 중 가성비가 가장 좋은 것
       //    (가진 것은 공짜, 없으면 사서 씀. 마스터볼·파크볼은 쓰지 않음)
       const e = this.enemy
       if (on('ball') && e && !e.boss && !this.caught.includes(e.species)) {
-        const pick = pickAutoBall(this.autoBallOptions()!, this.autoBall)
+        const pick = pickAutoBall(this.autoBallOptions(money)!, this.autoBall)
+        if (!pick && !this.canShop) this.noteShopNeed(pickAutoBall(this.autoBallOptions(this.money)!, this.autoBall))
         if (pick && ready(pick) && this.useItem(pick)) return true
       }
       return false
@@ -2354,8 +2408,12 @@ export const useGameStore = defineStore('game', {
       return cost
     },
 
-    /** 몬스터볼 자동 사용 후보 (지금 상대 기준 배율·포획률). 잡을 수 있는 야생 포켓몬과 싸우는 중이 아니면 null */
-    autoBallOptions(): BallOption[] | null {
+    /**
+     * 몬스터볼 자동 사용 후보 (지금 상대 기준 배율·포획률). 잡을 수 있는 야생 포켓몬과 싸우는 중이 아니면 null.
+     * money = 볼을 사는 데 쓸 수 있는 돈 (기본: 지금 살 수 있으면 가진 돈, 아니면 0)
+     */
+    autoBallOptions(moneyArg?: number): BallOption[] | null {
+      const money = moneyArg ?? (this.canShop ? this.money : 0)
       const e = this.enemy
       const foe = e && !e.boss ? this.enemyBattler() : null
       if (!e || !foe) return null
@@ -2364,7 +2422,7 @@ export const useGameStore = defineStore('game', {
         id: i.id,
         price: i.price,
         owned: this.items[i.id] ?? 0,
-        buyable: this.money >= i.price,
+        buyable: money >= i.price,
         mult: ballMultOf(i.id, ctx),
         chance: catchChance(i.id, ctx, foe.hp, maxHpOf(foe)),
       }))
@@ -2388,11 +2446,17 @@ export const useGameStore = defineStore('game', {
       const fainted = this.party.flatMap((m, i) => (m.hp === 0 ? [i] : []))
       if (!fainted.length || (leadOnly && fainted[0] !== 0)) return false
       const cfg = this.autoRevive[key]
-      if (cfg.ashAt > 0 && fainted.length >= cfg.ashAt && this.autoReviveUse(SACRED_ASH, fainted[0]!)) return true
+      if (cfg.ashAt > 0 && fainted.length >= cfg.ashAt) {
+        if (this.autoReviveUse(SACRED_ASH, fainted[0]!)) return true
+        this.noteShopNeed(SACRED_ASH)
+      }
       let used = false
       for (const t of leadOnly ? [0] : fainted) {
         const owned = SHOP_ITEMS.filter((i) => isAutoReviveItem(i.id) && (this.items[i.id] ?? 0) > 0).sort((a, b) => a.price - b.price)[0]
-        if (!this.autoReviveUse(owned?.id ?? cfg.item, t)) break
+        if (!this.autoReviveUse(owned?.id ?? cfg.item, t)) {
+          if (!owned) this.noteShopNeed(cfg.item)
+          break
+        }
         used = true
       }
       return used
@@ -2431,6 +2495,93 @@ export const useGameStore = defineStore('game', {
       useBattleLogStore().push(`회복에 ${cost.toLocaleString()}원이 들어 포켓몬센터로 회복하러 돌아갔다.`, 'info')
       this.goRecover(RETREAT_MS, true)
       return true
+    },
+
+    // ---------- 마을 상점 ----------
+    /** 자동 사용하려 했지만 가방에 없고 살 수도 없는 아이템을 자동 상점 방문 목록에 적음 (자동 상점 방문이 켜져 있고 살 돈이 있을 때) */
+    noteShopNeed(id: string | null | undefined) {
+      if (!id || this.canShop || !this.autoShop || (this.items[id] ?? 0) > 0 || this.shopNeeds.includes(id)) return
+      const price = priceOf(id)
+      if (price != null && this.money >= price) this.shopNeeds.push(id)
+    },
+    /**
+     * 자동 상점 방문 (자동 전투 중 전투 사이에만): 자동 사용할 아이템이 떨어졌으면 마을 상점에 가서 사 옴. 갔으면 true.
+     * 원격 구매가 있으면 그 자리에서 사므로 가지 않음. 리그 도전 중에는 가지 않음
+     */
+    autoShopForNeeds(): boolean {
+      if (!this.shopNeeds.length) return false
+      if (this.canShop || !this.autoShop) {
+        this.shopNeeds = []
+        return false
+      }
+      if (!this.auto || this.league || this.faint || this.travel || this.enemy || this.shopVisit) return false
+      this.shopNeeds = this.shopNeeds.filter((id) => this.money >= (priceOf(id) ?? Infinity))
+      if (!this.shopNeeds.length) return false
+      const names = this.shopNeeds.map((id) => dexData.value?.items[id]?.ko ?? id).join('·')
+      useBattleLogStore().push(`${josa(names, '이', '가')} 떨어져 상점에 사러 갔다.`, 'info')
+      return this.goShop(true)
+    },
+    /** 가장 가까운 마을과, 다녀온 뒤 돌아갈 스테이지 (공중날기가 없으면 마을에서 지금 장소로 가는 첫 길목) */
+    townTrip(accept?: (town: string) => boolean): { town: string | null; returnTo: string; fly: boolean } {
+      const here = findStage(this.currentStageId)
+      const fly = this.canFly
+      let town: string | null = null
+      let returnTo = this.currentStageId
+      if (here?.region.map) {
+        const r = nearestTown(here.region.map, here.stage.place, accept && ((t) => accept(t.name)))
+        if (r) {
+          town = r.town.name
+          if (!fly) {
+            // 마을에서 지금 장소로 가는 첫 길목 (이동 가능한 스테이지 중 육지 우선)
+            const firstPlace = r.path[0]
+            const candidates = here.region.stages.filter((s) => s.place === firstPlace && this.stageUnlocked(s.id))
+            const pick = candidates.find((s) => s.kind === 'land') ?? candidates[0]
+            if (pick) returnTo = pick.id
+          }
+        }
+      }
+      return { town, returnTo, fly }
+    },
+    /** 가장 가까운 마을 상점에 감 (전투 중이면 배틀을 그만둠). auto = 자동 상점 방문. 갔으면 true */
+    goShop(auto = false): boolean {
+      if (this.faint || this.shopVisit || this.league || !this.party.length) return false
+      if (this.enemy?.boss && !this.enemy.trainer) this.onBossFailed()
+      const log = useBattleLogStore()
+      if (!auto) log.push(this.enemy ? '배틀을 그만두고 상점에 갔다.' : '상점에 갔다.', 'info')
+      // 집만 있는 마을(태초마을 등)에는 상점이 없음
+      const { town, returnTo, fly } = this.townTrip((t) => !HOME_TOWNS.has(t))
+      this.endBattleGimmick()
+      this.enemy = null
+      this.travel = null
+      log.pending = null
+      this.shopVisit = { town: town ?? '', arriveAt: Date.now() + SHOP_TRIP_MS, total: SHOP_TRIP_MS, arrived: false, returnTo, fly, auto }
+      return true
+    },
+    /** 상점 도착: 자동 상점 방문이면 떨어진 아이템을 사고 바로 돌아감 */
+    arriveShop() {
+      const v = this.shopVisit
+      if (!v) return
+      v.arrived = true
+      if (!v.auto) return
+      const bought: string[] = []
+      for (const id of this.shopNeeds) {
+        const price = priceOf(id)
+        if (price == null || price <= 0) continue
+        const n = Math.min(this.autoShopCount, Math.floor(this.money / price))
+        if (n > 0 && this.buyItem(id, n)) bought.push(`${dexData.value?.items[id]?.ko ?? id} ${n}개`)
+      }
+      useBattleLogStore().push(bought.length ? `상점에서 ${bought.join(', ')}를 샀다.` : '상점에서 아무것도 사지 못했다.', 'info')
+      this.leaveShop()
+    },
+    /** 상점을 나와 원래 장소(공중날기가 없으면 첫 길목)로 돌아감 */
+    leaveShop() {
+      const v = this.shopVisit
+      if (!v) return
+      this.shopVisit = null
+      this.shopNeeds = []
+      this.arrive(v.returnTo)
+      const stage = findStage(v.returnTo)?.stage
+      if (stage) useBattleLogStore().push(`${v.fly ? '공중날기로 ' : ''}${stage.id} ${ro(stage.name)} 돌아왔다.`, 'info')
     },
 
     // ---------- 지닌 도구 ----------
@@ -2931,6 +3082,8 @@ export const useGameStore = defineStore('game', {
 
     // ---------- 상점 ----------
     buyItem(itemId: string, count = 1): boolean {
+      // 원격 구매가 없으면 마을 상점에 있을 때만
+      if (!this.canShop) return false
       // 메가스톤·Z크리스탈·테라피스는 그 특수 기능을 해금한 뒤에만
       const gimmickItem = gimmickItemOf(itemId)
       if (gimmickItem && !this.gimmickUnlocked(gimmickItem.gimmick)) return false
@@ -2943,6 +3096,7 @@ export const useGameStore = defineStore('game', {
     },
     /** 가방의 아이템 팔기 */
     sellItem(itemId: string, count = 1): boolean {
+      if (!this.canShop) return false
       const price = sellPrice(itemId)
       if (price <= 0 || count < 1 || (this.items[itemId] ?? 0) < count) return false
       this.items[itemId]! -= count
@@ -2954,7 +3108,17 @@ export const useGameStore = defineStore('game', {
       const chain = CHAIN_PERKS.find((p) => p.id === id)
       const perk =
         chain ??
-        [...PERKS, ...PARTY_USE_PERKS, BOSS_INTRO_PERK, AUTO_CENTER_PERK, AUTO_DEX_PERK, DEX_ADVANCE_PERK, DEX_REVEAL_PERK, END_HEAL_PERK].find(
+        [
+          ...PERKS,
+          ...PARTY_USE_PERKS,
+          BOSS_INTRO_PERK,
+          AUTO_CENTER_PERK,
+          AUTO_DEX_PERK,
+          DEX_ADVANCE_PERK,
+          DEX_REVEAL_PERK,
+          END_HEAL_PERK,
+          REMOTE_SHOP_PERK,
+        ].find(
           (p) => p.id === id,
         )
       if (!perk || this.perks.includes(id) || this.money < perk.price) return false
@@ -2984,6 +3148,10 @@ export const useGameStore = defineStore('game', {
         return true
       }
       if (id === 'dex:reveal' || id === END_HEAL_PERK.id) return true
+      if (id === REMOTE_SHOP_PERK.id) {
+        this.shopNeeds = []
+        return true
+      }
       // 사면 바로 켬
       this.autoUse[id.split(':')[1] as AutoUseKey] = true
       return true
@@ -3557,6 +3725,7 @@ export const useGameStore = defineStore('game', {
       if (!region || !trainers || !stage || this.league || this.faint || !this.party.length || !this.leagueReady(region)) return false
       const champion = trainers[trainers.length - 1]!
       this.travel = null
+      this.shopVisit = null
       this.arrive(stage.id)
       // 도전 시작 시 파티 전원 HP·PP·상태이상 회복 (패배하면 일반 패배처럼 포켓몬센터로)
       for (const m of this.party) {
@@ -3681,7 +3850,7 @@ export const useGameStore = defineStore('game', {
 
     /** 회복 버튼: 현재 배틀을 포기하고 회복하러 감 (패배와 같은 처리, 시간만 RETREAT_MS). 리그 도전 중엔 포기 버튼 = 패배 */
     retreat() {
-      if (this.faint || this.travel || !this.party.length) return
+      if (this.faint || this.travel || this.shopVisit || !this.party.length) return
       const log = useBattleLogStore()
       // 리그 등 일반 배틀이 아닌 도전 중에는 포기 = 패배 (포켓몬센터로, 패배와 같은 시간)
       if (this.league) {
@@ -3697,25 +3866,10 @@ export const useGameStore = defineStore('game', {
     goRecover(ms: number, retreat: boolean) {
       if (this.enemy?.boss && !this.enemy.trainer) this.onBossFailed()
       this.quitLeague('포켓몬센터에 가서 리그 도전 기록이 초기화되었다.')
-      const lost = findStage(this.currentStageId)
-      let town = '포켓몬센터'
-      let home = false
-      let returnTo = this.currentStageId
-      const fly = this.canFly
-      if (lost?.region.map) {
-        const r = nearestTown(lost.region.map, lost.stage.place)
-        if (r) {
-          town = r.town.name
-          home = HOME_TOWNS.has(town)
-          if (!fly) {
-            // 마을에서 패배한 곳으로 가는 첫 길목 (이동 가능한 스테이지 중 육지 우선)
-            const firstPlace = r.path[0]
-            const candidates = lost.region.stages.filter((s) => s.place === firstPlace && this.stageUnlocked(s.id))
-            const pick = candidates.find((s) => s.kind === 'land') ?? candidates[0]
-            if (pick) returnTo = pick.id
-          }
-        }
-      }
+      const trip = this.townTrip()
+      const town = trip.town ?? '포켓몬센터'
+      const home = HOME_TOWNS.has(town)
+      const { returnTo, fly } = trip
       this.endBattleGimmick()
       this.enemy = null
       this.travel = null

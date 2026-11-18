@@ -31,8 +31,8 @@ function buy(n: number) {
         <span class="muted">보유 {{ game.items[id] ?? 0 }}</span>
       </span>
       <span class="price">{{ won(price) }}</span>
-      <button type="button" class="buy" :disabled="game.money < price" @click="buy(1)">1개</button>
-      <button v-if="multi" type="button" class="buy" :disabled="game.money < price * 10" @click="buy(10)">10개</button>
+      <button type="button" class="buy" :disabled="!game.canShop || game.money < price" @click="buy(1)">1개</button>
+      <button v-if="multi" type="button" class="buy" :disabled="!game.canShop || game.money < price * 10" @click="buy(10)">10개</button>
     </div>
     <p v-if="note" class="desc item note-line">{{ note }}</p>
     <p v-if="info?.text" class="desc item">{{ info.text }}</p>

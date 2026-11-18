@@ -5,6 +5,9 @@ import { dexData, loadDex, loadLearnsets, TYPE_COLORS } from '../data/dex'
 import { evoItemUsage } from '../data/evolutions'
 import {
   AUTO_CENTER_PERK,
+  AUTO_SHOP_COUNT_STEPS,
+  REMOTE_SHOP_PERK,
+  SHOP_TRIP_MS,
   AUTO_CENTER_COST_STEPS,
   PARTY_USE_PERKS,
   type PartyUseKey,
@@ -390,6 +393,29 @@ const slotNeed = SLOT_DEFEATS[SLOT_DEFEATS.length - 1]!
       <ScrollTabs v-if="miniTabs" :items="miniTabs" :model-value="curEntry.key" @update:model-value="picked[curGroup.id] = $event" />
     </div>
 
+    <!-- 원격 구매가 없으면 마을 상점에 있을 때만 사고팔 수 있음 -->
+    <div v-if="kind === 'item' && !game.hasPerk(REMOTE_SHOP_PERK.id)" class="mart-bar" :class="{ here: game.canShop }">
+      <template v-if="game.shopVisit?.arrived">
+        <span class="grow">🏪 <strong>{{ game.shopVisit.town ? `${game.shopVisit.town} ` : '' }}프렌들리숍</strong>에 있습니다</span>
+        <button type="button" class="buy" @click="game.leaveShop()">돌아가기</button>
+      </template>
+      <template v-else-if="game.shopVisit">
+        <span class="grow">🚶 {{ game.shopVisit.town ? `${game.shopVisit.town} ` : '' }}프렌들리숍에 가는 중…</span>
+      </template>
+      <template v-else>
+        <span class="grow">마을 상점에 있을 때만 사고팔 수 있습니다.</span>
+        <button
+          type="button"
+          class="buy"
+          :disabled="!!game.faint || !!game.league || !game.party.length"
+          :title="game.league ? '리그 도전 중에는 상점에 갈 수 없습니다' : `현재 배틀을 그만두고 가장 가까운 마을 상점에 갑니다 (${SHOP_TRIP_MS / 1000}초)`"
+          @click="game.goShop()"
+        >
+          🛒 상점 가기
+        </button>
+      </template>
+    </div>
+
     <!-- 넓게보기에서는 전투 화면(소지금 표시)이 가려지므로 여기서 보여 줌 -->
     <div v-if="wide" class="wallet">
       <span>소지금</span>
@@ -649,7 +675,7 @@ const slotNeed = SLOT_DEFEATS[SLOT_DEFEATS.length - 1]!
               <button
                 type="button"
                 class="buy"
-                :disabled="game.money < it.def.price"
+                :disabled="!game.canShop || game.money < it.def.price"
                 @click="buyEvoItem(it.def.id, it.name, it.usable)"
               >
                 구매
@@ -849,6 +875,44 @@ const slotNeed = SLOT_DEFEATS[SLOT_DEFEATS.length - 1]!
           </li>
         </ul>
       </section>
+      <section v-if="cur === 'autoUse'" class="card">
+        <h4 class="sec">상점</h4>
+        <ul class="rows">
+          <li>
+            <div class="main">
+              <span class="grow"><strong>{{ REMOTE_SHOP_PERK.label }}</strong></span>
+              <span v-if="game.hasPerk(REMOTE_SHOP_PERK.id)" class="owned">구매함</span>
+              <template v-else>
+                <span class="price">{{ won(REMOTE_SHOP_PERK.price) }}</span>
+                <button type="button" class="buy" :disabled="game.money < REMOTE_SHOP_PERK.price" @click="game.buyPerk(REMOTE_SHOP_PERK.id)">
+                  구매
+                </button>
+              </template>
+            </div>
+            <p class="desc">{{ REMOTE_SHOP_PERK.desc }} 사기 전에는 전투 화면의 🛒 상점 버튼으로 가장 가까운 마을 상점에 다녀와야 합니다.</p>
+          </li>
+          <li v-if="!game.hasPerk(REMOTE_SHOP_PERK.id)">
+            <div class="main">
+              <span class="grow"><strong>자동 상점 방문</strong></span>
+              <label class="toggle">
+                <input v-model="game.autoShop" type="checkbox" />
+                켜기
+              </label>
+            </div>
+            <p class="desc">
+              자동 전투 중 자동 사용할 아이템(회복약·볼 등)이 가방에 없으면, 전투가 끝난 뒤 가장 가까운 마을 상점에 가서 떨어진 아이템을 사 오고
+              원래 장소로 돌아갑니다. 꺼 두면 가진 아이템만 쓰고, 떨어지면 직접 상점에 가야 합니다. (리그 도전 중에는 가지 않음)
+            </p>
+            <div class="opt">
+              떨어진 아이템을 한 번에
+              <select v-model.number="game.autoShopCount">
+                <option v-for="n in AUTO_SHOP_COUNT_STEPS" :key="n" :value="n">{{ n }}개</option>
+              </select>
+              씩 구매
+            </div>
+          </li>
+        </ul>
+      </section>
       <section v-if="cur !== 'autoUse'" class="card">
         <ul class="rows">
           <li v-for="p in perkList" :key="p.id">
@@ -1039,6 +1103,27 @@ const slotNeed = SLOT_DEFEATS[SLOT_DEFEATS.length - 1]!
   color: #fff;
   font-weight: 700;
   box-shadow: inset 0 -2px 0 #ffcb05;
+}
+
+.mart-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #22303f;
+  color: #c8dcf0;
+  font-size: 13px;
+}
+
+.mart-bar.here {
+  background: #1f3a2c;
+  color: #c8f0d4;
+}
+
+.mart-bar .grow {
+  flex: 1;
 }
 
 .wallet {

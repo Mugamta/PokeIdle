@@ -387,6 +387,8 @@ export type EvBreakPerkId = 'evBreak:1'
 export type ChainPerkId = AiPerkId | DisplayPerkId | SpeedPerkId | StatViewPerkId | EvBreakPerkId
 /** 보스 등장 연출 생략 (켜고 끌 수 있음) */
 export type ToggleUtilPerkId = 'bossIntro:skip' | 'autoCenter:cost' | 'autoDex:send'
+/** 원격 구매: 마을 상점에 가지 않고 어디서나 도구상점 이용 */
+export type RemoteShopPerkId = 'remoteShop:buy'
 /** 전투 후 파티 전체 회복: 싸우는 포켓몬 말고 다른 파티 포켓몬에게도 자동 사용 (체력 / 상태이상 / PP) */
 export type PartyUseKey = 'healAfter' | 'status' | 'pp'
 export const PARTY_USE_KEYS: PartyUseKey[] = ['healAfter', 'status', 'pp']
@@ -397,7 +399,15 @@ export type DexPerkId = 'dex:reveal'
 /** 판정 강화: 원래 게임 규칙보다 유리하게 판정하는 기능 */
 export type JudgePerkId = 'judge:endHeal'
 /** 지닌 도구를 포켓몬이 아닌 파티 슬롯에 묶음 */
-export type PerkId = ItemPerkId | ChainPerkId | ToggleUtilPerkId | StageModePerkId | PartyUsePerkId | DexPerkId | JudgePerkId
+export type PerkId =
+  | ItemPerkId
+  | ChainPerkId
+  | ToggleUtilPerkId
+  | StageModePerkId
+  | PartyUsePerkId
+  | DexPerkId
+  | JudgePerkId
+  | RemoteShopPerkId
 export interface Perk {
   id: PerkId
   label: string
@@ -419,6 +429,9 @@ const AUTO_USE_DESC: Record<AutoUseKey, string> = {
     '자동 전투 중 상태이상에 걸리면 그 상태이상을 고치는 아이템 중 돈이 가장 적게 드는 것을 씁니다. 가방에 없으면 돈이 있을 때 사서 씁니다. (가진 것 먼저, 친밀도가 떨어지는 아이템은 사지 않음)',
   ball: '자동 전투 중 도감에 없는 야생 포켓몬을 만나면 몬스터볼을 던집니다. 지금 상대에 대한 보정 배율이 기준 이상인 볼 중 한 마리 잡는 데 돈이 가장 적게 드는(가성비가 좋은) 것을 쓰고, 가방에 없으면 돈이 있을 때 사서 씁니다. 기준에 닿는 볼이 없으면 배율이 가장 높은 볼을 씁니다. (가진 것 먼저, 마스터볼·파크볼은 쓰지 않음)',
 }
+/** 자동 사용의 '사서 씀'은 상점에 있거나 원격 구매가 있을 때만 */
+const AUTO_BUY_NOTE =
+  "(사서 쓰는 것은 마을 상점에 있을 때나 원격 구매가 있을 때만. 그 밖에는 가방에 있는 것만 쓰고, '자동 상점 방문'을 켜 두면 떨어졌을 때 상점에 다녀옵니다)"
 const AUTO_USE_LABELS: Record<AutoUseKey, string> = {
   pp: 'PP 회복 아이템 자동 사용·구매',
   heal: '체력 회복 아이템 자동 사용·구매 (전투 중)',
@@ -432,7 +445,7 @@ export const PERKS: Perk[] = [
   ...AUTO_USE_KEYS.map((c) => ({
     id: `autoUse:${c}` as ItemPerkId,
     label: AUTO_USE_LABELS[c],
-    desc: AUTO_USE_DESC[c],
+    desc: `${AUTO_USE_DESC[c]} ${AUTO_BUY_NOTE}`,
     price: c === 'ball' ? 10000 : 3000,
   })),
 ]
@@ -480,6 +493,18 @@ export const AUTO_CENTER_PERK = {
   requires: PARTY_USE_PERKS.map((p) => p.id),
   label: '자동 센터 귀환',
   desc: '자동 전투 중 전투가 끝났을 때, 파티 전체의 체력·상태이상·PP를 자동 사용 아이템으로 회복하는 데 드는 돈(가방에 있는 아이템은 공짜)이 기준 금액 이상이거나 가진 돈보다 많으면, 아이템을 사서 쓰는 대신 포켓몬센터에 다녀옵니다. (켜져 있는 자동 사용 기능만 계산, 기절한 포켓몬 제외, 보스전 진행도는 유지)',
+  price: 10000,
+}
+
+/** 마을 상점에 다녀오는 시간 (가는 길. 돌아올 때는 바로) */
+export const SHOP_TRIP_MS = 5_000
+/** 자동 상점 방문 때 떨어진 아이템을 한 번에 사는 개수 */
+export const AUTO_SHOP_COUNT_STEPS = [1, 5, 10, 20, 50, 100]
+export const DEFAULT_AUTO_SHOP_COUNT = 10
+export const REMOTE_SHOP_PERK = {
+  id: 'remoteShop:buy' as RemoteShopPerkId,
+  label: '원격 구매',
+  desc: '마을 상점에 가지 않고 어디서나 도구상점에서 사고팔 수 있습니다. 아이템 자동 사용도 가방에 없으면 그 자리에서 사서 씁니다.',
   price: 10000,
 }
 

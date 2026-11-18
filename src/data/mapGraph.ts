@@ -33,7 +33,12 @@ function graphOf(map: RegionMap): Map<string, Set<string>> {
  * 장소에서 가장 가까운 마을과, 마을 → 장소 경로 (마을 제외, 마지막 = 장소)
  * 연결 정보가 없으면 null
  */
-export function nearestTown(map: RegionMap, place: string): { town: MapPlace; path: string[] } | null {
+/** accept = 고를 수 있는 마을 (없으면 모든 마을) */
+export function nearestTown(
+  map: RegionMap,
+  place: string,
+  accept: (town: MapPlace) => boolean = () => true,
+): { town: MapPlace; path: string[] } | null {
   const g = graphOf(map)
   if (!g.has(place)) return null
   const kind = new Map(map.places.map((p) => [p.name, p]))
@@ -42,7 +47,7 @@ export function nearestTown(map: RegionMap, place: string): { town: MapPlace; pa
   while (queue.length) {
     const cur = queue.shift()!
     const p = kind.get(cur)!
-    if (p.kind === 'town') {
+    if (p.kind === 'town' && accept(p)) {
       // cur(마을)에서 place 방향으로 되짚기
       const path: string[] = []
       for (let n = prev.get(cur); n != null; n = prev.get(n)!) path.push(n)

@@ -12,7 +12,7 @@ import StarterPicker from './components/StarterPicker.vue'
 import StageTab from './components/StageTab.vue'
 import TabBar from './components/TabBar.vue'
 import ToastHost from './components/ToastHost.vue'
-import { TABS, type TabId } from './components/tabs'
+import { activeTab, TABS } from './components/tabs'
 import { installAudio, playMusic } from './core/audio'
 import { startGameLoop } from './core/gameLoop'
 import { load, save } from './core/save'
@@ -26,7 +26,6 @@ const game = useGameStore()
 let stopLoop: (() => void) | undefined
 let autosave: ReturnType<typeof setInterval> | undefined
 
-const activeTab = ref<TabId>('battle')
 /** 저장 데이터 불러오기 완료 여부 (스타팅 선택 창 표시 판단용) */
 const loaded = ref(false)
 const activeLabel = computed(() => TABS.find((t) => t.id === activeTab.value)?.label)

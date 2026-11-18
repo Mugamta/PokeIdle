@@ -867,7 +867,8 @@ const CLS_LABEL = { physical: '물리', special: '특수', status: '변화' }
               <p class="muted dlg-line">
                 {{ species(member!.species)?.ko }}의 {{ pickedSlot! + 1 }}번 칸{{ picked.kind === 'move' ? ` (${picked.info?.ko ?? picked.id} 대신)` : ' (빈 칸)' }}에 가르칩니다.
               </p>
-              <p v-if="tmDialog.n <= 0" class="dlg-line" :class="game.money >= tmDialog.price ? 'buy-tag' : 'warn'">
+              <p v-if="tmDialog.n <= 0 && !game.canShop" class="dlg-line warn">가지고 있지 않은 기술머신입니다. 마을 상점에서 사야 합니다.</p>
+              <p v-else-if="tmDialog.n <= 0" class="dlg-line" :class="game.money >= tmDialog.price ? 'buy-tag' : 'warn'">
                 {{ game.money >= tmDialog.price ? `${won(tmDialog.price)}에 사서 바로 사용합니다.` : `소지금이 부족합니다 (${won(tmDialog.price)} 필요)` }}
               </p>
               <div class="dlg-actions">
@@ -875,7 +876,7 @@ const CLS_LABEL = { physical: '물리', special: '특수', status: '변화' }
                 <button
                   type="button"
                   class="small-btn primary"
-                  :disabled="!!game.faint || (tmDialog.n <= 0 && game.money < tmDialog.price)"
+                  :disabled="!!game.faint || (tmDialog.n <= 0 && (game.money < tmDialog.price || !game.canShop))"
                   @click="confirmTm"
                 >
                   {{ tmDialog.n > 0 ? '사용' : `구매 후 사용 (${won(tmDialog.price)})` }}
