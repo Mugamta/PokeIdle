@@ -265,6 +265,8 @@ export interface PartyMember {
   learned?: string[]
   /** 레벨업·진화로 배우려 했지만 기술칸이 가득 차서 처리를 기다리는 기술 (배운 순서, 맨 앞부터 처리) */
   pending?: string[]
+  /** 도감 자동 보내기에서 제외 (파티에서 체크 해제) */
+  keepFromAutoDex?: boolean
   /** 누적 경험치. 없으면 현재 레벨의 시작값 */
   exp?: number
   /** 성격 id (예: 'adamant') */
@@ -1532,7 +1534,7 @@ export const useGameStore = defineStore('game', {
 
     /**
      * 현재 레벨까지 배울 수 있었던 레벨업 기술을 배운 기술 목록에 채움
-     * (스타팅 이전 레벨의 기술, 새 지방 해금으로 생긴 세대 한정 기술). 장착은 바꾸지 않음
+     * (스타팅 이전 레벨의 기술, 새 지방 해금으로 생긴 세대 한정 기술). 빈 기술칸이 있으면 채움
      */
     backfillLearned() {
       if (!battleReady()) return
@@ -1542,6 +1544,7 @@ export const useGameStore = defineStore('game', {
         const pending = m.pending ?? []
         for (const id of movesUpToLevel(m.species, m.level, this.unlockedGens))
           if (!learned.includes(id) && !pending.includes(id)) learned.push(id)
+        this.fillFromPending(m, false)
       }
     },
 
@@ -2909,7 +2912,7 @@ export const useGameStore = defineStore('game', {
       let sent = 0
       for (let i = this.party.length - 1; i >= 1; i--) {
         const m = this.party[i]!
-        if (evolutionsOf(m.species).length || friendshipOf(m) < FRIENDSHIP_MAX) continue
+        if (m.keepFromAutoDex || evolutionsOf(m.species).length || friendshipOf(m) < FRIENDSHIP_MAX) continue
         const name = speciesOf(m.species)?.ko ?? m.species
         if (!this.sendToDex(i)) continue
         useBattleLogStore().push(`${josa(name, '은', '는')} 다 자라서 도감으로 보냈다.`, 'info')
@@ -3121,6 +3124,7 @@ export const useGameStore = defineStore('game', {
       this.recordToDex(caught)
       if (this.party.length < PARTY_MAX) {
         this.keepSlotHeld(() => this.party.push(caught))
+        this.fillFromPending(caught, false)
         log.push(`${josa(name, '은', '는')} 파티에 들어갔다!`, 'info')
         if (heldItem) {
           const itemName = dexData.value?.items[heldItem]?.ko ?? heldItem
@@ -3413,19 +3417,27 @@ export const useGameStore = defineStore('game', {
       this.fillFromPending(member)
     },
 
-    /** 빈 기술칸을 대기열 맨 앞 기술부터 채움 */
+    /**
+     * 빈 기술칸을 채움: 대기열 맨 앞 기술부터, 그래도 남으면 지금 레벨까지 배우는 레벨업 기술 중
+     * 장착하지 않은 것을 높은 레벨(최근에 배운 것)부터
+     */
     fillFromPending(member: PartyMember, announce = true) {
-      const pending = member.pending
-      if (!pending?.length) return
       const learned = (member.learned ??= [...member.moves])
+      const pending = (member.pending ??= [])
       const name = speciesOf(member.species)?.ko ?? member.species
-      while (pending.length && member.moves.length < this.slotsOf(member)) {
-        const id = pending.shift()!
+      const put = (id: string) => {
         if (!learned.includes(id)) learned.push(id)
-        if (member.moves.includes(id)) continue
+        if (member.moves.includes(id)) return
         member.moves.push(id)
         const move = dexData.value?.movesById[id]?.ko ?? id
         if (announce) useBattleLogStore().push(`${josa(name, '은', '는')} ${josa(move, '을', '를')} 배웠다!`, 'good')
+      }
+      while (pending.length && member.moves.length < this.slotsOf(member)) put(pending.shift()!)
+      if (member.moves.length >= this.slotsOf(member) || !battleReady()) return
+      const levelUp = movesUpToLevel(member.species, member.level, this.unlockedGens).reverse()
+      for (const id of levelUp) {
+        if (member.moves.length >= this.slotsOf(member)) break
+        if (!member.moves.includes(id)) put(id)
       }
     },
 

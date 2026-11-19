@@ -4,7 +4,7 @@ import { dexData, learnMethods, loadDex, loadLearnMethods, STAT_LABELS, TYPE_COL
 import { tutorCostText, tutorRegionTitle } from '../data/tutors'
 import { calcStats, NATURES, STAT_KEYS } from '../data/natures'
 import { evolutionsOf, FRIENDSHIP_EVOLVE, FRIENDSHIP_MAX } from '../data/evolutions'
-import { HEART_SCALE } from '../data/shop'
+import { AUTO_DEX_PERK, HEART_SCALE } from '../data/shop'
 import { isMachine, isRecord, tmShopList } from '../data/items'
 import {
   canLearnMachine,
@@ -443,6 +443,14 @@ const CLS_LABEL = { physical: '물리', special: '특수', status: '변화' }
               >
                 {{ m.hp === 0 ? '살리기' : '회복' }}<template v-if="game.quickHealPick(i)"> · {{ itemKo(game.quickHealPick(i)!.id) }}</template>
               </button>
+              <label
+                v-if="game.hasPerk(AUTO_DEX_PERK.id) && game.party.length > 1"
+                class="auto-dex"
+                :title="i === 0 ? '1번 칸(싸우는 포켓몬)은 자동으로 보내지 않습니다. 체크해 두면 1번 칸에서 빠졌을 때 보냅니다' : '체크하면 최종 진화체 · 친밀도 최대가 되었을 때 도감 자동 보내기 대상이 됩니다'"
+              >
+                <input type="checkbox" :checked="!m.keepFromAutoDex" @change="m.keepFromAutoDex = !($event.target as HTMLInputElement).checked || undefined" />
+                자동 도감
+              </label>
               <button type="button" class="small-btn" @click="memberIndex = i; sub = 'stats'">능력치</button>
               <button type="button" class="small-btn" @click="memberIndex = i; sub = 'moves'">기술</button>
               <button
@@ -1321,6 +1329,20 @@ const CLS_LABEL = { physical: '물리', special: '특수', status: '변화' }
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+.auto-dex {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border: 1px solid #3a3a44;
+  border-radius: 4px;
+  color: #ccc;
+  font-size: 12px;
+  cursor: pointer;
+}
+.auto-dex input {
+  margin: 0;
 }
 .small-btn.heal-quick:not(:disabled) {
   border-color: #b8476e;

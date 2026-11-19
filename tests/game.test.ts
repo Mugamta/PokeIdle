@@ -959,6 +959,32 @@ describe('도감 자동 보내기', () => {
     run(game, 200)
     expect(game.party.map((m) => m.species)).toEqual(['charizard', 'charmeleon', 'pikachu'])
   })
+
+  test('파티에서 자동 도감 체크를 푼 포켓몬은 보내지 않음', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter({ ...starter('charizard'), friendship: 255 })
+    game.party.push({ ...starter('blastoise'), friendship: 255, keepFromAutoDex: true }, { ...starter('venusaur'), friendship: 255 })
+    game.money = 100000
+    expect(game.buyPerk('autoDex:send')).toBe(true)
+    expect(game.party.map((m) => m.species)).toEqual(['charizard', 'blastoise'])
+  })
+})
+
+describe('빈 기술칸 자동 채우기', () => {
+  test('빈 칸은 지금 레벨까지 배우는 레벨업 기술 중 최근 것부터 채움', () => {
+    const game = useGameStore()
+    game.validate()
+    game.totalDefeats = 15
+    game.chooseStarter({ ...starter('charmander'), level: 20, moves: ['scratch'] })
+    const m = game.party[0]!
+    expect(game.slotsOf(m)).toBe(4)
+    expect(m.moves.length).toBe(4)
+    // 파이리 Lv.20 (1세대): 불꽃세례·째려보기·베어가르기가 빈 칸에 들어감
+    expect(m.moves).toEqual(expect.arrayContaining(['ember', 'leer']))
+    expect(m.moves[0]).toBe('scratch')
+    expect(new Set(m.moves).size).toBe(m.moves.length)
+  })
 })
 
 describe('도감 완성 후 전진', () => {
