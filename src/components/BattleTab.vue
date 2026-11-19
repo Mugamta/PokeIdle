@@ -4,7 +4,7 @@ import { dexData, learnMethods, loadDex, loadLearnMethods, STAT_LABELS, TYPE_COL
 import { tutorCostText, tutorRegionTitle } from '../data/tutors'
 import { calcStats, NATURES, STAT_KEYS } from '../data/natures'
 import { evolutionsOf, FRIENDSHIP_EVOLVE, FRIENDSHIP_MAX } from '../data/evolutions'
-import { AUTO_DEX_PERK, HEART_SCALE } from '../data/shop'
+import { AUTO_DEX_PERK, extraSlotPrice, HEART_SCALE } from '../data/shop'
 import { isMachine, isRecord, tmShopList } from '../data/items'
 import {
   canLearnMachine,
@@ -18,6 +18,7 @@ import {
   friendshipOf,
   heldIds,
   heldOf,
+  BASE_SLOTS_MAX,
   MAX_MOVE_SLOTS,
   memberAbility,
   maxPpOf,
@@ -146,7 +147,9 @@ const moveSlots = computed(() => {
     if (i >= open) {
       const need = SLOT_DEFEATS[i - 1]
       const cond = need != null ? `계정 격파 ${Math.min(defeats, need)}/${need}` : '상점에서 해금'
-      return { kind: 'locked' as const, cond }
+      // 상점 추가 칸 중 바로 다음 칸은 그 자리에서 돈 내고 해금
+      const price = need == null && i === open && game.baseSlots >= BASE_SLOTS_MAX ? extraSlotPrice(i - BASE_SLOTS_MAX + 1) : null
+      return { kind: 'locked' as const, cond, price }
     }
     const id = m.moves[i]
     if (!id) return { kind: 'empty' as const }
@@ -667,6 +670,16 @@ const CLS_LABEL = { physical: '물리', special: '특수', status: '변화' }
               >
                 + 빈 칸
               </button>
+              <button
+                v-else-if="s.price != null"
+                type="button"
+                class="mslot empty locked buy-slot"
+                :disabled="game.money < s.price"
+                :title="game.money < s.price ? '돈이 모자랍니다' : '이 포켓몬의 기술칸을 하나 늘립니다'"
+                @click="game.buyExtraSlot(memberIdx)"
+              >
+                🔓 {{ won(s.price) }}으로 해금
+              </button>
               <div v-else class="mslot empty locked">🔒 {{ s.cond }}</div>
             </template>
           </div>
@@ -1174,6 +1187,11 @@ const CLS_LABEL = { physical: '물리', special: '특수', status: '변화' }
 
 .mslot.locked {
   cursor: default;
+}
+.mslot.buy-slot:not(:disabled) {
+  border-color: #ffcb05;
+  color: #ffcb05;
+  cursor: pointer;
 }
 
 .picker .msg {

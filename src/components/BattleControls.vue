@@ -6,11 +6,13 @@ import { GIMMICK_INFO, GIMMICKS, maxMove, maxMoveFx, zEligible, zMove, type Gimm
 import { dexData, TYPE_COLORS } from '../data/dex'
 import { findStage, regionOfGimmick } from '../data/stages'
 import { moveEffectText } from '../data/moveText'
+import { extraSlotPrice } from '../data/shop'
 import { useBattleLogStore } from '../stores/battleLog'
 import {
   AUTO_GIMMICK_LABELS,
   AUTO_UNLOCK_STAGE,
   heldOf,
+  BASE_SLOTS_MAX,
   MAX_MOVE_SLOTS,
   maxPpOf,
   moveNumOf,
@@ -112,7 +114,9 @@ const slots = computed(() => {
     if (i >= open) {
       const need = SLOT_DEFEATS[i - 1]
       const cond = need != null ? `계정 격파 ${Math.min(defeats, need)}/${need}` : '상점에서 해금'
-      return { kind: 'locked' as const, cond }
+      // 상점 추가 칸 중 바로 다음 칸은 그 자리에서 돈 내고 해금
+      const price = need == null && i === open && game.baseSlots >= BASE_SLOTS_MAX ? extraSlotPrice(i - BASE_SLOTS_MAX + 1) : null
+      return { kind: 'locked' as const, cond, price }
     }
     const id = game.party[0]?.moves[i]
     const m = id ? moveData(id) : null
@@ -213,6 +217,16 @@ const CLS_LABEL = { physical: '물리', special: '특수', status: '변화' }
           <span v-if="s.desc" class="desc" :title="s.desc">{{ s.desc }}</span>
         </button>
         <div v-else-if="s.kind === 'empty'" class="move slot">빈 칸 (기술 탭에서 장착)</div>
+        <button
+          v-else-if="s.price != null"
+          type="button"
+          class="move slot locked buy-slot"
+          :disabled="game.money < s.price"
+          :title="game.money < s.price ? '돈이 모자랍니다' : '이 포켓몬의 기술칸을 하나 늘립니다'"
+          @click="game.buyExtraSlot(0)"
+        >
+          🔓 {{ s.price.toLocaleString() }}원으로 해금
+        </button>
         <div v-else class="move slot locked">🔒 {{ s.cond }}</div>
       </template>
     </div>
@@ -466,6 +480,17 @@ const CLS_LABEL = { physical: '물리', special: '특수', status: '변화' }
   color: #6a6a76;
   font-size: 13px;
   cursor: default;
+}
+
+.slot.buy-slot {
+  font: inherit;
+  font-size: 13px;
+}
+
+.slot.buy-slot:not(:disabled) {
+  border-color: #ffcb05;
+  color: #ffcb05;
+  cursor: pointer;
 }
 
 /* 문구 길이와 상관없이 항상 한 줄 높이 (줄바꿈으로 아래 로그가 출렁이지 않게) */
