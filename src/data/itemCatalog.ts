@@ -91,10 +91,10 @@ export function itemUse(id: string): ItemUse {
   if (id in Z_CRYSTALS) roles.push('Z기술 (Z기술 해금 후)')
   if (id.endsWith('-tera-shard')) roles.push('테라스탈 타입 바꾸기 (테라스탈 해금 후)')
   if (id === EXP_SHARE_ITEM.id) roles.push('경험치 나누기 (공용 기능)')
-  if (rodItem(id)) roles.push('수상 스테이지 낚시 (공용 기능)')
+  if (rodItem(id)) roles.push('수상 스테이지 낚시 (공용 기능 · 원작 위치의 NPC에게 받음)')
   const buy =
     priceOf(id) ??
-    (id === EXP_SHARE_ITEM.id ? EXP_SHARE_ITEM.price : rodItem(id)?.price)
+    (id === EXP_SHARE_ITEM.id ? EXP_SHARE_ITEM.price : undefined)
   const sell = sellPrice(id)
   if (!roles.length && sell > 0) roles.push('상점에 팔기')
   return { buy, sell: sell > 0 ? sell : undefined, roles }

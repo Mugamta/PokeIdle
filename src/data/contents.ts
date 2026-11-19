@@ -4,8 +4,9 @@
 // - need: 진행 방식. visit = 가기만 하면 됨, gimmick = 도구·조건·퍼즐이 필요, special = 별도 콘텐츠(시설·미니게임·배틀 등)
 // - gate: "그곳에 도착했다"고 볼 스테이지 이름 (stages.ts 의 이름 또는 나누기 전 이름). 가 본 적 있으면 열림
 // - ready: 게임에서 이용할 수 있음. 없으면 "준비 중"
-// - 기술 가르침은 tutors.ts 에서 자동으로 만듦
+// - 기술 가르침은 tutors.ts, 낚싯대는 rodGifts.ts 에서 자동으로 만듦
 // 공식 한국어 표기·장소를 확인하지 못한 것에는 `// 확인필요`
+import { rodGiftPlace, rodGiftsOf, type RodGift } from './rodGifts'
 import { tutorCostText, tutorPlacesOf } from './tutors'
 
 export type ContentKind = 'gym' | 'event' | 'item' | 'gift' | 'fossil' | 'special' | 'legend' | 'tutor' | 'facility' | 'minigame'
@@ -36,6 +37,8 @@ export interface Content {
   gate: string
   desc: string
   ready?: boolean
+  /** 낚싯대 받는 곳 (그곳에 가면 받을 수 있음) */
+  rod?: RodGift
 }
 
 const c = (kind: ContentKind, need: ContentNeed, name: string, place: string, gate: string, desc = ''): Content => ({
@@ -95,9 +98,6 @@ const KANTO_ITEMS = (v: KantoVer): Content[] =>
         c('item', 'gimmick', '비전머신 공중날기', '16번도로 숨겨진 집', '16번도로', '풀베기 필요'),
         c('item', 'gimmick', '비전머신 파도타기', '사파리존 비밀의 집', '사파리존'),
         c('item', 'gimmick', '비전머신 괴력', '연분홍시티 사파리존 원장', '사파리존', '금이빨 전달'),
-        c('item', 'visit', '낡은낚싯대', '갈색시티 낚시꾼', '6번도로'),
-        c('item', 'visit', '좋은낚싯대', '연분홍시티 낚시꾼', '15번도로'),
-        c('item', 'visit', '대단한낚싯대', '12번도로 낚시꾼의 집', '12번도로'),
         c('item', 'gimmick', '실프스코프', '로켓단 아지트', '7번도로'),
         c('item', 'gimmick', '포켓몬 피리', '포켓몬타워 후지노인', '포켓몬타워'),
         c('item', 'gimmick', '카드키', '실프주식회사', '8번도로'),
@@ -216,9 +216,6 @@ const JOHTO_ITEMS = (v: JohtoVer): Content[] => [
   c('item', 'visit', '비전머신 소용돌이', '로켓단 아지트', '42번도로'),
   c('item', 'visit', '비전머신 폭포오르기', '얼음샛길', '얼음샛길'),
   c('item', 'visit', '비전머신 바위깨기', '36번도로', '36번도로'), // 확인필요
-  c('item', 'visit', '낡은낚싯대', '32번도로 포켓몬센터', '32번도로'), // 확인필요
-  c('item', 'visit', '좋은낚싯대', '담청시티 낚시꾼', '39번도로'), // 확인필요
-  c('item', 'visit', '대단한낚싯대', '12번도로 낚시꾼의 집', '12번도로'),
   c('item', 'gimmick', '은빛날개', v === 'hgss' ? '버전마다 다름' : '버전마다 다름', '6번도로'), // 확인필요 (장소)
   c('item', 'gimmick', '무지개날개', '버전마다 다름', '42번도로'), // 확인필요 (장소)
   c('item', 'gimmick', '자석열차 패스', '노랑시티 (삐삐 인형 전달)', '5번도로'),
@@ -334,9 +331,6 @@ const HOENN_ITEMS: Content[] = [
   c('item', 'visit', '비전머신 폭포오르기', '루네시티', '126번수로'), // 확인필요
   c('item', 'visit', '데봉스코프', '120번도로', '120번도로'),
   c('item', 'visit', '고글', '111번도로 사막 입구', '111번도로'), // 확인필요
-  c('item', 'visit', '낡은낚싯대', '무로마을 낚시꾼', '106번수로'), // 확인필요
-  c('item', 'visit', '좋은낚싯대', '118번도로 낚시꾼', '118번도로'),
-  c('item', 'visit', '대단한낚싯대', '이끼시티 낚시꾼', '124번수로'), // 확인필요
   c('item', 'visit', '포켓내비', '금탄시티 데봉', '104번도로'), // 확인필요
 ]
 const HOENN_GIFTS = (v: HoennVer): Content[] => [
@@ -420,7 +414,6 @@ const SINNOH_ITEMS: Content[] = [
   c('item', 'visit', '비전머신 괴력', '자랑의 뒷마당 근처', '자랑의 뒷마당'), // 확인필요
   c('item', 'visit', '비전머신 바위오르기', '217번도로', '217번도로'), // 확인필요
   c('item', 'visit', '비전머신 폭포오르기', '물가시티', '222번도로'), // 확인필요
-  c('item', 'visit', '낡은낚싯대 · 좋은낚싯대 · 대단한낚싯대', '신오 각지', '201번도로'), // 확인필요
 ]
 const SINNOH_GIFTS: Content[] = [
   c('gift', 'visit', '모부기 / 불꽃숭이 / 팽도리', '201번도로', '201번도로'),
@@ -717,6 +710,8 @@ const CONTENTS: Record<string, Content[]> = {
   ],
 }
 
+const ROD_NAME = { 'old-rod': '낡은낚싯대', 'good-rod': '좋은낚싯대', 'super-rod': '대단한낚싯대' } as const
+
 /** 지방의 콘텐츠 (CONTENT_KINDS 순) */
 export function contentsOf(regionKey: string): Content[] {
   const tutors: Content[] = tutorPlacesOf(regionKey).map((t) => ({
@@ -728,7 +723,17 @@ export function contentsOf(regionKey: string): Content[] {
     desc: `파티 포켓몬의 기술칸을 누른 뒤 기술가르침 탭에서 배웁니다 (${t.costs.map(tutorCostText).join(' / ')})`,
     ready: true,
   }))
-  return [...(CONTENTS[regionKey] ?? []), ...tutors].sort((a, b) => CONTENT_KINDS.indexOf(a.kind) - CONTENT_KINDS.indexOf(b.kind))
+  const rods: Content[] = rodGiftsOf(regionKey).map((g) => ({
+    kind: 'item',
+    need: 'visit',
+    name: ROD_NAME[g.rod],
+    place: rodGiftPlace(g),
+    gate: g.gate,
+    desc: `${g.town ? `${g.town}에 가면` : `${g.stage}에 있을 때`} 말을 걸어 받을 수 있습니다`,
+    ready: true,
+    rod: g,
+  }))
+  return [...(CONTENTS[regionKey] ?? []), ...rods, ...tutors].sort((a, b) => CONTENT_KINDS.indexOf(a.kind) - CONTENT_KINDS.indexOf(b.kind))
 }
 
 /** 데이터가 있는 지방 key (테스트용) */

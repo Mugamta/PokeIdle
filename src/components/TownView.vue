@@ -4,6 +4,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ro } from '../core/battle'
 import { contentsOf } from '../data/contents'
+import { rodGiftsOf } from '../data/rodGifts'
 import { REMOTE_SHOP_PERK } from '../data/shop'
 import { findStage, REGIONS } from '../data/stages'
 import { HEAL_MS, useGameStore, type TownVisit } from '../stores/game'
@@ -31,6 +32,15 @@ const facilities = computed(() => game.townFacilities(props.visit.region, props.
 const region = computed(() => REGIONS.find((r) => r.id === props.visit.region))
 /** 이 마을에 체육관이 있는지 (콘텐츠 목록 기준. 아직 도전할 수 없음) */
 const hasGym = computed(() => !!region.value && contentsOf(region.value.key).some((c) => c.kind === 'gym' && c.place === props.visit.town))
+/** 이 마을에서 낚싯대를 주는 사람 (원작 위치) */
+const rodGift = computed(() => (region.value ? rodGiftsOf(region.value.key).find((g) => g.town === props.visit.town) : undefined))
+const ROD_KO = { 'old-rod': '낡은낚싯대', 'good-rod': '좋은낚싯대', 'super-rod': '대단한낚싯대' } as const
+/** 낚시꾼과 이야기 중 */
+const fisherTalk = ref(false)
+const gotRod = ref(false)
+function receiveRod() {
+  if (region.value && rodGift.value && game.receiveRod(region.value.key, rodGift.value)) gotRod.value = true
+}
 
 const healing = computed(() => !!props.visit.healUntil)
 const healProgress = computed(() =>
@@ -48,7 +58,7 @@ function enter(room: 'center' | 'mart') {
 }
 
 // ---------- 마을 바깥: 건물 배치 ----------
-type Building = 'center' | 'mart' | 'home' | 'gym' | 'house'
+type Building = 'center' | 'mart' | 'home' | 'gym' | 'fisher' | 'house'
 /** 마을 이름으로 정해지는 난수 (마을마다 배치가 다르지만 항상 같음) */
 function seeded(name: string) {
   let h = 2166136261
@@ -78,7 +88,8 @@ const layout = computed(() => {
   if (f.center) list.push('center')
   if (f.mart) list.push('mart')
   if (hasGym.value) list.push('gym')
-  const houses = 1 + Math.floor(rnd() * 3)
+  if (rodGift.value) list.push('fisher')
+  const houses = Math.min(1 + Math.floor(rnd() * 3), SLOTS.length - list.length)
   for (let i = 0; i < houses; i++) list.push('house')
   // 자리 섞기
   const slots = SLOTS.slice()
@@ -89,11 +100,15 @@ const layout = computed(() => {
   const trees = Array.from({ length: 6 }, () => [Math.floor(rnd() * 300) + 10, rnd() < 0.5 ? 8 : 170] as const)
   return { buildings: list.map((kind, i) => ({ kind, x: slots[i]![0], y: slots[i]![1] })), trees }
 })
-const LABEL: Record<Building, string> = { center: '포켓몬센터', mart: '프렌들리숍', home: '우리 집', gym: '체육관', house: '' }
+const LABEL: Record<Building, string> = { center: '포켓몬센터', mart: '프렌들리숍', home: '우리 집', gym: '체육관', fisher: '낚시꾼', house: '' }
 function clickBuilding(kind: Building) {
   if (kind === 'center' || kind === 'home') enter('center')
   else if (kind === 'mart') enter('mart')
   else if (kind === 'gym') toast('체육관 도전은 아직 준비 중입니다')
+  else if (kind === 'fisher') {
+    gotRod.value = false
+    fisherTalk.value = !fisherTalk.value
+  }
 }
 </script>
 
@@ -161,13 +176,30 @@ function clickBuilding(kind: Building) {
           <template v-else>
             <!-- 집 (우리 집은 지붕 색이 다름) -->
             <rect x="12" y="24" width="40" height="28" fill="#f4e7d0" stroke="#3a3a44" stroke-width="1.5" />
-            <polygon points="8,26 32,10 56,26" :fill="b.kind === 'home' ? '#d85a5a' : '#5a7fd1'" stroke="#3a3a44" stroke-width="1.5" />
+            <polygon
+              points="8,26 32,10 56,26"
+              :fill="b.kind === 'home' ? '#d85a5a' : b.kind === 'fisher' ? '#3fa0a0' : '#5a7fd1'"
+              stroke="#3a3a44"
+              stroke-width="1.5"
+            />
             <rect x="17" y="31" width="10" height="8" fill="#9fd4f0" stroke="#3a3a44" stroke-width="1" />
             <rect x="34" y="36" width="10" height="16" fill="#a0703c" stroke="#3a3a44" stroke-width="1" />
+            <!-- 낚시꾼의 집: 기대 세운 낚싯대 -->
+            <path v-if="b.kind === 'fisher'" d="M54 52 L62 14 q5 10 1 22" stroke="#6b4a2a" stroke-width="1.6" fill="none" />
           </template>
           <text v-if="LABEL[b.kind]" x="32" y="62" text-anchor="middle" class="label">{{ LABEL[b.kind] }}</text>
         </g>
       </svg>
+      <div v-if="fisherTalk && rodGift" class="fisher">
+        <p class="talk">
+          <template v-if="gotRod">낚시꾼: 그 {{ ROD_KO[rodGift.rod] }}로 물가에서 포켓몬을 낚아 보게나!</template>
+          <template v-else-if="game.rods.includes(rodGift.rod)">낚시꾼: 오오, 이미 {{ ROD_KO[rodGift.rod] }}를 가지고 있구먼. 많이 낚았나?</template>
+          <template v-else>낚시꾼: 자네도 낚시를 좋아하나? 그럼 이 {{ ROD_KO[rodGift.rod] }}를 주겠네!</template>
+        </p>
+        <div v-if="!gotRod && !game.rods.includes(rodGift.rod)" class="actions">
+          <button type="button" class="btn primary" @click="receiveRod">🎣 {{ ROD_KO[rodGift.rod] }} 받기</button>
+        </div>
+      </div>
       <p class="hint">건물을 눌러 들어갈 수 있습니다.</p>
     </template>
 

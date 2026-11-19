@@ -73,6 +73,7 @@ import { calcStats } from '../data/natures'
 import { encountersAt, encountersWith, ROD_IDS, type EncounterSet, type RodId, type WaterMethod } from '../data/encounters'
 import { nearestTown } from '../data/mapGraph'
 import { findTown, HOME_TOWNS, townsOf, type Town } from '../data/towns'
+import type { RodGift } from '../data/rodGifts'
 import { NATURES } from '../data/natures'
 import type { SpriteDefault } from '../data/sprites'
 import {
@@ -153,7 +154,6 @@ import {
   LUCKY_EGG_MULT,
   LUXURY_BALL,
   MACHO_BRACE,
-  rodItem,
   ROD_ITEMS,
   MONEY_ITEMS,
   rollCatch,
@@ -3191,13 +3191,20 @@ export const useGameStore = defineStore('game', {
     setExpShare(on: boolean) {
       if (this.expShareOwned) this.expShare = on
     },
-    /** 낚싯대 구매: 산 낚싯대가 지금 것보다 좋으면 바로 그 낚싯대를 씀 */
-    buyRod(id: RodId): boolean {
-      const item = rodItem(id)
-      if (!item || this.rods.includes(id) || this.money < item.price) return false
-      this.money -= item.price
-      this.rods.push(id)
-      if (!this.rod || ROD_IDS.indexOf(id) > ROD_IDS.indexOf(this.rod)) this.rod = id
+    /** 지금 그 낚싯대 받는 곳에 있는지 (마을: 그 마을에 도착함 / 장소: 그 스테이지에 있음) */
+    atRodGift(regionKey: string, g: RodGift): boolean {
+      const v = this.townVisit
+      if (g.town) return !!v?.arrived && v.town === g.town && REGIONS.find((r) => r.id === v.region)?.key === regionKey
+      const here = findStage(this.currentStageId)
+      return !v && !!here && here.region.key === regionKey && here.stage.place.replace(/번수로$/, '번도로') === g.stage
+    },
+    /** 낚싯대 받는 곳에서 NPC에게 낚싯대를 받음. 받은 낚싯대가 지금 것보다 좋으면 바로 그 낚싯대를 씀 */
+    receiveRod(regionKey: string, g: RodGift): boolean {
+      if (this.rods.includes(g.rod) || !this.atRodGift(regionKey, g)) return false
+      this.rods = ROD_IDS.filter((id) => id === g.rod || this.rods.includes(id))
+      if (!this.rod || ROD_IDS.indexOf(g.rod) > ROD_IDS.indexOf(this.rod)) this.rod = g.rod
+      sfx('learn')
+      useBattleLogStore().push(`${g.npc}에게 ${ROD_KO[g.rod]}를 받았다!`, 'info')
       return true
     },
     /** 수상 스테이지에서 쓸 낚싯대 고르기 */

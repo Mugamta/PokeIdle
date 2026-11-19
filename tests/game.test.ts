@@ -12,6 +12,8 @@ import { useBattleLogStore } from '../src/stores/battleLog'
 import { REGIONS } from '../src/data/stages'
 import { MISSING_TOWNS, townsOf } from '../src/data/towns'
 import { leagueOf } from '../src/data/league'
+import { ROD_GIFTS } from '../src/data/rodGifts'
+import type { RodId } from '../src/data/encounters'
 
 beforeAll(loadAllData)
 
@@ -32,6 +34,23 @@ const starter = (species = 'charmander', moves = ['scratch']): PartyMember => ({
   evs: [0, 0, 0, 0, 0, 0],
   moves,
 })
+
+/** 관동(적·녹)의 낚싯대 받는 곳에 가서 받고 원래 자리로 돌아옴 */
+function getRod(game: ReturnType<typeof useGameStore>, rod: RodId) {
+  const region = REGIONS.find((r) => r.key === 'kanto-rby')!
+  const g = ROD_GIFTS['kanto-rby']!.find((x) => x.rod === rod)!
+  const prev = { stage: game.currentStageId, visit: game.townVisit }
+  if (g.town)
+    game.townVisit = { region: region.id, town: g.town, arriveAt: 0, total: 0, arrived: true, returnTo: game.currentStageId, fly: false, auto: false, room: 'out' }
+  else {
+    game.townVisit = null
+    game.currentStageId = region.stages.find((s) => s.place === g.stage)!.id
+  }
+  const ok = game.receiveRod('kanto-rby', g)
+  game.currentStageId = prev.stage
+  game.townVisit = prev.visit
+  return ok
+}
 
 /** 가상 시간을 ms 만큼 진행하며 100ms 마다 tick (App.vue 의 게임 루프와 같음) */
 function run(game: ReturnType<typeof useGameStore>, ms: number, step = 100) {
@@ -299,6 +318,18 @@ describe('상점', () => {
 })
 
 describe('마을', () => {
+  test('낚싯대 받는 곳(마을·장소)과 잠금 조건 스테이지가 모두 그 지방에 있음', () => {
+    for (const [key, gifts] of Object.entries(ROD_GIFTS)) {
+      const region = REGIONS.find((r) => r.key === key)!
+      expect(region, key).toBeTruthy()
+      for (const g of gifts) {
+        if (g.town) expect(townsOf(region).some((t) => t.name === g.town), `${key} ${g.town}`).toBe(true)
+        else expect(region.stages.some((s) => s.place.replace(/번수로$/, '번도로') === g.stage), `${key} ${g.stage}`).toBe(true)
+        expect(region.stages.some((s) => s.name === g.gate || s.base === g.gate), `${key} gate ${g.gate}`).toBe(true)
+      }
+    }
+  })
+
   test('모든 마을이 스테이지 목록에 들어갈 자리를 찾음', () => {
     for (const r of REGIONS) townsOf(r)
     expect(MISSING_TOWNS).toEqual([])
@@ -371,24 +402,25 @@ describe('낚싯대', () => {
     expect(game.stageEncounters(stage)).toBeNull()
     expect(game.waterLocked(stage.id)).toBe(true)
 
-    game.money = 100_000
-    expect(game.buyRod('old-rod')).toBe(true)
+    // 받는 곳(갈색시티)에 없으면 못 받음
+    expect(game.receiveRod('kanto-rby', ROD_GIFTS['kanto-rby']![0]!)).toBe(false)
+    expect(getRod(game, 'old-rod')).toBe(true)
     expect(game.rod).toBe('old-rod')
     expect(game.waterLocked(stage.id)).toBe(false)
     const old = game.stageEncounters(stage)!
     expect('all' in old && old.all.map((e) => e.p)).toEqual(['magikarp'])
 
-    expect(game.buyRod('super-rod')).toBe(true)
-    expect(game.rod).toBe('super-rod') // 더 좋은 낚싯대를 사면 바로 씀
+    expect(getRod(game, 'super-rod')).toBe(true)
+    expect(game.rod).toBe('super-rod') // 더 좋은 낚싯대를 받으면 바로 씀
     const sup = game.stageEncounters(stage)!
     expect('all' in sup && sup.all.map((e) => e.p)).not.toContain('magikarp')
 
-    // 낮은 낚싯대를 나중에 사도 지금 쓰는 낚싯대는 그대로, 직접 고를 수 있음
-    expect(game.buyRod('good-rod')).toBe(true)
+    // 낮은 낚싯대를 나중에 받아도 지금 쓰는 낚싯대는 그대로, 직접 고를 수 있음
+    expect(getRod(game, 'good-rod')).toBe(true)
     expect(game.rod).toBe('super-rod')
     game.selectRod('old-rod')
     expect(game.rod).toBe('old-rod')
-    expect(game.buyRod('old-rod')).toBe(false)
+    expect(getRod(game, 'old-rod')).toBe(false)
   })
 
   test('파도타기 + 낚싯대 = 두 출현표를 반반 섞음', () => {
@@ -398,7 +430,7 @@ describe('낚싯대', () => {
     game.chooseStarter(starter('squirtle', ['surf']))
     const surf = game.stageEncounters(stage)!
     game.money = 1000
-    game.buyRod('old-rod')
+    getRod(game, 'old-rod')
     const both = game.stageEncounters(stage)!
     const sum = (set: typeof both) => ('all' in set ? set.all : set.day).reduce((a, e) => a + e.rate, 0)
     expect(sum(both)).toBeCloseTo(100, 0)
@@ -1010,7 +1042,7 @@ describe('도감 완성 후 전진', () => {
     expect(game.stageDexDone(stage)).toBe(false)
     expect(game.stageDexReachableDone(stage)).toBe(true)
     game.money = 1000
-    game.buyRod('old-rod')
+    getRod(game, 'old-rod')
     expect(game.stageDexReachableDone(stage)).toBe(false)
   })
 
@@ -1029,8 +1061,8 @@ describe('도감 완성 후 전진', () => {
     game.autoUse.ball = true
     game.stageMode = 'dex'
     game.money = 100000
-    game.buyRod('old-rod')
-    game.buyRod('super-rod')
+    getRod(game, 'old-rod')
+    getRod(game, 'super-rod')
     expect(game.rod).toBe('super-rod')
     game.caught = stageSpecies(methodsOf(stage)!['super-rod'] as never)
     expect(game.stageDexReachableDone(stage)).toBe(false) // 낡은낚싯대로만 나오는 포켓몬이 남음

@@ -240,6 +240,19 @@ watch(
               }}</span>
               <span v-if="!contentOpen(ct)" class="tag lock" :title="`${ct.gate}에 도착하면 열립니다`">🔒</span>
               <span v-else-if="!ct.ready" class="tag soon">준비 중</span>
+              <template v-if="ct.rod && contentOpen(ct)">
+                <span v-if="game.rods.includes(ct.rod.rod)" class="tag owned">받음</span>
+                <button
+                  v-else
+                  type="button"
+                  class="get"
+                  :disabled="!game.atRodGift(view.region.key, ct.rod)"
+                  :title="game.atRodGift(view.region.key, ct.rod) ? '' : `${ct.rod.town ?? ct.rod.stage}에 있어야 받을 수 있습니다`"
+                  @click="game.receiveRod(view.region.key, ct.rod)"
+                >
+                  받기
+                </button>
+              </template>
             </div>
             <small class="cplace">📍 {{ ct.place }}</small>
             <small v-if="ct.desc" class="cdesc">{{ ct.desc }}</small>
@@ -723,6 +736,26 @@ watch(
 .tag.soon {
   background: #3a3a44;
   color: #a0a0aa;
+}
+.tag.owned {
+  background: #2f5a3a;
+  color: #b8f0c8;
+}
+.chead .get {
+  padding: 2px 10px;
+  border: 1px solid #4a8a5a;
+  border-radius: 6px;
+  background: #2f5a3a;
+  color: #e8fff0;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.chead .get:disabled {
+  border-color: #3a3a44;
+  background: transparent;
+  color: #6a6a76;
+  cursor: default;
 }
 
 /* 패널(.panel)의 padding 12px를 상쇄해 상단에 붙는 고정 헤더 */
