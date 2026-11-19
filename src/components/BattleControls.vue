@@ -212,7 +212,8 @@ const CLS_LABEL = { physical: '물리', special: '특수', status: '변화' }
             <span class="cls">{{ CLS_LABEL[s.v.cls] }}</span>
             <span>· 위력 <span class="num">{{ s.v.power ?? '-' }}</span></span>
             <span>· 명중 <span class="num">{{ s.v.acc ?? '-' }}</span></span>
-            <span v-if="s.realAccText" class="real-acc" title="랭크·도구·특성·날씨 보정을 반영한 실제 명중률">→ {{ s.realAccText }}</span>
+            <!-- 상대가 없을 때도 자리를 남겨 버튼 높이가 바뀌지 않게 -->
+            <span v-if="realAcc" class="real-acc" title="랭크·도구·특성·날씨 보정을 반영한 실제 명중률 (상대가 있을 때 표시)">→ {{ s.realAccText || '-' }}</span>
           </span>
           <span v-if="s.desc" class="desc" :title="s.desc">{{ s.desc }}</span>
         </button>
