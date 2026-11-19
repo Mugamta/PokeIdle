@@ -4,9 +4,9 @@
 // - need: 진행 방식. visit = 가기만 하면 됨, gimmick = 도구·조건·퍼즐이 필요, special = 별도 콘텐츠(시설·미니게임·배틀 등)
 // - gate: "그곳에 도착했다"고 볼 스테이지 이름 (stages.ts 의 이름 또는 나누기 전 이름). 가 본 적 있으면 열림
 // - ready: 게임에서 이용할 수 있음. 없으면 "준비 중"
-// - 기술 가르침은 tutors.ts, 낚싯대는 rodGifts.ts 에서 자동으로 만듦
+// - 기술 가르침은 tutors.ts, 낚싯대·자전거는 keyItemGifts.ts 에서 자동으로 만듦
 // 공식 한국어 표기·장소를 확인하지 못한 것에는 `// 확인필요`
-import { rodGiftPlace, rodGiftsOf, type RodGift } from './rodGifts'
+import { giftPlace, KEY_ITEM_KO, keyItemGiftsOf, type KeyItemGift } from './keyItemGifts'
 import { tutorCostText, tutorPlacesOf } from './tutors'
 
 export type ContentKind = 'gym' | 'event' | 'item' | 'gift' | 'fossil' | 'special' | 'legend' | 'tutor' | 'facility' | 'minigame'
@@ -37,8 +37,8 @@ export interface Content {
   gate: string
   desc: string
   ready?: boolean
-  /** 낚싯대 받는 곳 (그곳에 가면 받을 수 있음) */
-  rod?: RodGift
+  /** 중요한 도구 받는 곳 (그곳에 가면 받을 수 있음) */
+  gift?: KeyItemGift
 }
 
 const c = (kind: ContentKind, need: ContentNeed, name: string, place: string, gate: string, desc = ''): Content => ({
@@ -91,8 +91,6 @@ const KANTO_ITEMS = (v: KantoVer): Content[] =>
         c('item', 'gimmick', '포켓몬 피리', '포켓몬타워 후지노인', '포켓몬타워'),
       ]
     : [
-        c('item', 'visit', '자전거 교환권', '갈색시티 포켓몬 팬클럽', '6번도로'),
-        c('item', 'gimmick', '자전거', '블루시티 자전거가게', '6번도로', '자전거 교환권 필요'),
         c('item', 'gimmick', '비전머신 풀베기', 'S.S.안느호 선장실', '6번도로'),
         c('item', 'gimmick', '비전머신 플래시', '2번도로 관문 (오박사 조수)', '2번도로', '포켓몬 10종 이상 잡기'),
         c('item', 'gimmick', '비전머신 공중날기', '16번도로 숨겨진 집', '16번도로', '풀베기 필요'),
@@ -206,7 +204,6 @@ const JOHTO_ITEMS = (v: JohtoVer): Content[] => [
   c('item', 'visit', '포켓기어', '연두마을 (엄마)', '29번도로'),
   c('item', 'visit', '비전머신 플래시', '모다피의탑 꼭대기', '모다피의탑'),
   c('item', 'gimmick', '비전머신 풀베기', '너도밤나무숲 숯장수', '너도밤나무숲'),
-  c('item', 'visit', '자전거', '금빛시티 자전거가게', '34번도로'),
   c('item', 'visit', '물뿌리개', '금빛시티 꽃집', '35번도로', '꼭두를 이긴 뒤'),
   c('item', 'visit', '라디오 카드', '금빛시티 라디오탑 퀴즈', '35번도로'),
   c('item', 'visit', '비전머신 파도타기', '인주시티 가무연장', '37번도로', '로켓단을 물리친 뒤'),
@@ -323,7 +320,6 @@ const HOENN_ITEMS: Content[] = [
   c('item', 'visit', '비전머신 풀베기', '금탄시티', '104번도로'), // 확인필요
   c('item', 'visit', '비전머신 플래시', '바위 동굴 입구', '바위 동굴'),
   c('item', 'visit', '비전머신 바위깨기', '보라시티', '110번도로'), // 확인필요
-  c('item', 'visit', '마하자전거 / 곡예자전거', '보라시티 자전거가게', '110번도로'), // 확인필요
   c('item', 'visit', '비전머신 괴력', '용암마을', '울퉁불퉁 산길'), // 확인필요
   c('item', 'gimmick', '비전머신 파도타기', '등화시티', '102번도로', '아버지를 이긴 뒤'), // 확인필요
   c('item', 'visit', '비전머신 공중날기', '119번도로', '119번도로'),
@@ -405,7 +401,6 @@ const SINNOH_STORY = (v: SinnohVer): Content[] => [
 const SINNOH_ITEMS: Content[] = [
   c('item', 'visit', '포켓치', '축복시티', '203번도로'), // 확인필요 (도시 이름)
   c('item', 'visit', '비전머신 바위깨기', '무쇠시티', '무쇠게이트'),
-  c('item', 'visit', '자전거', '영원시티 자전거가게', '206번도로'),
   c('item', 'visit', '비전머신 풀베기', '영원시티', '영원의숲'),
   c('item', 'visit', '비전머신 공중날기', '갤럭시단 창고', '213번도로'), // 확인필요
   c('item', 'visit', '비전머신 안개제거', '210번도로 근처', '210번도로'), // 확인필요
@@ -710,8 +705,6 @@ const CONTENTS: Record<string, Content[]> = {
   ],
 }
 
-const ROD_NAME = { 'old-rod': '낡은낚싯대', 'good-rod': '좋은낚싯대', 'super-rod': '대단한낚싯대' } as const
-
 /** 지방의 콘텐츠 (CONTENT_KINDS 순) */
 export function contentsOf(regionKey: string): Content[] {
   const tutors: Content[] = tutorPlacesOf(regionKey).map((t) => ({
@@ -723,17 +716,21 @@ export function contentsOf(regionKey: string): Content[] {
     desc: `파티 포켓몬의 기술칸을 누른 뒤 기술가르침 탭에서 배웁니다 (${t.costs.map(tutorCostText).join(' / ')})`,
     ready: true,
   }))
-  const rods: Content[] = rodGiftsOf(regionKey).map((g) => ({
+  const gifts: Content[] = keyItemGiftsOf(regionKey).map((g) => ({
     kind: 'item',
     need: 'visit',
-    name: ROD_NAME[g.rod],
-    place: rodGiftPlace(g),
+    name: KEY_ITEM_KO[g.item],
+    place: giftPlace(g),
     gate: g.gate,
-    desc: `${g.town ? `${g.town}에 가면` : `${g.stage}에 있을 때`} 말을 걸어 받을 수 있습니다`,
+    desc: [
+      `${g.town ? `${g.town}에 가면` : `${g.stage}에 있을 때`} 말을 걸어 받을 수 있습니다`,
+      ...(g.item === 'bicycle' ? ['스테이지 이동 시간이 짧아집니다 (모든 지방 공용)'] : []),
+      ...(g.note ? [g.note] : []),
+    ].join(' · '),
     ready: true,
-    rod: g,
+    gift: g,
   }))
-  return [...(CONTENTS[regionKey] ?? []), ...rods, ...tutors].sort((a, b) => CONTENT_KINDS.indexOf(a.kind) - CONTENT_KINDS.indexOf(b.kind))
+  return [...(CONTENTS[regionKey] ?? []), ...gifts, ...tutors].sort((a, b) => CONTENT_KINDS.indexOf(a.kind) - CONTENT_KINDS.indexOf(b.kind))
 }
 
 /** 데이터가 있는 지방 key (테스트용) */

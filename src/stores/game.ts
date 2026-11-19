@@ -73,7 +73,7 @@ import { calcStats } from '../data/natures'
 import { encountersAt, encountersWith, ROD_IDS, type EncounterSet, type RodId, type WaterMethod } from '../data/encounters'
 import { nearestTown } from '../data/mapGraph'
 import { findTown, HOME_TOWNS, townsOf, type Town } from '../data/towns'
-import type { RodGift } from '../data/rodGifts'
+import { giftPlace, isRodGift, KEY_ITEM_KO, type KeyItemGift, type KeyItemId } from '../data/keyItemGifts'
 import { NATURES } from '../data/natures'
 import type { SpriteDefault } from '../data/sprites'
 import {
@@ -170,6 +170,8 @@ import GENDER_RATES from '../data/genderRates.json'
 
 /** 이동 대기 시간 (공중날기 포켓몬이 없을 때) */
 export const TRAVEL_MS = 10_000
+/** 자전거가 있을 때 스테이지 이동 시간 */
+export const BIKE_TRAVEL_MS = 5_000
 /** 패배 후 포켓몬센터에서 회복하는 시간 */
 export const FAINT_MS = 10_000
 /** 회복 버튼으로 스스로 회복하러 갈 때 걸리는 시간 */
@@ -865,6 +867,8 @@ export const useGameStore = defineStore('game', {
     expShare: false,
     /** 가진 낚싯대 (낡은·좋은·대단한낚싯대) */
     rods: [] as RodId[],
+    /** 자전거를 받음 (스테이지 이동 시간 단축, 모든 지방 공용) */
+    bike: false,
     /** 수상 스테이지에서 쓰는 낚싯대 ('' = 없음) */
     rod: '' as RodId | '',
     /** 전투 중인 상대 (이동 중이거나 출현 정보가 없으면 null) */
@@ -971,6 +975,10 @@ export const useGameStore = defineStore('game', {
     canShop: (s) => s.perks.includes(REMOTE_SHOP_PERK.id) || (!!s.townVisit?.arrived && s.townVisit.room === 'mart'),
     /** 파도타기를 아는 파티 포켓몬이 있음 */
     canSurf: (s) => s.party.some((m) => m.moves.includes('surf')),
+    /** 스테이지 이동 시간 (자전거가 있으면 짧아짐) */
+    travelMs: (s): number => (s.bike ? BIKE_TRAVEL_MS : TRAVEL_MS),
+    /** 그 중요한 도구를 가지고 있음 */
+    hasKeyItem: (s) => (id: KeyItemId): boolean => (id === 'bicycle' ? s.bike : s.rods.includes(id)),
     /** 수상 스테이지에서 쓸 수 있는 조우 방법: 파도타기(파도타기를 아는 파티 포켓몬) + 고른 낚싯대 */
     waterMethods(): WaterMethod[] {
       const out: WaterMethod[] = []
@@ -1454,6 +1462,7 @@ export const useGameStore = defineStore('game', {
       if (!this.expShareOwned) this.expShare = false
       // 이전 저장 데이터 호환: 낚싯대가 한 종류(좋은낚싯대)였던 시절
       if (!Array.isArray(this.rods)) this.rods = []
+      if (typeof this.bike !== 'boolean') this.bike = false
       if (st.rodOwned && !this.rods.includes('good-rod')) this.rods.push('good-rod')
       delete st.rodOwned
       this.rods = ROD_ITEMS.map((r) => r.id).filter((id) => this.rods.includes(id))
@@ -1575,7 +1584,7 @@ export const useGameStore = defineStore('game', {
       if (this.canFly) {
         this.arrive(stageId)
       } else {
-        this.travel = { to: stageId, arriveAt: Date.now() + TRAVEL_MS }
+        this.travel = { to: stageId, arriveAt: Date.now() + this.travelMs }
       }
     },
     arrive(stageId: string) {
@@ -3191,20 +3200,26 @@ export const useGameStore = defineStore('game', {
     setExpShare(on: boolean) {
       if (this.expShareOwned) this.expShare = on
     },
-    /** 지금 그 낚싯대 받는 곳에 있는지 (마을: 그 마을에 도착함 / 장소: 그 스테이지에 있음) */
-    atRodGift(regionKey: string, g: RodGift): boolean {
+    /** 지금 그 중요한 도구를 받는 곳에 있는지 (마을: 그 마을에 도착함 / 장소: 그 스테이지에 있음) */
+    atGift(regionKey: string, g: KeyItemGift): boolean {
       const v = this.townVisit
       if (g.town) return !!v?.arrived && v.town === g.town && REGIONS.find((r) => r.id === v.region)?.key === regionKey
       const here = findStage(this.currentStageId)
       return !v && !!here && here.region.key === regionKey && here.stage.place.replace(/번수로$/, '번도로') === g.stage
     },
-    /** 낚싯대 받는 곳에서 NPC에게 낚싯대를 받음. 받은 낚싯대가 지금 것보다 좋으면 바로 그 낚싯대를 씀 */
-    receiveRod(regionKey: string, g: RodGift): boolean {
-      if (this.rods.includes(g.rod) || !this.atRodGift(regionKey, g)) return false
-      this.rods = ROD_IDS.filter((id) => id === g.rod || this.rods.includes(id))
-      if (!this.rod || ROD_IDS.indexOf(g.rod) > ROD_IDS.indexOf(this.rod)) this.rod = g.rod
+    /** 지금 받을 수 있는지 (안 가짐 + 선행 스테이지에 도착한 적 있음 + 받는 곳에 있음) */
+    canReceive(regionKey: string, g: KeyItemGift): boolean {
+      return !this.hasKeyItem(g.item) && this.stageVisited(regionKey, g.gate) && this.atGift(regionKey, g)
+    },
+    /** 받는 곳의 NPC에게 중요한 도구를 받음. 받은 낚싯대가 지금 것보다 좋으면 바로 그 낚싯대를 씀 */
+    receiveGift(regionKey: string, g: KeyItemGift): boolean {
+      if (!this.canReceive(regionKey, g)) return false
+      if (isRodGift(g)) {
+        this.rods = ROD_IDS.filter((id) => id === g.item || this.rods.includes(id))
+        if (!this.rod || ROD_IDS.indexOf(g.item) > ROD_IDS.indexOf(this.rod)) this.rod = g.item
+      } else this.bike = true
       sfx('learn')
-      useBattleLogStore().push(`${g.npc}에게 ${ROD_KO[g.rod]}를 받았다!`, 'info')
+      useBattleLogStore().push(`${josa(KEY_ITEM_KO[g.item], '을', '를')} 받았다! (${giftPlace(g)})`, 'info')
       return true
     },
     /** 수상 스테이지에서 쓸 낚싯대 고르기 */

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { phaseAt, useNow, type Phase } from '../core/dayNight'
 import { encountersAt, speciesName, type PhasedEntries, type WaterMethod } from '../data/encounters'
 import type { Stage } from '../data/stages'
-import { BOSS_DEFEATS, stageSpecies, TRAVEL_MS, useGameStore } from '../stores/game'
+import { BOSS_DEFEATS, stageSpecies, useGameStore } from '../stores/game'
 import PokeSprite from './PokeSprite.vue'
 
 const props = defineProps<{ stage: Stage }>()
@@ -115,7 +115,7 @@ const travelLeft = computed(() =>
         <button type="button" class="cancel" @click="game.cancelTravel()">취소</button>
       </template>
       <button v-else type="button" class="move" @click="game.moveTo(stage.id)">
-        {{ game.canFly ? '공중날기로 즉시 이동' : `이동하기 (${TRAVEL_MS / 1000}초)` }}{{ game.league ? ' · 리그 도전 포기' : '' }}
+        {{ game.canFly ? '공중날기로 즉시 이동' : `이동하기 (${game.bike ? '🚲 ' : ''}${game.travelMs / 1000}초)` }}{{ game.league ? ' · 리그 도전 포기' : '' }}
       </button>
     </div>
   </div>

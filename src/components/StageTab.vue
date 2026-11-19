@@ -240,15 +240,15 @@ watch(
               }}</span>
               <span v-if="!contentOpen(ct)" class="tag lock" :title="`${ct.gate}에 도착하면 열립니다`">🔒</span>
               <span v-else-if="!ct.ready" class="tag soon">준비 중</span>
-              <template v-if="ct.rod && contentOpen(ct)">
-                <span v-if="game.rods.includes(ct.rod.rod)" class="tag owned">받음</span>
+              <template v-if="ct.gift && contentOpen(ct)">
+                <span v-if="game.hasKeyItem(ct.gift.item)" class="tag owned">받음</span>
                 <button
                   v-else
                   type="button"
                   class="get"
-                  :disabled="!game.atRodGift(view.region.key, ct.rod)"
-                  :title="game.atRodGift(view.region.key, ct.rod) ? '' : `${ct.rod.town ?? ct.rod.stage}에 있어야 받을 수 있습니다`"
-                  @click="game.receiveRod(view.region.key, ct.rod)"
+                  :disabled="!game.canReceive(view.region.key, ct.gift)"
+                  :title="game.canReceive(view.region.key, ct.gift) ? '' : `${ct.gift.town ?? ct.gift.stage}에 있어야 받을 수 있습니다`"
+                  @click="game.receiveGift(view.region.key, ct.gift)"
                 >
                   받기
                 </button>

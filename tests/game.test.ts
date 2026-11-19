@@ -12,7 +12,7 @@ import { useBattleLogStore } from '../src/stores/battleLog'
 import { REGIONS } from '../src/data/stages'
 import { MISSING_TOWNS, townsOf } from '../src/data/towns'
 import { leagueOf } from '../src/data/league'
-import { ROD_GIFTS } from '../src/data/rodGifts'
+import { KEY_ITEM_GIFTS } from '../src/data/keyItemGifts'
 import type { RodId } from '../src/data/encounters'
 
 beforeAll(loadAllData)
@@ -36,9 +36,9 @@ const starter = (species = 'charmander', moves = ['scratch']): PartyMember => ({
 })
 
 /** 관동(적·녹)의 낚싯대 받는 곳에 가서 받고 원래 자리로 돌아옴 */
-function getRod(game: ReturnType<typeof useGameStore>, rod: RodId) {
+function getRod(game: ReturnType<typeof useGameStore>, rod: RodId | 'bicycle') {
   const region = REGIONS.find((r) => r.key === 'kanto-rby')!
-  const g = ROD_GIFTS['kanto-rby']!.find((x) => x.rod === rod)!
+  const g = KEY_ITEM_GIFTS['kanto-rby']!.find((x) => x.item === rod)!
   const prev = { stage: game.currentStageId, visit: game.townVisit }
   if (g.town)
     game.townVisit = { region: region.id, town: g.town, arriveAt: 0, total: 0, arrived: true, returnTo: game.currentStageId, fly: false, auto: false, room: 'out' }
@@ -46,7 +46,11 @@ function getRod(game: ReturnType<typeof useGameStore>, rod: RodId) {
     game.townVisit = null
     game.currentStageId = region.stages.find((s) => s.place === g.stage)!.id
   }
-  const ok = game.receiveRod('kanto-rby', g)
+  // 선행 스테이지(gate)에 도착한 적이 있어야 함
+  const gate = region.stages.find((st) => st.name === g.gate || st.base === g.gate)!
+  if (!game.clearedStages.includes(gate.id)) game.clearedStages.push(gate.id)
+  if (!game.unlockedRegions.includes(region.id)) game.unlockedRegions.push(region.id)
+  const ok = game.receiveGift('kanto-rby', g)
   game.currentStageId = prev.stage
   game.townVisit = prev.visit
   return ok
@@ -318,8 +322,8 @@ describe('상점', () => {
 })
 
 describe('마을', () => {
-  test('낚싯대 받는 곳(마을·장소)과 잠금 조건 스테이지가 모두 그 지방에 있음', () => {
-    for (const [key, gifts] of Object.entries(ROD_GIFTS)) {
+  test('중요한 도구 받는 곳(마을·장소)과 잠금 조건 스테이지가 모두 그 지방에 있음', () => {
+    for (const [key, gifts] of Object.entries(KEY_ITEM_GIFTS)) {
       const region = REGIONS.find((r) => r.key === key)!
       expect(region, key).toBeTruthy()
       for (const g of gifts) {
@@ -403,7 +407,7 @@ describe('낚싯대', () => {
     expect(game.waterLocked(stage.id)).toBe(true)
 
     // 받는 곳(갈색시티)에 없으면 못 받음
-    expect(game.receiveRod('kanto-rby', ROD_GIFTS['kanto-rby']![0]!)).toBe(false)
+    expect(game.receiveGift('kanto-rby', KEY_ITEM_GIFTS['kanto-rby']!.find((g) => g.item === 'old-rod')!)).toBe(false)
     expect(getRod(game, 'old-rod')).toBe(true)
     expect(game.rod).toBe('old-rod')
     expect(game.waterLocked(stage.id)).toBe(false)
@@ -421,6 +425,28 @@ describe('낚싯대', () => {
     game.selectRod('old-rod')
     expect(game.rod).toBe('old-rod')
     expect(getRod(game, 'old-rod')).toBe(false)
+  })
+
+  test('자전거: 받는 곳(블루시티)에서 받으면 스테이지 이동 시간이 10초 → 5초', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter())
+    const kanto = REGIONS.find((r) => r.key === 'kanto-rby')!
+    const first = kanto.stages[0]!
+    game.clearedStages.push(first.id)
+    const second = kanto.stages.find((s) => s.id !== first.id && game.stageUnlocked(s.id))!
+    game.currentStageId = first.id
+    game.moveTo(second.id)
+    expect(game.travel!.arriveAt - Date.now()).toBe(10_000)
+    game.travel = null
+
+    expect(game.receiveGift('kanto-rby', KEY_ITEM_GIFTS['kanto-rby']!.find((g) => g.item === 'bicycle')!)).toBe(false)
+    expect(getRod(game, 'bicycle')).toBe(true)
+    expect(game.bike).toBe(true)
+    expect(getRod(game, 'bicycle')).toBe(false) // 이미 있음
+    game.currentStageId = first.id
+    game.moveTo(second.id)
+    expect(game.travel!.arriveAt - Date.now()).toBe(5_000)
   })
 
   test('파도타기 + 낚싯대 = 두 출현표를 반반 섞음', () => {

@@ -85,7 +85,7 @@ export const MACHO_BRACE = 'macho-brace'
 export const EXP_SHARE_ITEM = { id: 'exp-share', price: 30000 }
 export const EXP_SHARE_RATE = 0.5
 /**
- * 낚싯대: 원작 위치의 NPC에게 받으면 계속 쓰는 공용 기능 (받는 곳: rodGifts.ts). 수상 스테이지에서 고른 낚싯대의 출현표로 낚시
+ * 낚싯대: 원작 위치의 NPC에게 받으면 계속 쓰는 공용 기능 (받는 곳: keyItemGifts.ts). 수상 스테이지에서 고른 낚싯대의 출현표로 낚시
  * (파도타기를 아는 파티 포켓몬이 있으면 파도타기 출현표와 반반 섞음)
  */
 export const ROD_ITEMS: { id: RodId; note: string }[] = [

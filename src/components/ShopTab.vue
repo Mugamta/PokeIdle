@@ -82,7 +82,7 @@ import {
 } from '../stores/game'
 import { GIMMICK_INFO, TERA_SHARD_COST, teraShardType, Z_CRYSTALS, type Gimmick } from '../core/gimmicks'
 import { findStage, regionOfGimmick } from '../data/stages'
-import { rodGiftPlace, rodGiftsOf } from '../data/rodGifts'
+import { giftPlace, keyItemGiftsOf } from '../data/keyItemGifts'
 import { isConsumableItem, josa } from '../core/battle'
 
 type Sub = 'items' | 'ball' | 'battle' | 'held' | 'tm' | 'evo' | 'train' | 'gimmick' | 'growth' | 'perks' | 'slots'
@@ -115,8 +115,8 @@ const GROUPS: { id: string; label: string; kind: 'item' | 'upgrade'; subs: Sub[]
 const game = useGameStore()
 /** 지금 있는 지방에서 그 낚싯대를 받는 곳 */
 const rodWhere = (id: string) => {
-  const g = rodGiftsOf(findStage(game.currentStageId)?.region.key ?? '').find((x) => x.rod === id)
-  return g ? rodGiftPlace(g) : '이 지방에는 받는 곳이 없음'
+  const g = keyItemGiftsOf(findStage(game.currentStageId)?.region.key ?? '').find((x) => x.item === id)
+  return g ? giftPlace(g) : '이 지방에는 받는 곳이 없음'
 }
 onMounted(() => {
   loadDex().catch(() => {})
