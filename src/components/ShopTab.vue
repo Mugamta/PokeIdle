@@ -68,6 +68,8 @@ import ShopRow from './ShopRow.vue'
 import { afterBuy } from './quickUse'
 import {
   TOWN_TRIP_MS,
+  TRAVEL_MS,
+  BIKE_TRAVEL_MS,
   BASE_SLOTS_MAX,
   canLearnMachine,
   EXTRA_SLOTS,
@@ -113,7 +115,7 @@ const GROUPS: { id: string; label: string; kind: 'item' | 'upgrade'; subs: Sub[]
   { id: 'slots', label: '포켓몬 강화', kind: 'upgrade', subs: ['slots'] },
 ]
 const game = useGameStore()
-/** 지금 있는 지방에서 그 낚싯대를 받는 곳 */
+/** 지금 있는 지방에서 그 중요한 도구(낚싯대·자전거)를 받는 곳 */
 const rodWhere = (id: string) => {
   const g = keyItemGiftsOf(findStage(game.currentStageId)?.region.key ?? '').find((x) => x.item === id)
   return g ? giftPlace(g) : '이 지방에는 받는 곳이 없음'
@@ -733,6 +735,22 @@ const slotNeed = SLOT_DEFEATS[SLOT_DEFEATS.length - 1]!
             <p class="desc item">
               수상 스테이지는 파도타기를 아는 파티 포켓몬이나 낚싯대가 있어야 들어갈 수 있고, 낚싯대마다 낚이는 포켓몬이 다릅니다.
               파도타기와 낚싯대를 함께 쓰면 두 출현표를 반반 섞습니다. 낚싯대는 원작에서 받는 곳(마을 또는 도로)에 가서 말을 걸면 받고, 한 번 받으면 모든 지방에서 계속 쓸 수 있습니다. 가진 낚싯대 중 하나를 골라 씁니다.
+            </p>
+          </li>
+        </ul>
+      </section>
+      <section v-if="cur === 'catch'" class="card">
+        <h4 class="sec">자전거</h4>
+        <ul class="rows">
+          <li>
+            <div class="main">
+              <ItemIcon id="bicycle" />
+              <span class="grow"><strong>자전거</strong></span>
+              <span v-if="game.bike" class="owned">가지고 있음</span>
+              <span v-else class="price" title="원작에서 받는 곳에 가서 말을 걸면 받습니다">📍 {{ rodWhere('bicycle') }}</span>
+            </div>
+            <p class="desc item">
+              스테이지 이동 시간이 {{ TRAVEL_MS / 1000 }}초 → {{ BIKE_TRAVEL_MS / 1000 }}초로 짧아집니다. 한 번 받으면 모든 지방에서 씁니다.
             </p>
           </li>
         </ul>
