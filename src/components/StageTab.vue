@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { findStage, REGIONS, stageWeather, type Region, type Stage } from '../data/stages'
 import { townsOf, type Town } from '../data/towns'
 import { TOWN_TRIP_MS } from '../stores/game'
@@ -42,7 +42,15 @@ watch(
   () => view.regionId,
   () => (openTown.value = null),
 )
-const inTown = (town: Town) => game.townVisit?.region === view.region.id && game.townVisit.town === town.name
+/** 이 마을에 가는 중 (남은 초) */
+const now = ref(Date.now())
+const clock = setInterval(() => (now.value = Date.now()), 250)
+onUnmounted(() => clearInterval(clock))
+const goingTo = (town: Town) =>
+  game.townVisit?.region === view.region.id && game.townVisit.town === town.name && !game.townVisit.arrived
+const townLeft = computed(() => (game.townVisit ? Math.max(0, Math.ceil((game.townVisit.arriveAt - now.value) / 1000)) : 0))
+const inTown = (town: Town) =>
+  game.townVisit?.region === view.region.id && game.townVisit.town === town.name && game.townVisit.arrived
 function goTown(town: Town) {
   if (game.league && !confirm('리그 도전 중입니다. 마을에 가면 도전 기록이 초기화됩니다. 갈까요?')) return
   game.goTown(view.region.id, town.name)
@@ -174,7 +182,11 @@ watch(
               <template v-else>포켓몬센터가 없는 마을입니다.</template>
               마을에 있는 동안은 전투를 쉽니다.
             </p>
-            <button v-if="inTown(row.town)" type="button" class="move" disabled>현재 위치</button>
+            <div v-if="goingTo(row.town)" class="town-actions">
+            <button type="button" class="move" disabled>이동 중… {{ townLeft }}초</button>
+            <button type="button" class="cancel" @click="game.leaveTown()">취소</button>
+          </div>
+          <button v-else-if="inTown(row.town)" type="button" class="move" @click="game.leaveTown()">마을을 나와 돌아가기</button>
             <button v-else-if="!game.townOpen(view.region, row.town)" type="button" class="move" disabled>🔒 앞 스테이지를 지나면 갈 수 있음</button>
             <button v-else-if="game.faint" type="button" class="move" disabled>포켓몬 회복 중…</button>
             <button v-else type="button" class="move" @click="goTown(row.town)">
@@ -403,6 +415,23 @@ watch(
   border-radius: 6px;
   background: #ffcb05;
   color: #1e1e24;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.town-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.town-detail .cancel {
+  flex: none;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: #3a3a44;
+  color: #eee;
   font: inherit;
   font-weight: 700;
   cursor: pointer;

@@ -11,6 +11,7 @@ import StageMap from './components/StageMap.vue'
 import StarterPicker from './components/StarterPicker.vue'
 import StageTab from './components/StageTab.vue'
 import TabBar from './components/TabBar.vue'
+import TownView from './components/TownView.vue'
 import ToastHost from './components/ToastHost.vue'
 import { activeTab, TABS } from './components/tabs'
 import { installAudio, playMusic } from './core/audio'
@@ -74,10 +75,11 @@ onUnmounted(() => {
 
 <template>
   <div class="screen">
-    <!-- 상단 영역: 스테이지 탭에서는 지도, 그 외는 전투 화면 -->
+    <!-- 상단 영역: 스테이지 탭에서는 지도(마을에 가는 중·있는 중이면 마을 화면), 그 외는 전투 화면 -->
     <!-- 전투 화면은 넓게보기 중에도 언마운트하지 않고 숨기기만 함 -->
     <section v-show="!isWide" class="top">
-      <StageMap v-if="activeTab === 'stage'" />
+      <TownView v-if="activeTab === 'stage' && game.townVisit" :visit="game.townVisit" />
+      <StageMap v-else-if="activeTab === 'stage'" />
       <BattleScene v-else />
     </section>
 
@@ -127,6 +129,7 @@ onUnmounted(() => {
 }
 
 .top {
+  position: relative;
   flex: 1 1 50%;
   min-height: 0;
 }
