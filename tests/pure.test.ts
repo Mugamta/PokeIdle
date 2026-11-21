@@ -5,7 +5,7 @@ import { josa, ro } from '../src/core/battle'
 import { formatMs, PHASE_MS, phaseAt, phaseRemaining } from '../src/core/dayNight'
 import { maxPower, teraShardOf, teraShardType, zPower } from '../src/core/gimmicks'
 import { exportSave, importSave, load, resetSave, save, SAVE_VERSION, unlockSave } from '../src/core/save'
-import { rollStarter, STARTER_CHANCES, STARTERS } from '../src/data/starters'
+import { rollStarter, startersOf } from '../src/data/starters'
 import { baseSlotsAt, MAX_MOVE_SLOTS, slotsAt } from '../src/stores/game'
 import { type HealOption, pickHealInBattle, planHealAfterBattle } from '../src/data/shop'
 
@@ -112,21 +112,21 @@ describe('기술칸', () => {
 })
 
 describe('스타팅 뽑기', () => {
-  test('확률 합 100%', () => {
-    expect(STARTER_CHANCES.reduce((a, s) => a + s.chance, 0)).toBeCloseTo(100, 6)
+  test('세대별 스타팅 3종', () => {
+    expect(startersOf(1)).toEqual(['bulbasaur', 'charmander', 'squirtle'])
+    expect(startersOf(4)).toContain('piplup')
+    expect(startersOf(99)).toContain('quaxly')
   })
   test('결과가 항상 유효 (경계값 포함)', () => {
     for (const r of [0, 0.5, 0.999999]) {
       const roll = rollStarter(() => r)
-      expect(STARTERS.map((s) => s.id)).toContain(roll.id)
       expect(NATURES[roll.nature]).toBeDefined()
       expect(roll.ivs).toHaveLength(6)
       for (const iv of roll.ivs) expect(iv).toBeGreaterThanOrEqual(0), expect(iv).toBeLessThanOrEqual(31)
     }
   })
-  test('고정 옵션: 포켓몬 / 성격 / 개체값 31', () => {
+  test('고정 옵션: 성격 / 개체값 31', () => {
     for (const r of [0, 0.5, 0.999999]) {
-      expect(rollStarter(() => r, { kind: 'species', id: 'piplup' }).id).toBe('piplup')
       expect(rollStarter(() => r, { kind: 'nature', nature: 'timid' }).nature).toBe('timid')
       expect(rollStarter(() => r, { kind: 'iv', index: 5 }).ivs[5]).toBe(31)
     }

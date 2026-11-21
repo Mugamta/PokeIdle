@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { dexData, learnMethods, loadDex, loadLearnMethods, STAT_LABELS, TYPE_COLORS } from '../data/dex'
 import { tutorCostText, tutorRegionTitle } from '../data/tutors'
 import { calcStats, NATURES, STAT_KEYS } from '../data/natures'
+import { abilitiesExist, eraSpeciesStats, naturesExist } from '../core/era'
 import { evolutionsOf, FRIENDSHIP_EVOLVE, FRIENDSHIP_MAX } from '../data/evolutions'
 import { AUTO_DEX_PERK, extraSlotPrice, HEART_SCALE } from '../data/shop'
 import { isMachine, isRecord, tmShopList } from '../data/items'
@@ -75,7 +76,7 @@ onMounted(() => {
 
 const member = computed(() => game.party[memberIndex.value] ?? game.party[0] ?? null)
 /** 고른 포켓몬의 특성 */
-const ability = computed(() => (member.value && dexData.value ? abilityInfo(memberAbility(member.value)) : null))
+const ability = computed(() => (member.value && dexData.value && abilitiesExist(game.eraGen) ? abilityInfo(memberAbility(member.value)) : null))
 const species = (id: string) => dexData.value?.index.find((p) => p.id === id)
 
 /** 능력치 계산식 설명: 아래 숫자 행과 같은 열로 쪼갬 */
@@ -87,11 +88,13 @@ const stats = computed(() => {
   const m = member.value
   const sp = m && species(m.species)
   if (!m || !sp) return null
-  const raw = calcStats(sp.stats, m.level, m.ivs ?? [], m.evs ?? [], m.nature, m.species)
+  const baseStats = eraSpeciesStats(m.species, sp.stats, game.eraGen)
+  const raw = calcStats(baseStats, m.level, m.ivs ?? [], m.evs ?? [], m.nature, m.species)
   const actual = boostStats(raw, game.dexBoost, m.species)
-  const nature = NATURES[m.nature]
+  // 성격은 3세대부터, 종족값은 지금 세대 값
+  const nature = naturesExist(game.eraGen) ? NATURES[m.nature] : undefined
   return STAT_KEYS.map((key, i) => {
-    const base = sp.stats[i]!
+    const base = baseStats[i]!
     const iv = m.ivs?.[i] ?? 0
     const ev = m.evs?.[i] ?? 0
     const value = actual[i]!
@@ -115,7 +118,7 @@ const stats = computed(() => {
 
 /** 성격으로 오르고 내리는 능력치 이름 (변화 없는 성격이면 null) */
 const natureMods = computed(() => {
-  const n = member.value && NATURES[member.value.nature]
+  const n = member.value && naturesExist(game.eraGen) ? NATURES[member.value.nature] : undefined
   if (!n?.plus || !n.minus || n.plus === n.minus) return null
   const label = (k: string) => STAT_LABELS[STAT_KEYS.indexOf(k as (typeof STAT_KEYS)[number])]
   return { up: label(n.plus), down: label(n.minus) }
@@ -521,7 +524,7 @@ const CLS_LABEL = { physical: '물리', special: '특수', status: '변화' }
             </div>
           </div>
           <dl class="info">
-            <div class="info-row">
+            <div v-if="naturesExist(game.eraGen)" class="info-row">
               <dt>성격</dt>
               <dd>
                 <span class="chip">{{ NATURES[member!.nature]?.ko ?? '-' }}</span>

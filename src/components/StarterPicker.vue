@@ -5,7 +5,8 @@ import { loadBattle } from '../data/battle'
 import { evolutionsOf, loadEvolutions } from '../data/evolutions'
 import { moveEffectText } from '../data/moveText'
 import { calcStats, NATURES, STAT_KEYS } from '../data/natures'
-import { FIX_UNLOCK_REROLLS, rollStarter, STARTER_CHANCES, STARTER_LEVEL, STARTERS, type StarterFix, type StarterRoll } from '../data/starters'
+import { FIX_UNLOCK_REROLLS, rollStarter, STARTER_LEVEL, startersOf, type StarterFix, type StarterRoll } from '../data/starters'
+import { abilitiesExist, naturesExist } from '../core/era'
 import { useGameStore } from '../stores/game'
 import { STAT_LABELS } from '../data/dex'
 import PokeSprite from './PokeSprite.vue'
@@ -13,10 +14,20 @@ import PokeSprite from './PokeSprite.vue'
 const game = useGameStore()
 const error = ref<string | null>(null)
 const roll = ref<StarterRoll>(rollStarter())
+// ── 포켓몬: 지금 진행 세대의 스타팅 3종 중에서 직접 고름 ──
+const gen = computed(() => game.eraGen)
+const choices = computed(() => startersOf(gen.value))
+const picked = ref(choices.value[0]!)
+/** 성격·특성이 있는 세대인지 (1·2세대에는 없음) */
+const hasNature = computed(() => naturesExist(gen.value))
+const hasAbility = computed(() => abilitiesExist(gen.value))
+function pick(id: string) {
+  picked.value = id
+  showFinal.value = false
+}
 // 다시 뽑기 횟수는 새로고침해도 유지 (스타팅 확정 시 초기화)
 const REROLLS_KEY = 'pokemonidle.starterRerolls'
 const rerolls = ref(Number(localStorage.getItem(REROLLS_KEY)) || 0)
-const showTable = ref(false)
 
 onMounted(() =>
   Promise.all([loadDex(), loadLearnsets(), loadEvolutions(), loadBattle()])
@@ -38,11 +49,11 @@ function toggleSkip() {
 const NATURE_KEYS = Object.keys(NATURES)
 const randOf = <T,>(arr: readonly T[]) => arr[Math.floor(Math.random() * arr.length)]!
 
-/** 슬롯별 [돌기 시작, 멈춤] (ms). 0 포켓몬, 1 성격, 2~7 개체값 */
+/** 슬롯별 [돌기 시작, 멈춤] (ms). 0 포켓몬(직접 고르므로 돌지 않음), 1 성격, 2~7 개체값 */
 const SLOT_TIMES: [number, number][] = [
-  [0, 1400],
-  [1400, 2300],
-  ...Array.from({ length: 6 }, (_, i) => [2300, 3000 + i * 200] as [number, number]),
+  [0, 0],
+  [0, 900],
+  ...Array.from({ length: 6 }, (_, i) => [900, 1600 + i * 200] as [number, number]),
 ]
 const SLOT_STOPS = SLOT_TIMES.map(([, stop]) => stop)
 /** 아직 순서가 안 와서 대기 중인 슬롯 ('?' 표시) */
@@ -50,7 +61,6 @@ const waiting = ref<boolean[]>(SLOT_STOPS.map(() => false))
 /** 대기 또는 회전 중인 슬롯 */
 const spinning = ref<boolean[]>(SLOT_STOPS.map(() => false))
 const isSpinning = computed(() => spinning.value.some(Boolean))
-const shownId = ref(roll.value.id)
 const shownNature = ref(roll.value.nature)
 const shownIvs = ref<number[]>([...roll.value.ivs])
 
@@ -71,7 +81,6 @@ function finishSpin() {
   const wasSpinning = raf !== 0 || isSpinning.value
   cancelAnimationFrame(raf)
   raf = 0
-  shownId.value = roll.value.id
   shownNature.value = roll.value.nature
   shownIvs.value = [...roll.value.ivs]
   spinning.value = SLOT_STOPS.map(() => false)
@@ -89,10 +98,12 @@ function startSpin() {
   const nextAt = SLOT_STOPS.map(() => 0)
   // 고정된 슬롯은 돌지 않고 처음부터 결과 표시
   const fixed = fixedSlot()
-  spinning.value = SLOT_STOPS.map((_, i) => i !== fixed)
-  waiting.value = SLOT_TIMES.map(([begin], i) => i !== fixed && begin > 0)
-  if (fixed === 0) shownId.value = roll.value.id
-  else if (fixed === 1) shownNature.value = roll.value.nature
+  // 포켓몬 슬롯은 돌지 않음. 성격이 없는 세대면 성격 슬롯도
+  const still = (i: number) => i === fixed || i === 0 || (i === 1 && !hasNature.value)
+  spinning.value = SLOT_STOPS.map((_, i) => !still(i))
+  waiting.value = SLOT_TIMES.map(([begin], i) => !still(i) && begin > 0)
+  if (!hasNature.value) shownNature.value = roll.value.nature
+  if (fixed === 1) shownNature.value = roll.value.nature
   else if (fixed > 1) shownIvs.value[fixed - 2] = roll.value.ivs[fixed - 2]!
   const frame = (now: number) => {
     const t = now - start
@@ -104,8 +115,7 @@ function startSpin() {
       wait[i] = false
       if (t >= stop) {
         state[i] = false
-        if (i === 0) shownId.value = roll.value.id
-        else if (i === 1) shownNature.value = roll.value.nature
+        if (i === 1) shownNature.value = roll.value.nature
         else shownIvs.value[i - 2] = roll.value.ivs[i - 2]!
         return
       }
@@ -113,8 +123,7 @@ function startSpin() {
       // 진행도에 따라 교체 간격을 50ms → 300ms 로 늘림
       const p = (t - begin) / (stop - begin)
       nextAt[i] = t + 50 + 250 * p ** 3
-      if (i === 0) shownId.value = randOf(STARTERS).id
-      else if (i === 1) shownNature.value = randOf(NATURE_KEYS)
+      if (i === 1) shownNature.value = randOf(NATURE_KEYS)
       else shownIvs.value[i - 2] = Math.floor(Math.random() * 32)
     })
     spinning.value = state
@@ -130,18 +139,21 @@ onUnmounted(() => {
 })
 
 const showFinal = ref(false)
+/** 특성 (3세대부터): 고르는 포켓몬의 일반 특성 */
+const abilities = computed(() =>
+  hasAbility.value ? (entry.value?.abilities ?? []).filter(([, hidden]) => !hidden).map(([id]) => dexData.value?.abilities[id]?.ko ?? String(id)) : [],
+)
 /** 화면에 표시할 포켓몬: '최종진화 보기' 중이면 최종진화 모습 (포켓몬 슬롯이 멈춘 뒤에만) */
-const viewId = computed(() => (showFinal.value && !spinning.value[0] && finalEvos.value[0]?.id) || shownId.value)
-const viewingFinal = computed(() => viewId.value !== shownId.value)
+const viewId = computed(() => (showFinal.value && finalEvos.value[0]?.id) || picked.value)
+const viewingFinal = computed(() => viewId.value !== picked.value)
 const entry = computed(() => dexData.value?.index.find((p) => p.id === viewId.value))
-const chance = computed(() => STARTER_CHANCES.find((s) => s.id === shownId.value)!)
 /** 실능치 표시 레벨 (노력치 0 기준) */
 const STAT_LEVELS = [STARTER_LEVEL, 50, 100]
 const statRows = computed(() =>
   entry.value
     ? STAT_LEVELS.map((lv) => ({
         lv,
-        values: calcStats(entry.value!.stats, lv, shownIvs.value, [0, 0, 0, 0, 0, 0], shownNature.value),
+        values: calcStats(entry.value!.stats, lv, shownIvs.value, [0, 0, 0, 0, 0, 0], hasNature.value ? shownNature.value : 'hardy'),
       }))
     : [],
 )
@@ -159,7 +171,7 @@ const natureMod = computed(() => {
 
 /** 성격 보정: 상승 능력치는 빨강, 하락 능력치는 파랑 (성격 슬롯이 멈춘 뒤에만) */
 function natureClass(i: number) {
-  if (spinning.value[1]) return null
+  if (spinning.value[1] || !hasNature.value) return null
   const n = NATURES[shownNature.value]
   const key = STAT_KEYS[i]
   return { up: !!n && n.plus === key, down: !!n && n.minus === key }
@@ -178,9 +190,9 @@ const finalEvos = computed(() => {
     if (!next.length) out.push(id)
     else next.forEach(walk)
   }
-  walk(roll.value.id)
+  walk(picked.value)
   return out
-    .filter((id) => id !== roll.value.id)
+    .filter((id) => id !== picked.value)
     .map((id) => index.find((p) => p.id === id)!)
 })
 
@@ -205,7 +217,7 @@ const signatureMoves = computed(() => {
     line.add(id)
     evolutionsOf(id).forEach((e) => walk(e.to))
   }
-  walk(shownId.value)
+  walk(picked.value)
   const ko = (id: string) => data.index.find((p) => p.id === id)?.ko ?? id
   const out: { move: NonNullable<typeof firstMove.value>; how: string; effect: string }[] = []
   for (const [moveId, sps] of moveLearners.value) {
@@ -224,7 +236,7 @@ const signatureMoves = computed(() => {
 /** 시작 기술 1개: Lv.5 이하에 자연 습득하는 공격 기술 중 위력이 가장 높은 것 */
 const firstMove = computed(() => {
   const data = dexData.value
-  const list = learnsets.value?.[roll.value.id]
+  const list = learnsets.value?.[picked.value]
   if (!data || !list) return null
   const candidates = list
     .filter((m) => m[1] === 'level' && m[2] >= 1 && m[2] <= STARTER_LEVEL)
@@ -233,21 +245,20 @@ const firstMove = computed(() => {
   return attack ?? candidates[0] ?? null
 })
 
-// ── 고정 옵션: 다시 뽑기 100회 이후, 포켓몬 / 성격 / 개체값 하나(31) 중 하나만 고정 ──
+// ── 고정 옵션: 다시 뽑기 100회 이후, 성격 / 개체값 하나(31) 중 하나만 고정 ──
 const fix = ref<StarterFix | null>(null)
 const fixUnlocked = computed(() => rerolls.value >= FIX_UNLOCK_REROLLS)
 /** 고정된 슬롯 번호 (0 포켓몬, 1 성격, 2~7 개체값), 없으면 -1 */
 function fixedSlot() {
   const f = fix.value
-  return !f ? -1 : f.kind === 'species' ? 0 : f.kind === 'nature' ? 1 : f.index + 2
+  return !f ? -1 : f.kind === 'nature' ? 1 : f.index + 2
 }
 const isFixed = (kind: StarterFix['kind'], index = 0) =>
   fix.value?.kind === kind && (fix.value.kind !== 'iv' || fix.value.index === index)
-/** 같은 걸 다시 누르면 해제. 포켓몬·성격은 지금 나온 것으로 고정 */
+/** 같은 걸 다시 누르면 해제. 성격은 지금 나온 것으로 고정 */
 function toggleFix(kind: StarterFix['kind'], index = 0) {
   if (isSpinning.value) return
   if (isFixed(kind, index)) fix.value = null
-  else if (kind === 'species') fix.value = { kind, id: roll.value.id }
   else if (kind === 'nature') fix.value = { kind, nature: roll.value.nature }
   else fix.value = { kind, index }
 }
@@ -264,7 +275,7 @@ function confirm() {
   if (!firstMove.value || isSpinning.value) return
   localStorage.removeItem(REROLLS_KEY)
   game.chooseStarter({
-    species: roll.value.id,
+    species: picked.value,
     level: STARTER_LEVEL,
     nature: roll.value.nature,
     ivs: roll.value.ivs,
@@ -273,19 +284,6 @@ function confirm() {
   })
 }
 
-// 확률표: 세대별로 묶어서 타입·종족값과 함께 표시
-const tableGroups = computed(() => {
-  const index = dexData.value?.index ?? []
-  const groups = new Map<number, { s: (typeof STARTER_CHANCES)[number]; p: (typeof index)[number] }[]>()
-  for (const s of STARTER_CHANCES) {
-    const p = index.find((x) => x.id === s.id)
-    if (!p) continue
-    if (!groups.has(p.gen)) groups.set(p.gen, [])
-    groups.get(p.gen)!.push({ s, p })
-  }
-  return [...groups.entries()].sort((a, b) => a[0] - b[0])
-})
-const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0)
 </script>
 
 <template>
@@ -302,19 +300,25 @@ const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0)
       <p v-else-if="!entry" class="muted">불러오는 중…</p>
 
       <template v-else>
+        <p class="gen-note">{{ gen }}세대 스타팅 포켓몬 중 하나를 고르세요</p>
+        <div class="choices">
+          <button v-for="id in choices" :key="id" type="button" class="choice" :class="{ on: picked === id }" @click="pick(id)">
+            <PokeSprite :species="id" :size="56" />
+            <span>{{ dexData!.index.find((p) => p.id === id)?.ko ?? id }}</span>
+          </button>
+        </div>
         <div class="card">
-          <div class="sprite slot" :class="{ spin: spinning[0] }"><PokeSprite :species="viewId" :size="96" /></div>
+          <div class="sprite"><PokeSprite :species="viewId" :size="96" /></div>
           <button
             v-if="finalEvos.length"
             type="button"
             class="final-btn"
             :class="{ on: showFinal }"
-            :disabled="spinning[0]"
             @click="showFinal = !showFinal"
           >
             최종진화 {{ showFinal ? '숨기기' : '보기' }}
           </button>
-          <div class="head slot" :class="{ spin: spinning[0] }">
+          <div class="head">
             <span class="num">No.{{ String(entry.num).padStart(4, '0') }}</span>
             <strong class="name">{{ entry.ko }}</strong>
             <span v-if="viewingFinal" class="final-tag">최종진화</span>
@@ -328,6 +332,7 @@ const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0)
           </div>
           <div class="info-row">
           <dl class="info">
+            <template v-if="hasNature">
             <dt>성격</dt>
             <dd class="nature">
               <span class="slot nature-name" :class="{ spin: spinning[1] && !waiting[1], wait: waiting[1] }">{{ waiting[1] ? '???' : NATURES[shownNature]?.ko }}</span>
@@ -336,12 +341,15 @@ const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0)
                 <span class="mod down">{{ natureMod.minus ? `${natureMod.minus}↓` : '-' }}</span>)
               </span>
             </dd>
+            </template>
+            <template v-if="abilities.length">
+              <dt>특성</dt>
+              <dd>{{ abilities.join(' / ') }}</dd>
+            </template>
             <dt>기술</dt>
-            <dd>{{ spinning[0] ? '…' : (firstMove?.ko ?? '불러오는 중…') }}</dd>
-            <dt>확률</dt>
-            <dd>{{ spinning[0] ? '…' : `${chance.chance.toFixed(1)}%` }}</dd>
+            <dd>{{ firstMove?.ko ?? '불러오는 중…' }}</dd>
           </dl>
-          <div v-if="!spinning[0] && signatureMoves.length" class="sig">
+          <div v-if="signatureMoves.length" class="sig">
             <span class="sig-label">전용기</span>
             <div v-for="s in signatureMoves" :key="s.move.id" class="sig-move">
               <span class="type sm" :style="{ background: TYPE_COLORS[s.move.type] }">{{ dexData!.types[s.move.type] }}</span>
@@ -378,7 +386,7 @@ const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0)
         </div>
 
         <div class="actions">
-          <button type="button" class="reroll" :class="{ locked: rerollLocked }" :disabled="isSpinning || rerollLocked" @click="reroll">다시 뽑기 <small v-if="rerolls">({{ rerolls }})</small></button>
+          <button type="button" class="reroll" :class="{ locked: rerollLocked }" :disabled="isSpinning || rerollLocked" @click="reroll">개체값{{ hasNature ? '·성격' : '' }} 다시 뽑기 <small v-if="rerolls">({{ rerolls }})</small></button>
           <button type="button" class="ok" :disabled="!firstMove || isSpinning" @click="confirm">이 포켓몬으로 시작</button>
         </div>
 
@@ -387,10 +395,7 @@ const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0)
             <span>고정 <small>(하나만, 다시 누르면 해제)</small></span>
             <small v-if="!fixUnlocked">다시 뽑기 {{ FIX_UNLOCK_REROLLS }}회부터 ({{ rerolls }}/{{ FIX_UNLOCK_REROLLS }})</small>
           </div>
-          <div class="fix-row">
-            <button type="button" :class="{ on: isFixed('species') }" :disabled="!fixUnlocked || isSpinning" @click="toggleFix('species')">
-              포켓몬 고정
-            </button>
+          <div v-if="hasNature" class="fix-row">
             <button type="button" :class="{ on: isFixed('nature') }" :disabled="!fixUnlocked || isSpinning" @click="toggleFix('nature')">
               성격 고정
             </button>
@@ -411,33 +416,47 @@ const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0)
           </div>
         </div>
 
-        <button type="button" class="toggle" @click="showTable = !showTable">
-          확률표 {{ showTable ? '접기 ▴' : '보기 ▾' }}
-        </button>
-        <div v-if="showTable" class="table">
-          <section v-for="[gen, rows] in tableGroups" :key="gen" class="gen">
-            <h3>{{ gen }}세대</h3>
-            <div v-for="{ s, p } in rows" :key="s.id" class="row" :class="{ current: !spinning[0] && s.id === roll.id }">
-              <div class="line">
-                <span class="grow">{{ p.ko }}</span>
-                <span v-for="t in p.types" :key="t" class="type sm" :style="{ background: TYPE_COLORS[t] }">
-                  {{ dexData!.types[t] }}
-                </span>
-                <span class="pct">{{ s.chance.toFixed(1) }}%</span>
-              </div>
-              <div class="bst">
-                <span v-for="(v, i) in p.stats" :key="i">{{ STAT_LABELS[i] }} {{ v }}</span>
-                <strong>합계 {{ sum(p.stats) }}</strong>
-              </div>
-            </div>
-          </section>
-        </div>
       </template>
     </div>
   </div>
 </template>
 
 <style scoped>
+.gen-note {
+  margin: 0 0 8px;
+  color: #9a9aa6;
+  font-size: 13px;
+  text-align: center;
+}
+
+.choices {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.choice {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 4px;
+  border: 1px solid #3a3a44;
+  border-radius: 8px;
+  background: #2a2a33;
+  color: #d4d4de;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.choice.on {
+  border-color: #ffcb05;
+  background: #3a3424;
+  color: #ffcb05;
+  font-weight: 700;
+}
+
 .sprite {
   display: flex;
   justify-content: center;

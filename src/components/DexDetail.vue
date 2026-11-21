@@ -13,6 +13,7 @@ import {
 import { artistNames, loadSprites, resolveVariant, spriteData } from '../data/sprites'
 import { regionsOfGen } from '../data/stages'
 import { useGameStore } from '../stores/game'
+import { abilitiesExist } from '../core/era'
 import PokeSprite from './PokeSprite.vue'
 import DexSummon from './DexSummon.vue'
 import SpritePicker from './SpritePicker.vue'
@@ -129,8 +130,8 @@ const PHASE_LABEL = { all: '', day: '낮', night: '밤' }
       </div>
     </section>
 
-    <!-- 특성 -->
-    <section class="card">
+    <!-- 특성 (3세대부터) -->
+    <section v-if="abilitiesExist(game.eraGen)" class="card">
       <h3>특성</h3>
       <div v-for="[aid, hidden] in entry.abilities" :key="aid" class="ability">
         <div>

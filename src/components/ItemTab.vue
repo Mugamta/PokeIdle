@@ -3,6 +3,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { dexData, loadDex, STAT_LABELS, TYPE_COLORS } from '../data/dex'
 import { NATURES } from '../data/natures'
+import { abilitiesExist, naturesExist } from '../core/era'
 import { evoItemUsage, type Evolution } from '../data/evolutions'
 import {
   BOTTLE_CAP_LEVEL,
@@ -219,7 +220,10 @@ const trainInfo = computed(() => {
   if (!m) return ''
   const evTotal = (m.evs ?? []).reduce((a, b) => a + b, 0)
   const cap = Number.isFinite(game.evTotalCap) ? `${evTotal}/${game.evTotalCap}` : `${evTotal} (능력치 하나 ${game.evStatCap}까지)`
-  return `Lv.${m.level} · ${NATURES[m.nature]?.ko ?? '-'} · 특성 ${abilityInfo(memberAbility(m))?.ko ?? '-'} · 노력치 합계 ${cap}`
+  const parts = [`Lv.${m.level}`]
+  if (naturesExist(game.eraGen)) parts.push(NATURES[m.nature]?.ko ?? '-')
+  if (abilitiesExist(game.eraGen)) parts.push(`특성 ${abilityInfo(memberAbility(m))?.ko ?? '-'}`)
+  return [...parts, `노력치 합계 ${cap}`].join(' · ')
 })
 const trainGroups = computed(() => {
   const m = trainMember.value

@@ -6,6 +6,7 @@ import { abilityOf, moveData, statsOf, typeEffect, typesOf } from '../src/core/b
 import { critChance, critMult, eraChanges, LATEST_GEN, setEra } from '../src/core/era'
 import { useGameStore } from '../src/stores/game'
 import { dexData } from '../src/data/dex'
+import { calcStats } from '../src/data/natures'
 
 beforeAll(loadAllData)
 beforeEach(() => {
@@ -78,6 +79,16 @@ describe('세대 규칙', () => {
     expect(critMult(6)).toBe(1.5)
     expect(critChance(0, 100, 1)).toBeCloseTo(50 / 256)
     expect(critChance(0, 100, 7)).toBeCloseTo(1 / 24)
+  })
+
+  test('성격은 3세대부터 능력치에 영향', () => {
+    const base = [45, 49, 49, 65, 65, 45]
+    const ivs = [31, 31, 31, 31, 31, 31]
+    const evs = [0, 0, 0, 0, 0, 0]
+    setEra(2)
+    expect(calcStats(base, 50, ivs, evs, 'modest')).toEqual(calcStats(base, 50, ivs, evs, 'hardy'))
+    setEra(3)
+    expect(calcStats(base, 50, ivs, evs, 'modest')[3]).toBeGreaterThan(calcStats(base, 50, ivs, evs, 'hardy')[3]!)
   })
 
   test('진행 세대 = 리그를 제패하지 않은 가장 이른 세대', () => {
