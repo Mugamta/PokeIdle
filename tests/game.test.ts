@@ -342,6 +342,14 @@ describe('마을', () => {
     expect(townsOf(kanto)[0]).toMatchObject({ name: '태초마을', at: 0, home: true, center: false })
   })
 
+  test('파이어레드·리프그린 일곱섬 마을은 1~3섬이 석영고원 앞, 4~7섬이 뒤', () => {
+    const frlg = REGIONS.find((r) => r.key === 'kanto-frlg')!
+    const names = townsOf(frlg).map((t) => t.name).filter((n) => /섬$|석영고원|홍련마을/.test(n))
+    expect(names).toEqual(['홍련마을', '1섬', '2섬', '3섬', '석영고원', '4섬', '5섬', '6섬', '7섬'])
+    const ats = townsOf(frlg).map((t) => t.at)
+    expect([...ats].sort((a, b) => a - b)).toEqual(ats)
+  })
+
   test('앞 스테이지를 지나야 마을에 갈 수 있음', () => {
     const game = useGameStore()
     game.validate()

@@ -38,7 +38,7 @@ const KANTO_MAIN = [
 ]
 const CERULEAN_CAVE = ['블루시티동굴', 'cerulean-cave']
 
-// 파이어레드·리프그린 나나섬 (한국 미발매 → 영문 이름)
+// 파이어레드·리프그린 일곱섬 (한국 미발매 → 영문 이름)
 const SEVII_STORY = [
   ['Kindle Road', 'kindle-road'],
   ['Treasure Beach', 'treasure-beach'],

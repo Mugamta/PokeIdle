@@ -145,9 +145,9 @@ const KANTO_MINIGAMES = (v: KantoVer): Content[] => [
   ...(v === 'lgpe' ? [c('minigame', 'special', 'GO파크', '연분홍시티', '15번도로')] : []),
 ]
 
-// ======================= 나나섬 (파이어레드·리프그린) =======================
+// ======================= 일곱섬 (파이어레드·리프그린) =======================
 const SEVII: Content[] = [
-  c('event', 'visit', '1섬 네트워크 기계', '1섬', 'Kindle Road', '빌과 함께 나나섬으로'),
+  c('event', 'visit', '1섬 네트워크 기계', '1섬', 'Kindle Road', '빌과 함께 일곱섬으로'),
   c('event', 'gimmick', '루비 찾기', 'Mt. Ember', 'Mt. Ember', '로켓단 두 명 · 점자'),
   c('event', 'gimmick', '사파이어 찾기 (로켓단 창고)', '5섬', 'Five Isle Meadow', '암호'),
   c('event', 'gimmick', '로렐라이와 로켓단', '4섬 Icefall Cave', 'Icefall Cave'),

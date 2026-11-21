@@ -32,6 +32,20 @@ const KANTO: Def[] = [
   ['석영고원', ['블루시티동굴']],
 ]
 
+// 파이어레드·리프그린: 관동 + 일곱섬 (1~3섬은 홍련마을 뒤 스토리, 4~7섬은 엔딩 후)
+// 섬 이름은 나무위키 일곱섬 문서 표기. 장소(before) 이름은 SEVII_STORY·SEVII_POST와 같아야 함
+const KANTO_FRLG: Def[] = [
+  ...KANTO.slice(0, KANTO.findIndex(([n]) => n === '석영고원')),
+  ['1섬', ['Kindle Road']],
+  ['2섬', ['Cape Brink']],
+  ['3섬', ['Bond Bridge']],
+  ['석영고원', ['블루시티동굴']],
+  ['4섬', ['Icefall Cave']],
+  ['5섬', ['Five Isle Meadow']],
+  ['6섬', ['Outcast Island']],
+  ['7섬', ['Canyon Entrance']],
+]
+
 // 금·은·크리스탈·HGSS: 성도 + 엔딩 후 관동
 const JOHTO: Def[] = [
   ['연두마을', null, 'home'],
@@ -167,10 +181,9 @@ const PALDEA: Def[] = [
   ['베이크마을', ['북부 에리어 1']],
 ]
 
-// 확인필요: 파이어레드·리프그린 나나섬 마을(1의섬~7의섬)은 한국어 이름이 정해지지 않아 넣지 않음
 const DEFS: Record<string, Def[]> = {
   'kanto-rby': KANTO,
-  'kanto-frlg': KANTO,
+  'kanto-frlg': KANTO_FRLG,
   'kanto-lgpe': KANTO,
   'johto-gs': JOHTO,
   'johto-c': JOHTO,
