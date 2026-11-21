@@ -6,15 +6,14 @@ import { maxHpOf } from '../src/core/battle'
 import { load, save } from '../src/core/save'
 import { findStage } from '../src/data/stages'
 import { EGG_MOVE_PRICE, eggMoveOptions, PARTY_MAX, stageSpecies, tutorOptions, useGameStore, type PartyMember } from '../src/stores/game'
-import { loadLearnMethods } from '../src/data/dex'
+import { dexData, loadLearnMethods } from '../src/data/dex'
 import { pickAutoBall, rankAutoBalls } from '../src/data/shop'
 import { useBattleLogStore } from '../src/stores/battleLog'
 import { REGIONS } from '../src/data/stages'
 import { MISSING_TOWNS, townsOf } from '../src/data/towns'
 import { leagueOf } from '../src/data/league'
 import { KEY_ITEM_GIFTS } from '../src/data/keyItemGifts'
-import { FIELD_GATES, HM_GATES, REGION_VGS } from '../src/data/fieldGates'
-import { tmShopList } from '../src/data/items'
+import { FIELD_GATES, REGION_VGS } from '../src/data/fieldGates'
 import type { RodId } from '../src/data/encounters'
 
 beforeAll(loadAllData)
@@ -38,7 +37,7 @@ const starter = (species = 'charmander', moves = ['scratch']): PartyMember => ({
 })
 
 /** 관동(적·녹)의 낚싯대 받는 곳에 가서 받고 원래 자리로 돌아옴 */
-function getRod(game: ReturnType<typeof useGameStore>, rod: RodId | 'bicycle') {
+function getRod(game: ReturnType<typeof useGameStore>, rod: RodId | 'bicycle' | 'hm01') {
   const region = REGIONS.find((r) => r.key === 'kanto-rby')!
   const g = KEY_ITEM_GIFTS['kanto-rby']!.find((x) => x.item === rod)!
   const prev = { stage: game.currentStageId, visit: game.townVisit }
@@ -398,18 +397,16 @@ describe('마을', () => {
 })
 
 describe('비전 기술 잠금 · 기술머신 판매', () => {
-  test('데이터: 잠금 장소·비전머신 받는 곳이 그 지방에 있고, 비전머신을 상점에서 팖', () => {
-    const shopMoves = new Set(tmShopList().map((t) => t.move))
+  test('데이터: 잠금 장소가 그 지방에 있고, 잠금에 쓰는 비전 기술은 그 지방에서 받을 수 있음', () => {
     for (const [key, gates] of Object.entries(FIELD_GATES)) {
       const region = REGIONS.find((r) => r.key === key)!
       for (const g of gates) expect(region.stages.some((s) => s.place === g.place), `${key} ${g.place}`).toBe(true)
-      for (const [mv, gate] of Object.entries(HM_GATES[key] ?? {})) {
-        expect(region.stages.some((s) => s.name === gate || s.base === gate), `${key} ${mv} ${gate}`).toBe(true)
-        expect(shopMoves.has(mv), `상점에 ${mv}`).toBe(true)
-      }
-      // 잠금에 쓰는 기술은 그 지방에서 받을 수 있어야 함
-      for (const g of gates) for (const mv of g.moves) expect(HM_GATES[key]?.[mv], `${key} ${g.place} ${mv}`).toBeTruthy()
+      for (const g of gates)
+        for (const mv of g.moves) expect(KEY_ITEM_GIFTS[key]?.some((x) => x.move === mv), `${key} ${g.place} ${mv}`).toBe(true)
     }
+    // 비전머신 아이템이 실제로 그 기술을 가르침
+    for (const gifts of Object.values(KEY_ITEM_GIFTS))
+      for (const g of gifts) if (g.move) expect(dexData.value!.items[g.item]?.move, g.item).toBe(g.move)
     for (const r of REGIONS) expect(REGION_VGS[r.key], r.key).toBeDefined()
   })
 
@@ -439,28 +436,28 @@ describe('비전 기술 잠금 · 기술머신 판매', () => {
     expect(game.stageUnlocked(johto.stages[i43]!.id)).toBe(true)
   })
 
-  test('기술머신: 리그를 제패한 지방의 것 + 받는 곳에 도착한 비전머신만 살 수 있음', () => {
+  test('기술머신: 리그를 제패한 지방의 것만 상점에서 팔고, 비전머신은 팔지 않고 원작 위치에서 받음', () => {
     const game = useGameStore()
     game.validate()
     game.chooseStarter(starter())
     game.money = 1_000_000
     game.perks.push('remoteShop:buy')
-    const cut = tmShopList().find((t) => t.move === 'cut')!
     expect(game.machineMovesAvailable.has('thunderbolt')).toBe(false)
-    expect(game.machineMovesAvailable.has('cut')).toBe(false)
-    expect(game.buyItem(cut.id)).toBe(false)
+    expect(game.buyItem('hm01')).toBe(false)
 
-    // 관동 6번도로(S.S.안느호)에 도착 → 비전머신 풀베기
-    const kanto = REGIONS.find((r) => r.key === 'kanto-rby')!
-    game.clearedStages.push(kanto.stages.find((s) => s.place === '6번도로')!.id)
-    expect(game.machineMovesAvailable.has('cut')).toBe(true)
-    expect(game.machineMovesAvailable.has('surf')).toBe(false)
-
-    // 관동 리그 제패 → 적·녹·청·피카츄의 기술머신 전부
+    // 관동 리그 제패 → 적·녹·청·피카츄의 기술머신 전부 (비전머신 제외)
     game.leagueCleared.push('kanto-rby')
     expect(game.machineMovesAvailable.has('thunderbolt')).toBe(true)
-    expect(game.machineMovesAvailable.has('surf')).toBe(true)
+    expect(game.machineMovesAvailable.has('cut')).toBe(false)
+    expect(game.machineMovesAvailable.has('surf')).toBe(false)
     expect(game.machineMovesAvailable.has('shadow-ball')).toBe(false) // 3세대 기술머신
+    expect(game.buyItem('hm01')).toBe(false)
+
+    // 갈색시티의 S.S.안느호 선장에게 비전머신 풀베기를 받음
+    expect(getRod(game, 'hm01')).toBe(true)
+    expect(game.items.hm01).toBe(1)
+    expect(game.hasKeyItem('hm01')).toBe(true)
+    expect(getRod(game, 'hm01')).toBe(false)
   })
 })
 

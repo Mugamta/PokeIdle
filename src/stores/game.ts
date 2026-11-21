@@ -73,8 +73,8 @@ import { calcStats } from '../data/natures'
 import { encountersAt, encountersWith, ROD_IDS, type EncounterSet, type RodId, type WaterMethod } from '../data/encounters'
 import { nearestTown } from '../data/mapGraph'
 import { findTown, HOME_TOWNS, townsOf, type Town } from '../data/towns'
-import { fieldGateOf, HM_GATES, machineMovesOf, type FieldMove } from '../data/fieldGates'
-import { giftPlace, isRodGift, KEY_ITEM_KO, type KeyItemGift, type KeyItemId } from '../data/keyItemGifts'
+import { fieldGateOf, machineMovesOf, type FieldMove } from '../data/fieldGates'
+import { GIFT_MACHINES, giftName, giftPlace, isRodGift, KEY_ITEM_KO, type KeyItemGift } from '../data/keyItemGifts'
 import { NATURES } from '../data/natures'
 import type { SpriteDefault } from '../data/sprites'
 import {
@@ -992,7 +992,8 @@ export const useGameStore = defineStore('game', {
     /** 스테이지 이동 시간 (자전거가 있으면 짧아짐) */
     travelMs: (s): number => (s.bike ? BIKE_TRAVEL_MS : TRAVEL_MS),
     /** 그 중요한 도구를 가지고 있음 */
-    hasKeyItem: (s) => (id: KeyItemId): boolean => (id === 'bicycle' ? s.bike : s.rods.includes(id)),
+    hasKeyItem: (s) => (id: string): boolean =>
+      id === 'bicycle' ? s.bike : id in KEY_ITEM_KO ? s.rods.includes(id as RodId) : (s.items[id] ?? 0) > 0,
     /** 수상 스테이지에서 쓸 수 있는 조우 방법: 파도타기(파도타기를 아는 파티 포켓몬) + 고른 낚싯대 */
     waterMethods(): WaterMethod[] {
       const out: WaterMethod[] = []
@@ -1263,17 +1264,12 @@ export const useGameStore = defineStore('game', {
       }
     },
     /**
-     * 상점에서 살 수 있는 기술머신의 기술: 리그를 제패한 지방의 작품에서 쓰는 기술머신 전부 +
-     * 비전머신은 원작에서 받는 곳에 도착한 지방에서 (원작 퀘스트·체육관 보상은 아직 없음)
+     * 상점에서 살 수 있는 기술머신의 기술: 리그를 제패한 지방의 작품에서 쓰는 기술머신 전부 (비전머신 제외).
+     * 비전머신은 원작에서 받는 곳의 NPC에게 받음 (원작 퀘스트·체육관 보상은 아직 없음)
      */
     machineMovesAvailable(): Set<string> {
       const out = new Set<string>()
       for (const key of this.leagueCleared) for (const mv of machineMovesOf(key)) out.add(mv)
-      for (const r of REGIONS) {
-        const hm = HM_GATES[r.key]
-        if (!hm) continue
-        for (const [mv, gate] of Object.entries(hm)) if (gate && stageVisitedIn(this.allProgress, r.key, gate)) out.add(mv)
-      }
       return out
     },
     /** 수상 스테이지 접근 조건(파도타기·낚싯대로 만날 포켓몬이 있어야 함) 때문에 잠긴 스테이지 */
@@ -3257,9 +3253,10 @@ export const useGameStore = defineStore('game', {
       if (isRodGift(g)) {
         this.rods = ROD_IDS.filter((id) => id === g.item || this.rods.includes(id))
         if (!this.rod || ROD_IDS.indexOf(g.item) > ROD_IDS.indexOf(this.rod)) this.rod = g.item
-      } else this.bike = true
+      } else if (g.item === 'bicycle') this.bike = true
+      else this.addToBag(g.item)
       sfx('learn')
-      useBattleLogStore().push(`${josa(KEY_ITEM_KO[g.item], '을', '를')} 받았다! (${giftPlace(g)})`, 'info')
+      useBattleLogStore().push(`${josa(giftName(g), '을', '를')} 받았다! (${giftPlace(g)})`, 'info')
       return true
     },
     /** 수상 스테이지에서 쓸 낚싯대 고르기 */
@@ -3286,7 +3283,7 @@ export const useGameStore = defineStore('game', {
     },
     /** 가방의 아이템 팔기 */
     sellItem(itemId: string, count = 1): boolean {
-      if (!this.canShop) return false
+      if (!this.canShop || GIFT_MACHINES.has(itemId)) return false
       const price = sellPrice(itemId)
       if (price <= 0 || count < 1 || (this.items[itemId] ?? 0) < count) return false
       this.items[itemId]! -= count

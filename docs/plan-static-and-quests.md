@@ -59,6 +59,7 @@
 
 - 비전 기술이 있어야 지나가는 곳 잠금, 상점 기술머신을 진행 상황으로 제한 ([fieldGates.ts](../src/data/fieldGates.ts), TODO.md 참고)
 - 체육관 관장 보상 기술머신은 체육관을 만든 뒤로 미룸
+- 비전머신은 상점 대신 원작 위치의 NPC에게 받음 (1~4세대, [keyItemGifts.ts](../src/data/keyItemGifts.ts)). 원작의 선행 조건(체육관 승리·심부름)은 gate 스테이지 도착으로 대신
 
 ### 할 일
 

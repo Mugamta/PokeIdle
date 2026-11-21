@@ -1,11 +1,37 @@
-// 중요한 도구(낚싯대·자전거) 받는 곳 (원작 위치). 그곳에 가서 NPC에게 말을 걸면 받음. 받은 도구는 모든 지방 공용
+// 중요한 도구(낚싯대·자전거)·비전머신 받는 곳 (원작 위치). 그곳에 가서 NPC에게 말을 걸면 받음. 받은 도구는 모든 지방 공용
+// 비전머신은 상점에서 팔지 않고 여기서만 받음 (받은 비전머신은 가방에 들어가고 몇 번이든 씀)
 // - town: 마을 화면의 NPC 건물에서 받음 / stage: 그 장소(스테이지)에 있을 때 콘텐츠 목록에서 받음
 // - gate: 이 스테이지에 도착한 적이 있어야 받을 수 있음 (원작의 선행 조건 대신. 콘텐츠 목록의 잠금 표시에도 씀)
 // 출처: serebii itemdex (Old Rod / Good Rod / Super Rod / Bicycle / Rotom Bike), X·Y·오메가루비·알파사파이어 자전거는 Bulbapedia (Bicycle Shop)
+// 비전머신 출처: 각 작품 공략 (Bulbapedia·serebii HM 목록). 이 게임에 머신 아이템이 없는 플래시·안개제거·바위오르기는 아직 없음
 // 자전거를 주지 않는 작품: 썬·문·울트라썬·울트라문(라이드기어), 레츠고(없음), 스칼렛·바이올렛(코라이돈·미라이돈), 레전드 아르세우스
 import type { RodId } from './encounters'
 
 export type KeyItemId = RodId | 'bicycle'
+/** 비전머신으로 주는 기술 → 그 기술을 가르치는 머신 아이템 (소용돌이는 비전머신 아이템이 없어 기술머신36) */
+export const HM_ITEM = {
+  cut: 'hm01',
+  fly: 'hm02',
+  surf: 'hm03',
+  strength: 'hm04',
+  waterfall: 'hm05',
+  'rock-smash': 'hm06',
+  dive: 'hm07',
+  whirlpool: 'tm36',
+} as const
+export type HmMove = keyof typeof HM_ITEM
+/** NPC에게 받는 머신 아이템 (팔 수 없음: 팔고 다시 받는 것을 막음) */
+export const GIFT_MACHINES: ReadonlySet<string> = new Set(Object.values(HM_ITEM))
+export const HM_KO: Record<HmMove, string> = {
+  cut: '풀베기',
+  fly: '공중날기',
+  surf: '파도타기',
+  strength: '괴력',
+  waterfall: '폭포오르기',
+  'rock-smash': '바위깨기',
+  dive: '다이빙',
+  whirlpool: '소용돌이',
+}
 
 export const KEY_ITEM_KO: Record<KeyItemId, string> = {
   'old-rod': '낡은낚싯대',
@@ -15,7 +41,10 @@ export const KEY_ITEM_KO: Record<KeyItemId, string> = {
 }
 
 export interface KeyItemGift {
-  item: KeyItemId
+  /** 중요한 도구 또는 머신 아이템 id (비전머신이면 move 도 있음) */
+  item: KeyItemId | (typeof HM_ITEM)[HmMove]
+  /** 비전머신이 가르치는 기술 */
+  move?: HmMove
   /** 받는 마을 (towns.ts 이름) */
   town?: string
   /** 받는 장소 (스테이지의 place) */
@@ -27,33 +56,75 @@ export interface KeyItemGift {
   note?: string
 }
 
-export const isRodGift = (g: KeyItemGift): g is KeyItemGift & { item: RodId } => g.item !== 'bicycle'
+export const isRodGift = (g: KeyItemGift): g is KeyItemGift & { item: RodId } => g.item in KEY_ITEM_KO && g.item !== 'bicycle'
+export const isHmGift = (g: KeyItemGift): g is KeyItemGift & { move: HmMove } => !!g.move
+/** 받는 것 이름 (예: "좋은낚싯대", "비전머신 풀베기") */
+export const giftName = (g: KeyItemGift) => (g.move ? `비전머신 ${HM_KO[g.move]}` : KEY_ITEM_KO[g.item as KeyItemId])
+const hm = (move: HmMove, at: { town: string } | { stage: string }, npc: string, gate: string, note?: string): KeyItemGift => ({
+  item: HM_ITEM[move],
+  move,
+  ...at,
+  npc,
+  gate,
+  ...(note && { note }),
+})
 
 const KANTO: KeyItemGift[] = [
   { item: 'bicycle', town: '블루시티', npc: '자전거가게', gate: '6번도로', note: '원작: 갈색시티 포켓몬 팬클럽의 자전거 교환권 필요' },
   { item: 'old-rod', town: '갈색시티', npc: '낚시꾼의 집', gate: '6번도로' },
   { item: 'good-rod', town: '연분홍시티', npc: '낚시꾼의 집', gate: '15번도로' },
   { item: 'super-rod', stage: '12번도로', npc: '낚시꾼의 집', gate: '12번도로' },
+  hm('cut', { town: '갈색시티' }, 'S.S.안느호 선장', '6번도로', '원작: S.S.안느호 티켓 필요'),
+  hm('fly', { stage: '16번도로' }, '숨겨진 집의 소녀', '16번도로', '원작: 풀베기로 나무를 베고 들어감'),
+  hm('surf', { stage: '사파리존' }, '비밀의 집', '사파리존'),
+  hm('strength', { town: '연분홍시티' }, '사파리존 원장', '사파리존', '원작: 사파리존에서 찾은 금이빨을 전해 줌'),
 ]
-const JOHTO: KeyItemGift[] = [
+const JOHTO = (hgss: boolean): KeyItemGift[] => [
   { item: 'old-rod', stage: '32번도로', npc: '포켓몬센터의 낚시꾼', gate: '32번도로' },
   { item: 'bicycle', town: '금빛시티', npc: '자전거가게', gate: '34번도로' },
   { item: 'good-rod', town: '담청시티', npc: '낚시꾼의 집', gate: '39번도로' },
   { item: 'super-rod', stage: '12번도로', npc: '낚시꾼의 집', gate: '12번도로' },
+  hm('cut', { stage: '너도밤나무숲' }, '숯가마 주인', '너도밤나무숲', '원작: 달아난 파오리를 찾아 줌'),
+  ...(hgss ? [hm('rock-smash', { stage: '36번도로' }, '길가의 남자', '36번도로')] : []),
+  hm('surf', { town: '인주시티' }, '가무연장', '불탄탑', '원작: 인주 체육관 관장 유빈을 이긴 뒤'),
+  hm('fly', { town: '진청시티' }, '체육관 관장 사도의 아내', '41번도로', '원작: 진청 체육관 관장 사도를 이긴 뒤'),
+  hm('strength', { town: '담청시티' }, '식당의 선원', '39번도로'),
+  hm('whirlpool', { town: '황토마을' }, '로켓단 아지트의 목호', '분노의호수', '원작: 분노의호수 사건 뒤 로켓단 아지트를 함께 해치움 · 이 게임에서는 기술머신36으로 받음'),
+  hm('waterfall', { stage: '얼음샛길' }, '얼음샛길 바닥', '얼음샛길'),
 ]
 const HOENN: KeyItemGift[] = [
   { item: 'old-rod', town: '무로마을', npc: '낚시꾼', gate: '106번수로' },
   { item: 'bicycle', town: '보라시티', npc: '자전거가게', gate: '110번도로', note: '원작: 마하자전거·곡예자전거 중 하나' },
   { item: 'good-rod', stage: '118번도로', npc: '낚시꾼', gate: '118번도로' },
   { item: 'super-rod', town: '이끼시티', npc: '낚시꾼의 집', gate: '124번수로' },
+  hm('cut', { town: '금탄시티' }, '풀베기 아저씨의 집', '116번도로'),
+  hm('rock-smash', { town: '보라시티' }, '바위깨기 아저씨의 집', '110번도로'),
+  hm('strength', { stage: '금잔터널' }, '재회한 연인', '117번도로', '원작: 바위깨기로 터널을 뚫은 뒤'),
+  hm('surf', { town: '등화시티' }, '민진의 아버지', '울퉁불퉁 산길', '원작: 등화 체육관 관장(아버지)을 이긴 뒤'),
+  hm('fly', { stage: '119번도로' }, '라이벌', '119번도로'),
+  hm('dive', { town: '이끼시티' }, '성호', '124번수로', '원작: 이끼 체육관을 이긴 뒤'),
+  hm('waterfall', { town: '루네시티' }, '윤진', '해저동굴', '원작: 하늘기둥 사건 뒤'),
 ]
-const SINNOH = (bdsp: boolean): KeyItemGift[] => [
+const SINNOH = (ver: 'dp' | 'pt' | 'bdsp'): KeyItemGift[] => [
   { item: 'old-rod', town: '축복시티', npc: '낚시꾼', gate: '203번도로' },
   { item: 'bicycle', town: '영원시티', npc: '자전거가게', gate: '206번도로', note: '원작: 갤럭시단 영원빌딩 사건 뒤' },
-  bdsp
+  ver === 'bdsp'
     ? { item: 'good-rod', stage: '209번도로', npc: '낚시꾼', gate: '209번도로' }
     : { item: 'good-rod', town: '연고시티', npc: '낚시꾼', gate: '209번도로' },
   { item: 'super-rod', town: '배틀에리어', npc: '낚시꾼', gate: '225번도로' },
+  // 브릴리언트 다이아몬드·샤이닝 펄은 비전머신 대신 포켓치 앱(비전 기술)이라 없음
+  ...(ver === 'bdsp'
+    ? []
+    : [
+        hm('rock-smash', { stage: '무쇠게이트' }, '등산가', '무쇠게이트'),
+        hm('cut', { town: '영원시티' }, '난천', '영원의숲', '원작: 영원 체육관을 이긴 뒤'),
+        ver === 'pt'
+          ? hm('strength', { stage: '강철섬' }, '맥', '강철섬')
+          : hm('strength', { stage: '로스트타워' }, '꼭대기의 할머니', '로스트타워'),
+        hm('fly', { town: '장막시티' }, '갤럭시단 창고', '215번도로', '원작: 갤럭시단 창고에서 찾음'),
+        hm('surf', { town: '신수마을' }, '난천의 할머니', '210번도로', '원작: 신수유적 갤럭시단 사건 뒤'),
+        hm('waterfall', { town: '물가시티' }, '체육관 관장 규리', '222번도로', '원작: 물가 체육관을 이긴 뒤'),
+      ]),
 ]
 
 // 5세대 이후: 출현 데이터가 없어 낚싯대는 쓸 곳이 없으므로 자전거만
@@ -62,14 +133,14 @@ const bike = (town: string, gate: string, note?: string): KeyItemGift => ({ item
 export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'kanto-rby': KANTO,
   'kanto-frlg': KANTO,
-  'johto-gs': JOHTO,
-  'johto-c': JOHTO,
-  'johto-hgss': JOHTO,
+  'johto-gs': JOHTO(false),
+  'johto-c': JOHTO(false),
+  'johto-hgss': JOHTO(true),
   'hoenn-rs': HOENN,
   'hoenn-e': HOENN,
-  'sinnoh-dp': SINNOH(false),
-  'sinnoh-pt': SINNOH(false),
-  'sinnoh-bdsp': SINNOH(true),
+  'sinnoh-dp': SINNOH('dp'),
+  'sinnoh-pt': SINNOH('pt'),
+  'sinnoh-bdsp': SINNOH('bdsp'),
   'unova-bw': [bike('뇌문시티', '4번도로')],
   'unova-b2w2': [bike('구름시티', '바람개비숲')],
   'kalos-xy': [bike('삼채시티', '8번도로', '원작: 초록·노랑 중 색을 고름')],

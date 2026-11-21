@@ -4,7 +4,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ro } from '../core/battle'
 import { contentsOf } from '../data/contents'
-import { KEY_ITEM_KO, keyItemGiftsOf } from '../data/keyItemGifts'
+import { giftName, keyItemGiftsOf, type KeyItemGift } from '../data/keyItemGifts'
 import { REMOTE_SHOP_PERK } from '../data/shop'
 import { findStage, REGIONS } from '../data/stages'
 import { HEAL_MS, useGameStore, type TownVisit } from '../stores/game'
@@ -32,19 +32,20 @@ const facilities = computed(() => game.townFacilities(props.visit.region, props.
 const region = computed(() => REGIONS.find((r) => r.id === props.visit.region))
 /** 이 마을에 체육관이 있는지 (콘텐츠 목록 기준. 아직 도전할 수 없음) */
 const hasGym = computed(() => !!region.value && contentsOf(region.value.key).some((c) => c.kind === 'gym' && c.place === props.visit.town))
-/** 이 마을에서 중요한 도구(낚싯대·자전거)를 주는 곳 (원작 위치) */
-const gift = computed(() => (region.value ? keyItemGiftsOf(region.value.key).find((g) => g.town === props.visit.town) : undefined))
-const giftName = computed(() => (gift.value ? KEY_ITEM_KO[gift.value.item] : ''))
+/** 이 마을에서 중요한 도구(낚싯대·자전거)·비전머신을 주는 곳들 (원작 위치) */
+const gifts = computed(() => (region.value ? keyItemGiftsOf(region.value.key).filter((g) => g.town === props.visit.town) : []))
+/** 이야기 중인 곳 */
+const gift = ref<KeyItemGift | null>(null)
+const gotGift = ref(false)
 const isBike = computed(() => gift.value?.item === 'bicycle')
+const isHm = computed(() => !!gift.value?.move)
 const owned = computed(() => !!gift.value && game.hasKeyItem(gift.value.item))
 /** 선행 스테이지에 아직 도착하지 않아 받을 수 없음 */
 const giftLocked = computed(() => !!gift.value && !!region.value && !game.stageVisited(region.value.key, gift.value.gate))
-/** 주는 사람과 이야기 중 */
-const giftTalk = ref(false)
-const gotGift = ref(false)
 function receiveGift() {
   if (region.value && gift.value && game.receiveGift(region.value.key, gift.value)) gotGift.value = true
 }
+const giftKind = (g: KeyItemGift): Building => (g.item === 'bicycle' ? 'bikeshop' : g.move ? 'npc' : 'fisher')
 
 const healing = computed(() => !!props.visit.healUntil)
 const healProgress = computed(() =>
@@ -62,7 +63,7 @@ function enter(room: 'center' | 'mart') {
 }
 
 // ---------- 마을 바깥: 건물 배치 ----------
-type Building = 'center' | 'mart' | 'home' | 'gym' | 'fisher' | 'bikeshop' | 'house'
+type Building = 'center' | 'mart' | 'home' | 'gym' | 'fisher' | 'bikeshop' | 'npc' | 'house'
 /** 마을 이름으로 정해지는 난수 (마을마다 배치가 다르지만 항상 같음) */
 function seeded(name: string) {
   let h = 2166136261
@@ -86,15 +87,16 @@ const SLOTS: [number, number][] = [
 ]
 const layout = computed(() => {
   const rnd = seeded(townName.value)
-  const list: Building[] = []
+  const list: { kind: Building; gift?: KeyItemGift }[] = []
+  const push = (kind: Building) => list.push({ kind })
   const f = facilities.value
-  if (f.home) list.push('home')
-  if (f.center) list.push('center')
-  if (f.mart) list.push('mart')
-  if (hasGym.value) list.push('gym')
-  if (gift.value) list.push(isBike.value ? 'bikeshop' : 'fisher')
+  if (f.home) push('home')
+  if (f.center) push('center')
+  if (f.mart) push('mart')
+  if (hasGym.value) push('gym')
+  for (const g of gifts.value) list.push({ kind: giftKind(g), gift: g })
   const houses = Math.min(1 + Math.floor(rnd() * 3), SLOTS.length - list.length)
-  for (let i = 0; i < houses; i++) list.push('house')
+  for (let i = 0; i < houses; i++) push('house')
   // 자리 섞기
   const slots = SLOTS.slice()
   for (let i = slots.length - 1; i > 0; i--) {
@@ -102,16 +104,16 @@ const layout = computed(() => {
     ;[slots[i], slots[j]] = [slots[j]!, slots[i]!]
   }
   const trees = Array.from({ length: 6 }, () => [Math.floor(rnd() * 300) + 10, rnd() < 0.5 ? 8 : 170] as const)
-  return { buildings: list.map((kind, i) => ({ kind, x: slots[i]![0], y: slots[i]![1] })), trees }
+  return { buildings: list.map((b, i) => ({ ...b, x: slots[i]![0], y: slots[i]![1] })), trees }
 })
-const LABEL: Record<Building, string> = { center: '포켓몬센터', mart: '프렌들리숍', home: '우리 집', gym: '체육관', fisher: '낚시꾼', bikeshop: '자전거가게', house: '' }
-function clickBuilding(kind: Building) {
+const LABEL: Record<Building, string> = { center: '포켓몬센터', mart: '프렌들리숍', home: '우리 집', gym: '체육관', fisher: '낚시꾼', bikeshop: '자전거가게', npc: '비전머신', house: '' }
+function clickBuilding(kind: Building, g?: KeyItemGift) {
   if (kind === 'center' || kind === 'home') enter('center')
   else if (kind === 'mart') enter('mart')
   else if (kind === 'gym') toast('체육관 도전은 아직 준비 중입니다')
-  else if (kind === 'fisher' || kind === 'bikeshop') {
+  else if (g) {
     gotGift.value = false
-    giftTalk.value = !giftTalk.value
+    gift.value = gift.value === g ? null : g
   }
 }
 </script>
@@ -150,9 +152,10 @@ function clickBuilding(kind: Building) {
           :key="`b${i}`"
           :transform="`translate(${b.x} ${b.y})`"
           :class="['bld', b.kind, { click: b.kind !== 'house' }]"
-          @click="clickBuilding(b.kind)"
+          @click="clickBuilding(b.kind, b.gift)"
         >
-          <title v-if="LABEL[b.kind]">{{ LABEL[b.kind] }}</title>
+          <title v-if="b.gift">{{ b.gift.npc }} ({{ giftName(b.gift) }})</title>
+          <title v-else-if="LABEL[b.kind]">{{ LABEL[b.kind] }}</title>
           <template v-if="b.kind === 'center'">
             <rect x="4" y="18" width="56" height="34" fill="#f4f1ea" stroke="#3a3a44" stroke-width="1.5" />
             <polygon points="0,20 32,4 64,20" fill="#e04848" stroke="#3a3a44" stroke-width="1.5" />
@@ -182,7 +185,7 @@ function clickBuilding(kind: Building) {
             <rect x="12" y="24" width="40" height="28" fill="#f4e7d0" stroke="#3a3a44" stroke-width="1.5" />
             <polygon
               points="8,26 32,10 56,26"
-              :fill="b.kind === 'home' ? '#d85a5a' : b.kind === 'fisher' ? '#3fa0a0' : b.kind === 'bikeshop' ? '#e0a030' : '#5a7fd1'"
+              :fill="b.kind === 'home' ? '#d85a5a' : b.kind === 'fisher' ? '#3fa0a0' : b.kind === 'bikeshop' ? '#e0a030' : b.kind === 'npc' ? '#8a5ad1' : '#5a7fd1'"
               stroke="#3a3a44"
               stroke-width="1.5"
             />
@@ -196,11 +199,16 @@ function clickBuilding(kind: Building) {
               <circle cx="62" cy="48" r="4" />
               <path d="M51 48 l4 -7 h5 l2 7 M55 41 l-1 -3" />
             </g>
+            <!-- 비전머신을 주는 사람: 지붕 위 디스크 -->
+            <g v-if="b.kind === 'npc'">
+              <circle cx="32" cy="19" r="4.5" fill="#d8d8e0" stroke="#3a3a44" stroke-width="1" />
+              <circle cx="32" cy="19" r="1.3" fill="#3a3a44" />
+            </g>
           </template>
           <text v-if="LABEL[b.kind]" x="32" y="62" text-anchor="middle" class="label">{{ LABEL[b.kind] }}</text>
         </g>
       </svg>
-      <div v-if="giftTalk && gift" class="gift">
+      <div v-if="gift" class="gift">
         <p class="talk">
           <template v-if="isBike">
             <template v-if="gotGift">자전거가게 주인: 자전거가 있으면 어디든 금방 갈 수 있지!</template>
@@ -208,15 +216,22 @@ function clickBuilding(kind: Building) {
             <template v-else-if="giftLocked">자전거가게 주인: 미안하지만 아직은 줄 수 없단다. ({{ gift.gate }}에 다녀오면 받을 수 있음)</template>
             <template v-else>자전거가게 주인: 어서 와! 이 자전거를 줄게. 타고 다니면 이동이 훨씬 빨라질 거야!</template>
           </template>
+          <template v-else-if="isHm">
+            <template v-if="gotGift">{{ gift.npc }}: 그 {{ giftName(gift) }}로 포켓몬에게 기술을 가르쳐 주렴. 몇 번이든 쓸 수 있단다.</template>
+            <template v-else-if="owned">{{ gift.npc }}: 그 {{ giftName(gift) }}, 잘 쓰고 있니?</template>
+            <template v-else-if="giftLocked">{{ gift.npc }}: 아직은 줄 수 없어. ({{ gift.gate }}에 다녀오면 받을 수 있음)</template>
+            <template v-else>{{ gift.npc }}: 이걸 가져가렴. {{ giftName(gift) }}이야!</template>
+          </template>
           <template v-else>
-            <template v-if="gotGift">낚시꾼: 그 {{ giftName }}로 물가에서 포켓몬을 낚아 보게나!</template>
-            <template v-else-if="owned">낚시꾼: 오오, 이미 {{ giftName }}를 가지고 있구먼. 많이 낚았나?</template>
+            <template v-if="gotGift">낚시꾼: 그 {{ giftName(gift) }}로 물가에서 포켓몬을 낚아 보게나!</template>
+            <template v-else-if="owned">낚시꾼: 오오, 이미 {{ giftName(gift) }}를 가지고 있구먼. 많이 낚았나?</template>
             <template v-else-if="giftLocked">낚시꾼: 자네는 아직 낚시할 때가 아닌 것 같구먼. ({{ gift.gate }}에 다녀오면 받을 수 있음)</template>
-            <template v-else>낚시꾼: 자네도 낚시를 좋아하나? 그럼 이 {{ giftName }}를 주겠네!</template>
+            <template v-else>낚시꾼: 자네도 낚시를 좋아하나? 그럼 이 {{ giftName(gift) }}를 주겠네!</template>
           </template>
         </p>
+        <p v-if="gift.note && !owned && !gotGift" class="desc small">{{ gift.note }}</p>
         <div v-if="!gotGift && !owned && !giftLocked" class="actions">
-          <button type="button" class="btn primary" @click="receiveGift">{{ isBike ? '🚲' : '🎣' }} {{ giftName }} 받기</button>
+          <button type="button" class="btn primary" @click="receiveGift">{{ isBike ? '🚲' : isHm ? '💿' : '🎣' }} {{ giftName(gift) }} 받기</button>
         </div>
       </div>
       <p class="hint">건물을 눌러 들어갈 수 있습니다.</p>

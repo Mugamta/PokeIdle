@@ -4,9 +4,9 @@
 // - need: 진행 방식. visit = 가기만 하면 됨, gimmick = 도구·조건·퍼즐이 필요, special = 별도 콘텐츠(시설·미니게임·배틀 등)
 // - gate: "그곳에 도착했다"고 볼 스테이지 이름 (stages.ts 의 이름 또는 나누기 전 이름). 가 본 적 있으면 열림
 // - ready: 게임에서 이용할 수 있음. 없으면 "준비 중"
-// - 기술 가르침은 tutors.ts, 낚싯대·자전거는 keyItemGifts.ts 에서 자동으로 만듦
+// - 기술 가르침은 tutors.ts, 낚싯대·자전거·비전머신은 keyItemGifts.ts 에서 자동으로 만듦
 // 공식 한국어 표기·장소를 확인하지 못한 것에는 `// 확인필요`
-import { giftPlace, KEY_ITEM_KO, keyItemGiftsOf, type KeyItemGift } from './keyItemGifts'
+import { giftName, giftPlace, keyItemGiftsOf, type KeyItemGift } from './keyItemGifts'
 import { tutorCostText, tutorPlacesOf } from './tutors'
 
 export type ContentKind = 'gym' | 'event' | 'item' | 'gift' | 'fossil' | 'special' | 'legend' | 'tutor' | 'facility' | 'minigame'
@@ -91,11 +91,7 @@ const KANTO_ITEMS = (v: KantoVer): Content[] =>
         c('item', 'gimmick', '포켓몬 피리', '포켓몬타워 후지노인', '포켓몬타워'),
       ]
     : [
-        c('item', 'gimmick', '비전머신 풀베기', 'S.S.안느호 선장실', '6번도로'),
         c('item', 'gimmick', '비전머신 플래시', '2번도로 관문 (오박사 조수)', '2번도로', '포켓몬 10종 이상 잡기'),
-        c('item', 'gimmick', '비전머신 공중날기', '16번도로 숨겨진 집', '16번도로', '풀베기 필요'),
-        c('item', 'gimmick', '비전머신 파도타기', '사파리존 비밀의 집', '사파리존'),
-        c('item', 'gimmick', '비전머신 괴력', '연분홍시티 사파리존 원장', '사파리존', '금이빨 전달'),
         c('item', 'gimmick', '실프스코프', '로켓단 아지트', '7번도로'),
         c('item', 'gimmick', '포켓몬 피리', '포켓몬타워 후지노인', '포켓몬타워'),
         c('item', 'gimmick', '카드키', '실프주식회사', '8번도로'),
@@ -203,16 +199,9 @@ const JOHTO_STORY = (v: JohtoVer): Content[] => [
 const JOHTO_ITEMS = (v: JohtoVer): Content[] => [
   c('item', 'visit', '포켓기어', '연두마을 (엄마)', '29번도로'),
   c('item', 'visit', '비전머신 플래시', '모다피의탑 꼭대기', '모다피의탑'),
-  c('item', 'gimmick', '비전머신 풀베기', '너도밤나무숲 숯장수', '너도밤나무숲'),
   c('item', 'visit', '물뿌리개', '금빛시티 꽃집', '35번도로', '꼭두를 이긴 뒤'),
   c('item', 'visit', '라디오 카드', '금빛시티 라디오탑 퀴즈', '35번도로'),
-  c('item', 'visit', '비전머신 파도타기', '인주시티 가무연장', '37번도로', '로켓단을 물리친 뒤'),
-  c('item', 'visit', '비전머신 괴력', '담청시티 식당', '39번도로'),
   c('item', 'visit', '비전약', '진청시티 약국', '41번도로'),
-  c('item', 'visit', '비전머신 공중날기', '진청시티', '41번도로'),
-  c('item', 'visit', '비전머신 소용돌이', '로켓단 아지트', '42번도로'),
-  c('item', 'visit', '비전머신 폭포오르기', '얼음샛길', '얼음샛길'),
-  c('item', 'visit', '비전머신 바위깨기', '36번도로', '36번도로'), // 확인필요
   c('item', 'gimmick', '은빛날개', v === 'hgss' ? '버전마다 다름' : '버전마다 다름', '6번도로'), // 확인필요 (장소)
   c('item', 'gimmick', '무지개날개', '버전마다 다름', '42번도로'), // 확인필요 (장소)
   c('item', 'gimmick', '자석열차 패스', '노랑시티 (삐삐 인형 전달)', '5번도로'),
@@ -317,14 +306,7 @@ const HOENN_STORY = (v: HoennVer): Content[] => [
 ]
 const HOENN_ITEMS: Content[] = [
   c('item', 'visit', '달리기 신발', '미로마을 근처', '102번도로'), // 확인필요
-  c('item', 'visit', '비전머신 풀베기', '금탄시티', '104번도로'), // 확인필요
   c('item', 'visit', '비전머신 플래시', '바위 동굴 입구', '바위 동굴'),
-  c('item', 'visit', '비전머신 바위깨기', '보라시티', '110번도로'), // 확인필요
-  c('item', 'visit', '비전머신 괴력', '용암마을', '울퉁불퉁 산길'), // 확인필요
-  c('item', 'gimmick', '비전머신 파도타기', '등화시티', '102번도로', '아버지를 이긴 뒤'), // 확인필요
-  c('item', 'visit', '비전머신 공중날기', '119번도로', '119번도로'),
-  c('item', 'visit', '비전머신 다이빙', '이끼시티', '124번수로'), // 확인필요
-  c('item', 'visit', '비전머신 폭포오르기', '루네시티', '126번수로'), // 확인필요
   c('item', 'visit', '데봉스코프', '120번도로', '120번도로'),
   c('item', 'visit', '고글', '111번도로 사막 입구', '111번도로'), // 확인필요
   c('item', 'visit', '포켓내비', '금탄시티 데봉', '104번도로'), // 확인필요
@@ -400,15 +382,9 @@ const SINNOH_STORY = (v: SinnohVer): Content[] => [
 ]
 const SINNOH_ITEMS: Content[] = [
   c('item', 'visit', '포켓치', '축복시티', '203번도로'), // 확인필요 (도시 이름)
-  c('item', 'visit', '비전머신 바위깨기', '무쇠시티', '무쇠게이트'),
-  c('item', 'visit', '비전머신 풀베기', '영원시티', '영원의숲'),
-  c('item', 'visit', '비전머신 공중날기', '갤럭시단 창고', '213번도로'), // 확인필요
   c('item', 'visit', '비전머신 안개제거', '210번도로 근처', '210번도로'), // 확인필요
   c('item', 'visit', '시크릿포션', '들판시티 근처', '210번도로', '고라파덕 무리 통과'), // 확인필요
-  c('item', 'visit', '비전머신 파도타기', '천관산 너머 마을 (Celestic Town)', '210번도로'), // 확인필요 (마을 이름)
-  c('item', 'visit', '비전머신 괴력', '자랑의 뒷마당 근처', '자랑의 뒷마당'), // 확인필요
   c('item', 'visit', '비전머신 바위오르기', '217번도로', '217번도로'), // 확인필요
-  c('item', 'visit', '비전머신 폭포오르기', '물가시티', '222번도로'), // 확인필요
 ]
 const SINNOH_GIFTS: Content[] = [
   c('gift', 'visit', '모부기 / 불꽃숭이 / 팽도리', '201번도로', '201번도로'),
@@ -719,7 +695,7 @@ export function contentsOf(regionKey: string): Content[] {
   const gifts: Content[] = keyItemGiftsOf(regionKey).map((g) => ({
     kind: 'item',
     need: 'visit',
-    name: KEY_ITEM_KO[g.item],
+    name: giftName(g),
     place: giftPlace(g),
     gate: g.gate,
     desc: [

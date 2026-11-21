@@ -3,6 +3,7 @@ import { isMegaItem, teraShardType, Z_CRYSTALS, type Gimmick } from '../core/gim
 import type { StageKey, Status } from './battle'
 import { dexData } from './dex'
 import { heldItem, tmPrice } from './items'
+import { GIFT_MACHINES } from './keyItemGifts'
 
 /** 아이템 분류 (전투 탭 아이템 목록 단위) */
 export type ItemCategory = 'heal' | 'revive' | 'pp' | 'status' | 'ball' | 'battle'
@@ -360,6 +361,7 @@ export const priceOf = (id: string): number | undefined =>
 
 /** 상점에 되파는 가격: 원작 가격과 상점 가격 중 낮은 쪽의 절반 (0 = 팔 수 없음) */
 export function sellPrice(id: string): number {
+  if (GIFT_MACHINES.has(id)) return 0 // NPC에게 받은 비전머신은 팔 수 없음
   const cost = dexData.value?.items[id]?.cost ?? 0
   const price = priceOf(id)
   return Math.floor(Math.min(cost, price ?? Infinity) / 2)
