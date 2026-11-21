@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { dexData, learnMethods, loadDex, loadLearnMethods, STAT_LABELS, TYPE_COLORS } from '../data/dex'
 import { tutorCostText, tutorRegionTitle } from '../data/tutors'
 import { calcStats, NATURES, STAT_KEYS } from '../data/natures'
-import { abilitiesExist, eraIvs, eraSpeciesStats, naturesExist, oldIvs } from '../core/era'
+import { abilitiesExist, eraIvs, eraSpeciesStats, naturesExist, oldIvs, statExpSlot } from '../core/era'
 import { evolutionsOf, FRIENDSHIP_EVOLVE, FRIENDSHIP_MAX } from '../data/evolutions'
 import { AUTO_DEX_PERK, extraSlotPrice, HEART_SCALE } from '../data/shop'
 import { isMachine, isRecord, tmShopList } from '../data/items'
@@ -26,6 +26,7 @@ import {
   ppOf,
   SLOT_DEFEATS,
   teraTypeOf,
+  statEvs,
   useGameStore,
   type PartyMember,
 } from '../stores/game'
@@ -80,26 +81,32 @@ const ability = computed(() => (member.value && dexData.value && abilitiesExist(
 const species = (id: string) => dexData.value?.index.find((p) => p.id === id)
 
 /** 능력치 계산식 설명: 아래 숫자 행과 같은 열로 쪼갬 */
-const FORMULA_HEAD = [
+const FORMULA_HEAD_NEW = [
   { label: 'HP', parts: ['⌊(', '2×종족값', '+ 개체값', '+ ⌊노력치/4⌋)', '× 레벨/100⌋', '+ 레벨 + 10'] },
   { label: '그 외', parts: ['⌊(⌊(', '2×종족값', '+ 개체값', '+ ⌊노력치/4⌋)', '× 레벨/100⌋', '+ 5) × 성격보정⌋'] },
 ]
+/** 1·2세대: 개체값(DV)은 2배, 노력치(stat exp)는 ⌊⌈√x⌉/4⌋ */
+const FORMULA_HEAD_OLD = [
+  { label: 'HP', parts: ['⌊(', '2×종족값', '+ 2×개체값', '+ ⌊⌈√노력치⌉/4⌋)', '× 레벨/100⌋', '+ 레벨 + 10'] },
+  { label: '그 외', parts: ['⌊(⌊(', '2×종족값', '+ 2×개체값', '+ ⌊⌈√노력치⌉/4⌋)', '× 레벨/100⌋', '+ 5) × 성격보정⌋'] },
+]
+const FORMULA_HEAD = computed(() => (oldIvs(game.eraGen) ? FORMULA_HEAD_OLD : FORMULA_HEAD_NEW))
 const stats = computed(() => {
   const m = member.value
   const sp = m && species(m.species)
   if (!m || !sp) return null
   const baseStats = eraSpeciesStats(m.species, sp.stats, game.eraGen)
-  const raw = calcStats(baseStats, m.level, m.ivs ?? [], m.evs ?? [], m.nature, m.species)
+  // 1·2세대는 DV(0~15)·stat exp(0~65535)를 보여 주고 원작 계산식으로
+  const old = oldIvs(game.eraGen)
+  const raw = calcStats(baseStats, m.level, m.ivs ?? [], statEvs(m, old), m.nature, m.species)
   const actual = boostStats(raw, game.dexBoost, m.species)
   // 성격은 3세대부터, 종족값은 지금 세대 값
   const nature = naturesExist(game.eraGen) ? NATURES[m.nature] : undefined
-  // 1·2세대는 DV(0~15)를 보여 주고 계산식에 2배로
-  const old = oldIvs(game.eraGen)
   const ivView = eraIvs(m.ivs ?? [0, 0, 0, 0, 0, 0], game.eraGen)
   return STAT_KEYS.map((key, i) => {
     const base = baseStats[i]!
     const iv = ivView[i] ?? 0
-    const ev = m.evs?.[i] ?? 0
+    const ev = old ? (m.statExp?.[statExpSlot(i)] ?? 0) : (m.evs?.[i] ?? 0)
     const value = actual[i]!
     const mod = nature?.plus === key ? 'up' : nature?.minus === key ? 'down' : ''
     // 계산식을 열 단위로 쪼개 표로 그려 숫자 위치가 세로로 맞도록 함
@@ -111,7 +118,7 @@ const stats = computed(() => {
             isHp ? '⌊(' : '⌊(⌊(',
             `2×${base}`,
             old ? `+ 2×${iv}` : `+ ${iv}`,
-            `+ ⌊${ev}/4⌋)`,
+            old ? `+ ⌊⌈√${ev}⌉/4⌋)` : `+ ⌊${ev}/4⌋)`,
             `× ${m.level}/100⌋`,
             isHp ? `+ ${m.level} + 10` : `+ 5) × ${mod === 'up' ? '1.1' : mod === 'down' ? '0.9' : '1'}⌋`,
           ]

@@ -90,6 +90,19 @@ export function dvsOf(ivs: readonly number[]): number[] {
 export const eraIvs = (ivs: readonly number[], gen = era): number[] => (oldIvs(gen) ? dvsOf(ivs) : [...ivs])
 /** 개체값 최대: 1·2세대 15, 그 뒤 31 */
 export const ivMax = (gen = era) => (oldIvs(gen) ? 15 : 31)
+/**
+ * 1·2세대 노력치(stat exp): 쓰러뜨린 포켓몬의 종족값만큼 모든 능력치에 쌓임 (능력치마다 최대 65535, 합계 한계 없음).
+ * 특수공격·특수방어는 같은 '특수' 값(3번 칸)을 씀. 능력치에는 ⌊⌈√노력치⌉/4⌋ (최대 64)가 들어감
+ */
+export const STAT_EXP_MAX = 65535
+/** 1·2세대 영양제: 한 번에 2560, 25600 이상이면 더 못 씀 */
+export const VITAMIN_STAT_EXP = 2560
+export const VITAMIN_STAT_EXP_CAP = 25600
+/** 저장 칸 (특수방어 = 특수 칸) */
+export const statExpSlot = (i: number) => (i === 4 ? 3 : i)
+/** stat exp → 같은 효과를 내는 노력치 (⌈√x⌉: ⌊이 값/4⌋가 원작의 ⌊⌈√x⌉/4⌋와 같음) */
+export const statExpEvs = (se: readonly number[] | undefined): number[] =>
+  Array.from({ length: 6 }, (_, i) => Math.ceil(Math.sqrt(se?.[statExpSlot(i)] ?? 0)))
 /** 지닌 도구: 2세대부터 */
 export const heldItemsExist = (gen = era) => gen >= 2
 /** 급소 확률 (급소 랭크별). 1세대는 스피드 기준이라 따로 */
@@ -122,7 +135,7 @@ const RULE_CHANGES: Record<number, string[]> = {
     '얼음 상태가 저절로 녹을 수 있게 됩니다',
     '특수 능력치가 특수공격·특수방어로 나뉩니다',
   ],
-  3: ['특성이 생겼습니다', '성격이 생겼습니다 (포켓몬마다 정해져 있던 성격이 능력치를 10% 올리고 내립니다)', '개체값이 0~15에서 0~31로 바뀌고, HP·특수방어 개체값이 따로 정해집니다'],
+  3: ['특성이 생겼습니다', '성격이 생겼습니다 (포켓몬마다 정해져 있던 성격이 능력치를 10% 올리고 내립니다)', '개체값이 0~15에서 0~31로 바뀌고, HP·특수방어 개체값이 따로 정해집니다', '노력치가 바뀝니다: 쓰러뜨린 포켓몬마다 정해진 능력치만 오르고 능력치 252·합계 510까지 (쌓아 둔 노력치는 같은 효과의 값으로 바뀜)'],
   4: ['물리/특수가 타입이 아니라 기술마다 정해집니다 (예: 불꽃펀치는 물리, 섀도볼은 특수)'],
   5: ['잠든 턴 수가 1~3턴으로 줄어듭니다'],
   6: [

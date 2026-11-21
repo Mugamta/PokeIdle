@@ -3,7 +3,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { dexData, loadDex, STAT_LABELS, TYPE_COLORS } from '../data/dex'
 import { NATURES } from '../data/natures'
-import { abilitiesExist, eraIvs, naturesExist } from '../core/era'
+import { abilitiesExist, eraIvs, naturesExist, oldIvs } from '../core/era'
 import { evoItemUsage, type Evolution } from '../data/evolutions'
 import {
   BOTTLE_CAP_LEVEL,
@@ -223,7 +223,9 @@ const trainInfo = computed(() => {
   const parts = [`Lv.${m.level}`]
   if (naturesExist(game.eraGen)) parts.push(NATURES[m.nature]?.ko ?? '-')
   if (abilitiesExist(game.eraGen)) parts.push(`특성 ${abilityInfo(memberAbility(m))?.ko ?? '-'}`)
-  return [...parts, `노력치 합계 ${cap}`].join(' · ')
+  // 1·2세대 노력치(stat exp)는 합계 한계가 없음
+  if (!oldIvs(game.eraGen)) parts.push(`노력치 합계 ${cap}`)
+  return parts.join(' · ')
 })
 const trainGroups = computed(() => {
   const m = trainMember.value
@@ -274,6 +276,8 @@ function trainWhy(m: PartyMember, def: TrainItem): string {
   }
   if (def.exp != null && m.level >= 100) return '이미 레벨 100입니다.'
   if (def.nature && m.nature === def.nature) return '이미 이 성격입니다.'
+  if (def.ev != null && oldIvs(game.eraGen))
+    return def.group === 'ev' && def.ev > 1 && def.stat !== 4 ? '이 능력치의 노력치가 25600 이상이라 더 쓸 수 없습니다. (1·2세대)' : '이 세대(1·2세대)에는 쓸 수 없는 도구입니다.'
   if (def.ev != null) return def.ev > 0 ? '이 능력치의 노력치를 더 올릴 수 없습니다.' : '노력치가 0이고 친밀도도 최대입니다.'
   return '지금은 효과가 없습니다.'
 }

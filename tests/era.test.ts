@@ -7,6 +7,7 @@ import { critChance, critMult, dvsOf, eraChanges, LATEST_GEN, setEra } from '../
 import { useGameStore } from '../src/stores/game'
 import { dexData } from '../src/data/dex'
 import { calcStats } from '../src/data/natures'
+import { TRAIN_ITEMS } from '../src/data/shop'
 
 beforeAll(loadAllData)
 beforeEach(() => {
@@ -104,6 +105,33 @@ describe('세대 규칙', () => {
     expect(s[3]).toBe(s[4])
     setEra(3)
     expect(calcStats(base, 100, [31, 31, 31, 31, 0, 31], evs, 'hardy')[1]).toBe(134)
+  })
+
+  test('1·2세대 노력치(stat exp): 종족값만큼 쌓이고, 영양제 2560, 3세대에 노력치로 바뀜', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter({ species: 'charmander', level: 50, nature: 'hardy', ivs: [31, 31, 31, 31, 31, 31], evs: [0, 0, 0, 0, 0, 0], moves: ['scratch'] })
+    const m = game.party[0]!
+    setEra(1)
+    const before = game.memberStats(m)
+    game.gainEvs(m, 'mewtwo') // 1세대 뮤츠: 106/110/90/154(특수)/130
+    expect(m.statExp).toEqual([106, 110, 90, 154, 0, 130])
+    expect(m.evs).toEqual([0, 0, 0, 0, 0, 0])
+    // 특수방어도 특수(3번 칸)를 씀: ⌈√154⌉ = 13 → +1 (Lv.50: ⌊13/4⌋×50/100)
+    const after = game.memberStats(m)
+    expect(after[4]! - before[4]!).toBe(after[3]! - before[3]!)
+    const calcium = TRAIN_ITEMS.find((i) => i.id === 'calcium')!
+    game.trainEffect(m, calcium)!()
+    expect(m.statExp![3]).toBe(154 + 2560)
+    expect(game.trainEffect(m, TRAIN_ITEMS.find((i) => i.id === 'zinc')!)).toBeNull()
+    expect(game.trainEffect(m, TRAIN_ITEMS.find((i) => i.id === 'muscle-wing')!)).toBeNull()
+    m.statExp = [65535, 65535, 0, 400, 0, 0]
+    setEra(3)
+    game.convertStatExp()
+    expect(m.statExp).toBeUndefined()
+    // ⌈√65535⌉ = 256 → 능력치 한계 252, 합계 252+252+20 = 524 > 510 이라 비율대로 줄임
+    expect(m.evs!.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(510)
+    expect(m.evs![3]).toBe(m.evs![4])
   })
 
   test('진행 세대 = 리그를 제패하지 않은 가장 이른 세대', () => {

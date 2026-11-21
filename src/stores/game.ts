@@ -98,6 +98,7 @@ import {
   EV_TOTAL_MAX,
   HEART_SCALE,
   evBreak2Price,
+  VITAMIN_EV,
   evStatCap,
   PP_UP_MAX,
   trainItem,
@@ -165,7 +166,7 @@ import { BATTLE_HELD, POWER_ITEM_EV, POWER_ITEMS } from '../core/items'
 import { DIFFICULTY_EV, DIFFICULTY_LEVEL, difficultyMon } from '../core/difficulty'
 import { frontierSets } from '../data/frontier'
 import { findStage, stageWeather, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS, type Region, type Stage } from '../data/stages'
-import { LATEST_GEN, setEra } from '../core/era'
+import { eraSpeciesStats, LATEST_GEN, oldIvs, setEra, STAT_EXP_MAX, statExpEvs, statExpSlot, VITAMIN_STAT_EXP, VITAMIN_STAT_EXP_CAP } from '../core/era'
 import { leagueOf, leagueStage, regionPlayable, requiredLeagueRegion, trainerLabel, type LeagueMon, type LeagueTrainer } from '../data/league'
 import { useBattleLogStore } from './battleLog'
 import GENDER_RATES from '../data/genderRates.json'
@@ -259,6 +260,11 @@ export function rollGender(species: string): Gender | null {
   return Math.random() * 8 < r ? 'F' : 'M'
 }
 
+/** 능력치 계산에 쓸 노력치: 1·2세대는 stat exp를 같은 효과의 노력치로 바꿔서 */
+export function statEvs(m: Pick<PartyMember, 'evs' | 'statExp'>, old = oldIvs()): number[] {
+  return old ? statExpEvs(m.statExp) : (m.evs ?? [])
+}
+
 export interface PartyMember {
   /** 포켓몬 id (PokeAPI identifier) */
   species: string
@@ -281,6 +287,8 @@ export interface PartyMember {
   evs: number[]
   /** 능력치별 전투 노력치 획득 끄기 (노력치 한계 돌파 1 필요) */
   evLocked?: boolean[]
+  /** 1·2세대 노력치(stat exp, 0~65535). 특수공격·특수방어는 3번 칸 하나. 3세대가 되면 노력치로 바뀌고 지워짐 */
+  statExp?: number[]
   /** 현재 HP. null/없음 = 최대 HP */
   hp?: number | null
   /** 상점에서 연 추가 기술칸 수 (0~EXTRA_SLOTS) */
@@ -555,7 +563,7 @@ export function evolutionMet(m: PartyMember, e: Evolution, now = Date.now()): bo
   if (e.stat != null) {
     const base = speciesOf(m.species)?.stats
     if (!base) return false
-    const [, atk, def] = calcStats(base, m.level, m.ivs ?? [], m.evs ?? [], m.nature, m.species)
+    const [, atk, def] = calcStats(base, m.level, m.ivs ?? [], statEvs(m), m.nature, m.species)
     if (Math.sign(atk! - def!) !== e.stat) return false
   }
   return true
@@ -1320,6 +1328,7 @@ export const useGameStore = defineStore('game', {
       // 전투 계산에 쓰는 필드 날씨 = 지금 있는 스테이지의 날씨
       setWeather(this.fieldWeather)
       setEra(this.eraGen)
+      this.convertStatExp()
       if (this.travel || !this.party.length || !battleReady()) return
 
       // HP 0인 채로 남아 있으면 (이전 버전 저장 데이터 등) 바로 기절 처리
@@ -1724,7 +1733,7 @@ export const useGameStore = defineStore('game', {
           level: m.level,
           nature: m.nature,
           ivs: m.ivs ?? [],
-          evs: m.evs ?? [],
+          evs: statEvs(m),
           hp: 0,
           moves: m.moves,
           stages: {},
@@ -1746,7 +1755,7 @@ export const useGameStore = defineStore('game', {
         level: m.level,
         nature: m.nature,
         ivs: m.ivs ?? [],
-        evs: m.evs ?? [],
+        evs: statEvs(m),
         hp: 0,
         moves: m.moves,
         stages: { ...this.playerStages },
@@ -1779,11 +1788,11 @@ export const useGameStore = defineStore('game', {
     /** 파티 포켓몬의 최대 HP (싸우는 포켓몬이 다이맥스 중이면 2배) */
     memberMaxHp(m: PartyMember, species = m.species): number {
       const dynamax = m === this.party[0] && this.gimmickActive?.kind === 'dynamax'
-      return maxHpOf({ species, level: m.level, ivs: m.ivs ?? [], evs: m.evs ?? [], nature: m.nature, dynamax, boost: this.dexBoost })
+      return maxHpOf({ species, level: m.level, ivs: m.ivs ?? [], evs: statEvs(m), nature: m.nature, dynamax, boost: this.dexBoost })
     },
     /** 파티 포켓몬의 실능치 (도감 보너스 포함) */
-    memberStats(m: Pick<PartyMember, 'species' | 'level' | 'ivs' | 'evs' | 'nature'>): number[] {
-      return statsOf({ species: m.species, level: m.level, ivs: m.ivs ?? [], evs: m.evs ?? [], nature: m.nature, boost: this.dexBoost })
+    memberStats(m: Pick<PartyMember, 'species' | 'level' | 'ivs' | 'evs' | 'statExp' | 'nature'>): number[] {
+      return statsOf({ species: m.species, level: m.level, ivs: m.ivs ?? [], evs: statEvs(m), nature: m.nature, boost: this.dexBoost })
     },
 
     // ---------- 특수 기능 ----------
@@ -3231,6 +3240,17 @@ export const useGameStore = defineStore('game', {
     },
     /** 노력치 (교정깁스 2배, 파워 계열 도구 +8) */
     gainEvs(member: PartyMember, foe: string) {
+      // 1·2세대: 쓰러뜨린 포켓몬의 (그 세대) 종족값만큼 모든 능력치의 stat exp가 쌓임. 도구 보정 없음
+      if (oldIvs()) {
+        const base = speciesOf(foe)?.stats
+        if (!base) return
+        const stats = eraSpeciesStats(foe, base)
+        const se = (member.statExp ??= [0, 0, 0, 0, 0, 0])
+        this.keepHpRatio(member, () => {
+          for (const i of [0, 1, 2, 3, 5]) if (!this.evLockedOf(member, i)) se[i] = Math.min(STAT_EXP_MAX, (se[i] ?? 0) + stats[i]!)
+        })
+        return
+      }
       const ev = battleData.value?.species[foe]?.ev
       if (!ev) return
       const held = heldOf(member)
@@ -3261,6 +3281,22 @@ export const useGameStore = defineStore('game', {
     /** 세대 변화 안내를 봄 */
     ackEra() {
       this.eraSeen = this.eraGen
+    },
+    /**
+     * 3세대가 되면 1·2세대 노력치(stat exp)를 노력치로 바꿈: 능력치마다 ⌈√x⌉ (능력치 한계까지, 원래 노력치보다 크면).
+     * 합계 한계를 넘으면 비율대로 줄임
+     */
+    convertStatExp() {
+      if (oldIvs()) return
+      for (const m of this.party) {
+        if (!m.statExp) continue
+        const add = statExpEvs(m.statExp)
+        const next = add.map((v, i) => Math.min(this.evStatCap, Math.max(m.evs?.[i] ?? 0, v)))
+        const total = next.reduce((a, b) => a + b, 0)
+        if (total > this.evTotalCap) for (let i = 0; i < 6; i++) next[i] = Math.floor((next[i]! * this.evTotalCap) / total)
+        m.evs = next
+        delete m.statExp
+      }
     },
     /** 지금 그 중요한 도구를 받는 곳에 있는지 (마을: 그 마을에 도착함 / 장소: 그 스테이지에 있음) */
     atGift(regionKey: string, g: KeyItemGift): boolean {
@@ -3630,6 +3666,22 @@ export const useGameStore = defineStore('game', {
     trainEffect(member: PartyMember, def: TrainItem, target?: number | string): (() => string) | null {
       const name = speciesOf(member.species)?.ko ?? member.species
       // 노력치 (영양제·깃털·열매)
+      if (def.ev != null && def.stat != null && oldIvs()) {
+        // 1·2세대: 영양제만 (깃털·열매·잠금(특수방어 영양제)은 그 세대에 없음). 한 번에 2560, 25600까지
+        if (def.group !== 'ev' || def.ev !== VITAMIN_EV || def.stat === 4) return null
+        const slot = statExpSlot(def.stat)
+        const cur = member.statExp?.[slot] ?? 0
+        if (cur >= VITAMIN_STAT_EXP_CAP) return null
+        return () => {
+          const next = Math.min(STAT_EXP_MAX, cur + VITAMIN_STAT_EXP)
+          this.keepHpRatio(member, () => {
+            const arr = (member.statExp ??= [0, 0, 0, 0, 0, 0])
+            arr[slot] = next
+          })
+          const label = slot === 3 ? '특수' : STAT_LABELS[slot]
+          return `${name}의 ${label} 노력치가 올랐다! (${cur} → ${next})`
+        }
+      }
       if (def.ev != null && def.stat != null) {
         const i = def.stat
         const evs = member.evs ?? [0, 0, 0, 0, 0, 0]

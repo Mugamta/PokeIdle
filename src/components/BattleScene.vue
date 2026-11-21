@@ -11,7 +11,7 @@ import { WEATHER_LABELS } from '../core/battle'
 import { boostStats, expAtLevel, isConsumableItem, moveData, ro } from '../core/battle'
 import { formOf } from '../core/gimmicks'
 import { useBattleLogStore } from '../stores/battleLog'
-import { BOSS_DEFEATS, BOSS_INTRO_MS, maxPpOf, ppOf, useGameStore } from '../stores/game'
+import { BOSS_DEFEATS, BOSS_INTRO_MS, maxPpOf, ppOf, statEvs, useGameStore } from '../stores/game'
 import HpBar from './HpBar.vue'
 import ItemIcon from './ItemIcon.vue'
 import PokemonCenter from './PokemonCenter.vue'
@@ -53,7 +53,7 @@ const mine = computed(() => {
   const m = game.party[0]
   if (!m) return null
   const g = game.gimmickActive
-  const info = hpInfo(m.species, m.level, m.ivs ?? [], m.evs ?? [], m.nature, null, game.dexBoost)
+  const info = hpInfo(m.species, m.level, m.ivs ?? [], statEvs(m), m.nature, null, game.dexBoost)
   // 다이맥스: 최대 HP 2배 / 메가진화: 메가진화한 모습의 이름·도트
   if (info) {
     if (g?.kind === 'dynamax') info.max *= 2

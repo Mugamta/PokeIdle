@@ -6,6 +6,7 @@ import { isMachine, isRecord } from '../data/items'
 import { EVO_ITEMS, shopItem, trainItem } from '../data/shop'
 import { speciesOf } from '../core/battle'
 import { canLearnMachine, maxPpOf, useGameStore } from '../stores/game'
+import { oldIvs, statExpSlot } from '../core/era'
 import { toast } from './toast'
 
 export interface QuickUseOption {
@@ -77,7 +78,7 @@ export function quickUseOptions(itemId: string): QuickUseOption[] {
         return
       }
       if (!game.trainEffect(m, train)) return
-      const sub = train.stat != null ? `${STAT_LABELS[train.stat]} 노력치 ${m.evs?.[train.stat] ?? 0}` : ''
+      const sub = train.stat != null ? `${STAT_LABELS[train.stat]} 노력치 ${oldIvs() ? (m.statExp?.[statExpSlot(train.stat)] ?? 0) : (m.evs?.[train.stat] ?? 0)}` : ''
       out.push({ key: `${i}`, label, sub, run: () => game.useTrainItem(i, itemId) > 0 })
     })
     return out
