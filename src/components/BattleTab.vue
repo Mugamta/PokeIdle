@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { dexData, learnMethods, loadDex, loadLearnMethods, STAT_LABELS, TYPE_COLORS } from '../data/dex'
 import { tutorCostText, tutorRegionTitle } from '../data/tutors'
 import { calcStats, NATURES, STAT_KEYS } from '../data/natures'
-import { abilitiesExist, eraSpeciesStats, naturesExist } from '../core/era'
+import { abilitiesExist, eraIvs, eraSpeciesStats, naturesExist, oldIvs } from '../core/era'
 import { evolutionsOf, FRIENDSHIP_EVOLVE, FRIENDSHIP_MAX } from '../data/evolutions'
 import { AUTO_DEX_PERK, extraSlotPrice, HEART_SCALE } from '../data/shop'
 import { isMachine, isRecord, tmShopList } from '../data/items'
@@ -93,9 +93,12 @@ const stats = computed(() => {
   const actual = boostStats(raw, game.dexBoost, m.species)
   // 성격은 3세대부터, 종족값은 지금 세대 값
   const nature = naturesExist(game.eraGen) ? NATURES[m.nature] : undefined
+  // 1·2세대는 DV(0~15)를 보여 주고 계산식에 2배로
+  const old = oldIvs(game.eraGen)
+  const ivView = eraIvs(m.ivs ?? [0, 0, 0, 0, 0, 0], game.eraGen)
   return STAT_KEYS.map((key, i) => {
     const base = baseStats[i]!
-    const iv = m.ivs?.[i] ?? 0
+    const iv = ivView[i] ?? 0
     const ev = m.evs?.[i] ?? 0
     const value = actual[i]!
     const mod = nature?.plus === key ? 'up' : nature?.minus === key ? 'down' : ''
@@ -107,7 +110,7 @@ const stats = computed(() => {
         : [
             isHp ? '⌊(' : '⌊(⌊(',
             `2×${base}`,
-            `+ ${iv}`,
+            old ? `+ 2×${iv}` : `+ ${iv}`,
             `+ ⌊${ev}/4⌋)`,
             `× ${m.level}/100⌋`,
             isHp ? `+ ${m.level} + 10` : `+ 5) × ${mod === 'up' ? '1.1' : mod === 'down' ? '0.9' : '1'}⌋`,

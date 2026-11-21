@@ -74,6 +74,22 @@ export function eraSpeciesStats(species: string, stats: number[], gen = era): nu
 export const abilitiesExist = (gen = era) => gen >= 3
 /** 성격: 3세대부터 (그 전에는 능력치 보정 없음) */
 export const naturesExist = (gen = era) => gen >= 3
+/**
+ * 1·2세대 개체값(DV): 공격·방어·스피드·특수가 0~15, 특수공격·특수방어는 같은 '특수' 값,
+ * HP는 나머지 넷의 홀짝(공격 8, 방어 4, 스피드 2, 특수 1)으로 정해짐. 능력치 계산에는 2배로 들어감.
+ * 저장된 개체값(0~31)의 절반을 DV로 씀 (3세대가 되면 저장된 값이 그대로 개체값이 됨)
+ */
+export const oldIvs = (gen = era) => gen <= 2
+export function dvsOf(ivs: readonly number[]): number[] {
+  const dv = (i: number) => Math.floor((ivs[i] ?? 0) / 2)
+  const atk = dv(1), def = dv(2), spc = dv(3), spe = dv(5)
+  const hp = ((atk & 1) << 3) | ((def & 1) << 2) | ((spe & 1) << 1) | (spc & 1)
+  return [hp, atk, def, spc, spc, spe]
+}
+/** 화면에 보일 개체값: 1·2세대는 DV, 그 뒤는 그대로 */
+export const eraIvs = (ivs: readonly number[], gen = era): number[] => (oldIvs(gen) ? dvsOf(ivs) : [...ivs])
+/** 개체값 최대: 1·2세대 15, 그 뒤 31 */
+export const ivMax = (gen = era) => (oldIvs(gen) ? 15 : 31)
 /** 지닌 도구: 2세대부터 */
 export const heldItemsExist = (gen = era) => gen >= 2
 /** 급소 확률 (급소 랭크별). 1세대는 스피드 기준이라 따로 */
@@ -106,7 +122,7 @@ const RULE_CHANGES: Record<number, string[]> = {
     '얼음 상태가 저절로 녹을 수 있게 됩니다',
     '특수 능력치가 특수공격·특수방어로 나뉩니다',
   ],
-  3: ['특성이 생겼습니다', '성격이 생겼습니다 (포켓몬마다 정해져 있던 성격이 능력치를 10% 올리고 내립니다)'],
+  3: ['특성이 생겼습니다', '성격이 생겼습니다 (포켓몬마다 정해져 있던 성격이 능력치를 10% 올리고 내립니다)', '개체값이 0~15에서 0~31로 바뀌고, HP·특수방어 개체값이 따로 정해집니다'],
   4: ['물리/특수가 타입이 아니라 기술마다 정해집니다 (예: 불꽃펀치는 물리, 섀도볼은 특수)'],
   5: ['잠든 턴 수가 1~3턴으로 줄어듭니다'],
   6: [

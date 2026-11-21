@@ -6,7 +6,7 @@ import { evolutionsOf, loadEvolutions } from '../data/evolutions'
 import { moveEffectText } from '../data/moveText'
 import { calcStats, NATURES, STAT_KEYS } from '../data/natures'
 import { FIX_UNLOCK_REROLLS, rollStarter, STARTER_LEVEL, startersOf, type StarterFix, type StarterRoll } from '../data/starters'
-import { abilitiesExist, naturesExist } from '../core/era'
+import { abilitiesExist, eraIvs, ivMax, naturesExist, oldIvs } from '../core/era'
 import { useGameStore } from '../stores/game'
 import { STAT_LABELS } from '../data/dex'
 import PokeSprite from './PokeSprite.vue'
@@ -21,6 +21,9 @@ const picked = ref(choices.value[0]!)
 /** 성격·특성이 있는 세대인지 (1·2세대에는 없음) */
 const hasNature = computed(() => naturesExist(gen.value))
 const hasAbility = computed(() => abilitiesExist(gen.value))
+/** 1·2세대 개체값(DV 0~15, HP는 나머지의 홀짝, 특수공격 = 특수방어) */
+const oldIv = computed(() => oldIvs(gen.value))
+const maxIv = computed(() => ivMax(gen.value))
 function pick(id: string) {
   picked.value = id
   showFinal.value = false
@@ -63,6 +66,8 @@ const spinning = ref<boolean[]>(SLOT_STOPS.map(() => false))
 const isSpinning = computed(() => spinning.value.some(Boolean))
 const shownNature = ref(roll.value.nature)
 const shownIvs = ref<number[]>([...roll.value.ivs])
+/** 화면에 보일 개체값 (1·2세대는 DV) */
+const ivView = computed(() => eraIvs(shownIvs.value, gen.value))
 
 // ── V(개체값 31) 가 하나라도 나오면 결과 공개 후 1초간 다시 뽑기 잠금 (실수로 넘기는 것 방지) ──
 const V_LOCK_MS = 1000
@@ -72,7 +77,8 @@ function lockIfV() {
   clearTimeout(lockTimer)
   // 고정으로 31이 된 칸은 V로 치지 않음
   const fixedIv = fix.value?.kind === 'iv' ? fix.value.index : -1
-  rerollLocked.value = roll.value.ivs.some((v, i) => v === 31 && i !== fixedIv)
+  // 1·2세대 특수방어는 특수공격과 같은 값이라 따로 치지 않음
+  rerollLocked.value = eraIvs(roll.value.ivs, gen.value).some((v, i) => v === maxIv.value && i !== fixedIv && !(oldIv.value && i === 4))
   if (rerollLocked.value) lockTimer = window.setTimeout(() => (rerollLocked.value = false), V_LOCK_MS)
 }
 
@@ -369,10 +375,10 @@ function confirm() {
             <tbody>
               <tr class="muted">
                 <th>개체값</th>
-                <td v-for="(v, i) in shownIvs" :key="i">
+                <td v-for="(v, i) in ivView" :key="i">
                   <span
                     class="slot"
-                    :class="{ spin: spinning[i + 2] && !waiting[i + 2], wait: waiting[i + 2], max: !spinning[i + 2] && v === 31 }"
+                    :class="{ spin: spinning[i + 2] && !waiting[i + 2], wait: waiting[i + 2], max: !spinning[i + 2] && v === maxIv }"
                     >{{ waiting[i + 2] ? '?' : v }}</span
                   >
                 </td>
@@ -401,9 +407,10 @@ function confirm() {
             </button>
           </div>
           <div class="fix-row">
-            <span class="fix-label">개체값 31</span>
+            <span class="fix-label">개체값 {{ maxIv }}</span>
             <button
               v-for="(l, i) in STAT_LABELS"
+              v-show="!oldIv || (i !== 0 && i !== 4)"
               :key="l"
               type="button"
               class="iv"

@@ -5,7 +5,7 @@ import { abilityName, hiddenAbility, normalAbilities } from '../core/abilities'
 import { dexData, STAT_LABELS, TYPE_COLORS } from '../data/dex'
 import { josa, moveData, ro } from '../core/battle'
 import { calcStats, NATURES, STAT_KEYS } from '../data/natures'
-import { abilitiesExist, naturesExist } from '../core/era'
+import { abilitiesExist, eraIvs, naturesExist } from '../core/era'
 import { GENDER_SYMBOL, HIDDEN_ABILITY_SLOT, PARTY_MAX, slotsAt, useGameStore, type Gender, type SummonChoice } from '../stores/game'
 
 const props = defineProps<{ id: string }>()
@@ -168,7 +168,7 @@ function summon() {
         <label v-for="(label, i) in STAT_LABELS" :key="i" class="srow">
           <span class="label">{{ label }}</span>
           <input v-model.number="choice.ivs[i]" type="range" :min="record.ivMin[i]" :max="record.ivMax[i]" :disabled="record.ivMin[i] === record.ivMax[i]" />
-          <span class="val">{{ choice.ivs[i] }}</span>
+          <span class="val">{{ eraIvs(choice.ivs, game.eraGen)[i] }}</span>
           <span class="range">{{ record.ivMin[i] }}~{{ record.ivMax[i] }}</span>
         </label>
       </div>

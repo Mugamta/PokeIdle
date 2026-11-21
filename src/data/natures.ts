@@ -1,5 +1,5 @@
 // 성격: 능력치 보정 (+10% / -10%). 출처: public/data/natures.json, names.ko.json
-import { naturesExist } from '../core/era'
+import { dvsOf, naturesExist, oldIvs } from '../core/era'
 export type StatKey = 'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe'
 export const STAT_KEYS: StatKey[] = ['hp', 'atk', 'def', 'spa', 'spd', 'spe']
 
@@ -42,11 +42,12 @@ export const NATURES: Record<string, Nature> = {
  * HP = ⌊(2×종족값 + 개체값 + ⌊노력치/4⌋) × 레벨/100⌋ + 레벨 + 10
  * 그 외 = ⌊(⌊(2×종족값 + 개체값 + ⌊노력치/4⌋) × 레벨/100⌋ + 5) × 성격보정⌋
  */
-/** 능력치 계산. 성격이 없는 세대(1·2세대)에는 성격 보정을 하지 않음 */
+/** 능력치 계산. 1·2세대: 성격 보정 없음, 개체값은 DV×2 (core/era dvsOf) */
 export function calcStats(base: number[], level: number, ivs: number[], evs: number[], nature: string, speciesId?: string): number[] {
   const n = naturesExist() ? NATURES[nature] : undefined
+  const dv = oldIvs() ? dvsOf(ivs) : null
   return STAT_KEYS.map((key, i) => {
-    const core = Math.floor(((2 * base[i]! + (ivs[i] ?? 0) + Math.floor((evs[i] ?? 0) / 4)) * level) / 100)
+    const core = Math.floor(((2 * base[i]! + (dv ? 2 * dv[i]! : (ivs[i] ?? 0)) + Math.floor((evs[i] ?? 0) / 4)) * level) / 100)
     if (key === 'hp') return speciesId === 'shedinja' ? 1 : core + level + 10
     const mod = n?.plus === key ? 1.1 : n?.minus === key ? 0.9 : 1
     return Math.floor((core + 5) * mod)

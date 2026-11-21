@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { battler, loadAllData } from './helpers'
 import { abilityOf, moveData, statsOf, typeEffect, typesOf } from '../src/core/battle'
-import { critChance, critMult, eraChanges, LATEST_GEN, setEra } from '../src/core/era'
+import { critChance, critMult, dvsOf, eraChanges, LATEST_GEN, setEra } from '../src/core/era'
 import { useGameStore } from '../src/stores/game'
 import { dexData } from '../src/data/dex'
 import { calcStats } from '../src/data/natures'
@@ -89,6 +89,21 @@ describe('세대 규칙', () => {
     expect(calcStats(base, 50, ivs, evs, 'modest')).toEqual(calcStats(base, 50, ivs, evs, 'hardy'))
     setEra(3)
     expect(calcStats(base, 50, ivs, evs, 'modest')[3]).toBeGreaterThan(calcStats(base, 50, ivs, evs, 'hardy')[3]!)
+  })
+
+  test('1·2세대 개체값(DV): 0~15, HP는 홀짝으로, 특수 하나', () => {
+    // 저장값 → DV: 공격 31→15, 방어 20→10, 특공 7→3, 스피드 30→15. HP = 8·1 + 4·0 + 2·1 + 1 = 11
+    expect(dvsOf([0, 31, 20, 7, 31, 30])).toEqual([11, 15, 10, 3, 3, 15])
+    const base = [45, 49, 49, 65, 65, 45]
+    const evs = [0, 0, 0, 0, 0, 0]
+    setEra(1)
+    // DV 15 → 능력치에 30이 들어감 (Lv.100: ⌊(2×49 + 30)⌋ + 5 = 133)
+    expect(calcStats(base, 100, [31, 31, 31, 31, 0, 31], evs, 'hardy')[1]).toBe(133)
+    // 특수방어는 특수공격 DV를 씀
+    const s = calcStats(base, 100, [31, 31, 31, 31, 0, 31], evs, 'hardy')
+    expect(s[3]).toBe(s[4])
+    setEra(3)
+    expect(calcStats(base, 100, [31, 31, 31, 31, 0, 31], evs, 'hardy')[1]).toBe(134)
   })
 
   test('진행 세대 = 리그를 제패하지 않은 가장 이른 세대', () => {

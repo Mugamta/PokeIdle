@@ -3,7 +3,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { dexData, loadDex, STAT_LABELS, TYPE_COLORS } from '../data/dex'
 import { NATURES } from '../data/natures'
-import { abilitiesExist, naturesExist } from '../core/era'
+import { abilitiesExist, eraIvs, naturesExist } from '../core/era'
 import { evoItemUsage, type Evolution } from '../data/evolutions'
 import {
   BOTTLE_CAP_LEVEL,
@@ -236,7 +236,7 @@ const trainGroups = computed(() => {
           const ups = m.ppUps?.[id] ?? 0
           return { value: id, label: `${moveInfo(id)?.ko ?? id} (PP ${maxPpOf(id, m) ?? '-'} · ${ups}/${PP_UP_MAX})` }
         })
-      if (m && def.iv === 'one') options = STAT_LABELS.map((l, i) => ({ value: i, label: `${l} (${m.ivs?.[i] ?? 0})` }))
+      if (m && def.iv === 'one') options = STAT_LABELS.map((l, i) => ({ value: i, label: `${l} (${eraIvs(m.ivs ?? [0, 0, 0, 0, 0, 0], game.eraGen)[i]})` }))
       const saved = trainPick.value[def.id]
       const picked =
         options && (saved == null || !options.some((o) => o.value === saved))
