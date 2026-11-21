@@ -31,7 +31,7 @@ import {
 } from '../stores/game'
 import { TERA_SHARD_COST, teraShardOf, teraShardType } from '../core/gimmicks'
 import { abilityInfo, hiddenAbility, normalAbilities } from '../core/abilities'
-import { maxHpOf, ro } from '../core/battle'
+import { maxHpOf, moveData, ro } from '../core/battle'
 import { BALL_NOTES, catchChance, isMachine, isRecord } from '../data/items'
 import ItemIcon from './ItemIcon.vue'
 import ScrollTabs from './ScrollTabs.vue'
@@ -59,7 +59,7 @@ const cat = computed<Cat>(() => (cats.value.some((c) => c.key === catPick.value)
 const needsTarget = computed(() => cat.value !== 'evo' && cat.value !== 'sell')
 
 const species = (id: string) => dexData.value?.index.find((p) => p.id === id)
-const moveInfo = (id: string) => dexData.value?.movesById[id]
+const moveInfo = (id: string) => moveData(id) ?? undefined
 const itemKo = (id: string) => dexData.value?.items[id]?.ko ?? id
 const won = (n: number) => `${n.toLocaleString()}원`
 

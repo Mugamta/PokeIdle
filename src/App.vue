@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import BattleScene from './components/BattleScene.vue'
 import BattleTab from './components/BattleTab.vue'
 import DexTab from './components/DexTab.vue'
+import EraDialog from './components/EraDialog.vue'
 import ItemTab from './components/ItemTab.vue'
 import SettingsTab from './components/SettingsTab.vue'
 import ScrollPanel from './components/ScrollPanel.vue'
@@ -112,6 +113,8 @@ onUnmounted(() => {
 
     <!-- 파티가 비어 있으면 스타팅 포켓몬 선택 -->
     <StarterPicker v-if="loaded && !game.party.length" />
+    <!-- 진행 세대가 바뀌면 달라진 점 안내 -->
+    <EraDialog v-if="loaded && game.party.length" />
   </div>
 </template>
 

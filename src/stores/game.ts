@@ -165,6 +165,7 @@ import { BATTLE_HELD, POWER_ITEM_EV, POWER_ITEMS } from '../core/items'
 import { DIFFICULTY_EV, DIFFICULTY_LEVEL, difficultyMon } from '../core/difficulty'
 import { frontierSets } from '../data/frontier'
 import { findStage, stageWeather, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS, type Region, type Stage } from '../data/stages'
+import { LATEST_GEN, setEra } from '../core/era'
 import { leagueOf, leagueStage, regionPlayable, requiredLeagueRegion, trainerLabel, type LeagueMon, type LeagueTrainer } from '../data/league'
 import { useBattleLogStore } from './battleLog'
 import GENDER_RATES from '../data/genderRates.json'
@@ -207,7 +208,7 @@ export const PP_START_STAGE = '1-1'
 
 /** 기술의 최대 PP (null = 제한 없음). 포인트업 1단계마다 기본 PP의 1/5씩 늘어남 */
 export function maxPpOf(moveId: string, m?: Pick<PartyMember, 'ppUps'> | null): number | null {
-  const base = dexData.value?.movesById[moveId]?.pp ?? null
+  const base = moveData(moveId)?.pp ?? null
   if (base == null) return null
   return base + Math.floor((base * (m?.ppUps?.[moveId] ?? 0)) / 5)
 }
@@ -883,6 +884,8 @@ export const useGameStore = defineStore('game', {
     rods: [] as RodId[],
     /** 자전거를 받음 (스테이지 이동 시간 단축, 모든 지방 공용) */
     bike: false,
+    /** 안내를 본 진행 세대 (세대가 바뀌면 달라진 점을 보여 주고 이 값을 올림). 0 = 아직 정하지 않음 */
+    eraSeen: 0,
     /** 수상 스테이지에서 쓰는 낚싯대 ('' = 없음) */
     rod: '' as RodId | '',
     /** 전투 중인 상대 (이동 중이거나 출현 정보가 없으면 null) */
@@ -989,6 +992,21 @@ export const useGameStore = defineStore('game', {
     canShop: (s) => s.perks.includes(REMOTE_SHOP_PERK.id) || (!!s.townVisit?.arrived && s.townVisit.room === 'mart'),
     /** 파도타기를 아는 파티 포켓몬이 있음 */
     canSurf: (s) => s.party.some((m) => m.moves.includes('surf')),
+    /**
+     * 진행 세대: 리그를 아직 제패하지 않은 지방 중 가장 이른 세대 (전투 규칙·기술·상성이 그 세대의 것).
+     * 리그가 있는 지방을 모두 제패하면 그다음 세대 (최신 세대까지)
+     */
+    eraGen: (s): number => {
+      let open = Infinity
+      let last = 0
+      for (const r of REGIONS) {
+        if (r.hidden || !leagueOf(r)) continue
+        const g = Math.min(...r.gens)
+        last = Math.max(last, g)
+        if (!s.leagueCleared.includes(r.key)) open = Math.min(open, g)
+      }
+      return Math.min(LATEST_GEN, open === Infinity ? last + 1 : open)
+    },
     /** 스테이지 이동 시간 (자전거가 있으면 짧아짐) */
     travelMs: (s): number => (s.bike ? BIKE_TRAVEL_MS : TRAVEL_MS),
     /** 그 중요한 도구를 가지고 있음 */
@@ -1301,6 +1319,7 @@ export const useGameStore = defineStore('game', {
       if (this.travel && now >= this.travel.arriveAt) this.arrive(this.travel.to)
       // 전투 계산에 쓰는 필드 날씨 = 지금 있는 스테이지의 날씨
       setWeather(this.fieldWeather)
+      setEra(this.eraGen)
       if (this.travel || !this.party.length || !battleReady()) return
 
       // HP 0인 채로 남아 있으면 (이전 버전 저장 데이터 등) 바로 기절 처리
@@ -1508,6 +1527,9 @@ export const useGameStore = defineStore('game', {
       // 이전 저장 데이터 호환: 낚싯대가 한 종류(좋은낚싯대)였던 시절
       if (!Array.isArray(this.rods)) this.rods = []
       if (typeof this.bike !== 'boolean') this.bike = false
+      // 이전 저장 데이터: 지금 진행 세대를 본 것으로 (지난 세대 변화는 보여 주지 않음)
+      if (typeof this.eraSeen !== 'number' || this.eraSeen < 1) this.eraSeen = this.eraGen
+      setEra(this.eraGen)
       if (st.rodOwned && !this.rods.includes('good-rod')) this.rods.push('good-rod')
       delete st.rodOwned
       this.rods = ROD_ITEMS.map((r) => r.id).filter((id) => this.rods.includes(id))
@@ -3236,6 +3258,10 @@ export const useGameStore = defineStore('game', {
     setExpShare(on: boolean) {
       if (this.expShareOwned) this.expShare = on
     },
+    /** 세대 변화 안내를 봄 */
+    ackEra() {
+      this.eraSeen = this.eraGen
+    },
     /** 지금 그 중요한 도구를 받는 곳에 있는지 (마을: 그 마을에 도착함 / 장소: 그 스테이지에 있음) */
     atGift(regionKey: string, g: KeyItemGift): boolean {
       const v = this.townVisit
@@ -3642,7 +3668,7 @@ export const useGameStore = defineStore('game', {
       // PP 최대치 (포인트업·포인트맥스): 장착한 기술 중 하나
       if (def.ppUp != null) {
         const moveId = typeof target === 'string' ? target : null
-        const base = moveId ? (dexData.value?.movesById[moveId]?.pp ?? null) : null
+        const base = moveId ? (moveData(moveId)?.pp ?? null) : null
         const ups = moveId ? (member.ppUps?.[moveId] ?? 0) : PP_UP_MAX
         // 기본 PP가 1 이하인 기술(스케치 등)은 올릴 수 없음
         if (!moveId || !member.moves.includes(moveId) || base == null || base <= 1 || ups >= PP_UP_MAX) return null

@@ -3,7 +3,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { abilityName, hiddenAbility, normalAbilities } from '../core/abilities'
 import { dexData, STAT_LABELS, TYPE_COLORS } from '../data/dex'
-import { josa, ro } from '../core/battle'
+import { josa, moveData, ro } from '../core/battle'
 import { calcStats, NATURES, STAT_KEYS } from '../data/natures'
 import { GENDER_SYMBOL, HIDDEN_ABILITY_SLOT, PARTY_MAX, slotsAt, useGameStore, type Gender, type SummonChoice } from '../stores/game'
 
@@ -65,7 +65,7 @@ const evTotal = computed(() => choice.evs.reduce((a, b) => a + b, 0))
 const stats = computed(() =>
   entry.value ? calcStats(entry.value.stats, choice.level, choice.ivs, choice.evs, choice.nature, props.id) : [],
 )
-const moveInfo = (id: string) => dexData.value?.movesById[id]
+const moveInfo = (id: string) => moveData(id) ?? undefined
 
 function setEv(i: number, v: number) {
   choice.evs[i] = v

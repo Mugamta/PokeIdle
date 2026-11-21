@@ -3,6 +3,22 @@ import { battleData, STATUS_LABELS, type MoveExtra, type MoveFlag, type StageKey
 import { dexData, learnsets, speciesEntry, type DexEntry, type MoveInfo } from '../data/dex'
 import { calcStats } from '../data/natures'
 import {
+  abilitiesExist,
+  burnFraction,
+  critChance,
+  critMult,
+  eraCategory,
+  eraMoveValues,
+  eraSpeciesStats,
+  eraSpeciesTypes,
+  eraTypeFactor,
+  heldItemsExist,
+  paralysisSpeed,
+  poisonFraction,
+  sleepTurns,
+  thawChance,
+} from './era'
+import {
   ABSORB,
   abilityName,
   BREAKERS,
@@ -214,7 +230,28 @@ export function moveData(id: string): MoveData | null {
   if (!info) return null
   if (!moveNumById) moveNumById = new Map(Object.entries(dex.moves).map(([n, m]) => [m.id, Number(n)]))
   const num = moveNumById.get(id) ?? 0
-  return { ...info, num, extra: battleData.value?.moves[num] ?? {} }
+  const extra = battleData.value?.moves[num] ?? {}
+  // 지금 세대의 값 (위력·명중·PP·타입·우선도·부가효과 확률, 3세대까지는 타입으로 물리/특수)
+  const e = eraMoveValues(id)
+  const type = e.type ?? info.type
+  const cls = eraCategory(info.cls, type)
+  if (!Object.keys(e).length && cls === info.cls) return { ...info, num, extra }
+  const ex = { ...extra }
+  if (e.pri !== undefined) ex.pri = e.pri
+  if (e.chance !== undefined) {
+    if (ex.ail && ex.ailChance != null) ex.ailChance = e.chance
+    else if (ex.chance != null) ex.chance = e.chance
+  }
+  return {
+    ...info,
+    type,
+    cls,
+    ...(e.power !== undefined && { power: e.power }),
+    ...(e.acc !== undefined && { acc: e.acc }),
+    ...(e.pp !== undefined && { pp: e.pp }),
+    num,
+    extra: ex,
+  }
 }
 
 /** 포켓몬 정보 (메가진화·원시회귀 폼 포함) */
@@ -224,7 +261,7 @@ type StatSource = Pick<Battler, 'species' | 'level' | 'ivs' | 'evs' | 'nature'> 
 export function statsOf(b: StatSource): number[] {
   const sp = speciesOf(b.species)
   if (!sp) return [1, 1, 1, 1, 1, 1]
-  return boostStats(calcStats(sp.stats, b.level, b.ivs, b.evs, b.nature, b.species), b.boost, b.species)
+  return boostStats(calcStats(eraSpeciesStats(b.species, sp.stats), b.level, b.ivs, b.evs, b.nature, b.species), b.boost, b.species)
 }
 /** 실능치에 배율 보정 적용 (껍질몬의 HP 1은 그대로) */
 export function boostStats(stats: number[], boost: number | undefined, species?: string): number[] {
@@ -238,7 +275,7 @@ export const maxHpOf = (b: StatSource & { dynamax?: boolean }) =>
 
 // ---------- 특성 ----------
 /** 지금 가진 특성 (바뀐 특성 우선) */
-export const abilityOf = (b: Battler): string | null => b.vol?.ability ?? b.ability ?? null
+export const abilityOf = (b: Battler): string | null => (abilitiesExist() ? (b.vol?.ability ?? b.ability ?? null) : null)
 
 /** 실제로 효과가 있는 특성. 상대가 화학변화가스면 없음 */
 export function activeAbility(b: Battler, foe: Battler): string | null {
@@ -303,7 +340,7 @@ function defAb(def: Battler, att: Battler): string | null {
 const itemKo = (id: string) => dexData.value?.items[id]?.ko ?? id
 /** 그 도구를 지니고 있는지 (서투름과 관계없이) */
 function holds(b: Battler, id: string): boolean {
-  return (b.held?.[id] ?? 0) > 0
+  return heldItemsExist() && (b.held?.[id] ?? 0) > 0
 }
 /** 지닌 도구 개수 합 */
 export const heldTotal = (held: Record<string, number> | undefined | null): number =>
@@ -311,13 +348,13 @@ export const heldTotal = (held: Record<string, number> | undefined | null): numb
 const klutzed = (b: Battler, foe?: Battler) => (foe ? ab(b, foe) : abilityOf(b)) === 'klutz'
 /** 효과가 있는 지닌 도구 목록 (서투름 특성이면 없음) */
 function itemsOf(b: Battler, foe?: Battler): string[] {
-  if (!b.held || klutzed(b, foe)) return []
+  if (!b.held || !heldItemsExist() || klutzed(b, foe)) return []
   return Object.keys(b.held).filter((id) => b.held![id]! > 0)
 }
 /** 효과가 있는 그 도구의 개수 (서투름 특성이면 0) */
 function nItem(b: Battler, id: string, foe?: Battler): number {
   const n = b.held?.[id] ?? 0
-  return n > 0 && !klutzed(b, foe) ? n : 0
+  return n > 0 && heldItemsExist() && !klutzed(b, foe) ? n : 0
 }
 /** 같은 도구 n개의 배율 (합연산): 1.5배 2개 = 2배. 1보다 작은 배율은 나누는 값을 합연산 (0.5배 2개 = 1/3배) */
 export function stackMult(m: number, n: number): number {
@@ -394,9 +431,11 @@ function ruleOut(b: Battler, test: (cand: Battler) => boolean, base: Battler = b
 const withAbility = (b: Battler, a: string | null): Battler => ({ ...b, ability: a, vol: { ...b.vol, ability: undefined } })
 
 /** 타입 (테라스탈 > 변환자재 등으로 바뀐 타입 > 원래 타입) */
-export const typesOf = (b: Battler): string[] => (b.tera ? [b.tera] : (b.vol?.types ?? speciesOf(b.species)?.types ?? []))
+/** 지금 세대의 포켓몬 타입 */
+const speciesTypes = (species: string): string[] => eraSpeciesTypes(species, speciesOf(species)?.types ?? [])
+export const typesOf = (b: Battler): string[] => (b.tera ? [b.tera] : (b.vol?.types ?? speciesTypes(b.species)))
 /** 테라스탈 전 타입 (자속 보정 판정) */
-const baseTypesOf = (b: Battler): string[] => b.vol?.types ?? speciesOf(b.species)?.types ?? []
+const baseTypesOf = (b: Battler): string[] => b.vol?.types ?? speciesTypes(b.species)
 
 /**
  * 자속 보정 (적응력 반영). 테라스탈: 테라스탈 타입 기술 1.5배, 원래 타입과도 같으면 2배,
@@ -429,7 +468,7 @@ export function speedOf(b: Battler, foe?: Battler): number {
   const a = foe ? ab(b, foe) : abilityOf(b)
   let s = effStat(b, 'spe')
   if (a === 'quick-feet' && b.status) s = Math.floor(s * 1.5)
-  else if (b.status === 'par') s = Math.floor(s * 0.5)
+  else if (b.status === 'par') s = Math.floor(s * paralysisSpeed())
   if (a === 'slow-start' && (b.vol?.turns ?? 0) < 5) s = Math.floor(s * 0.5)
   if (a === 'unburden' && b.vol?.unburden && !heldTotal(b.held)) s *= 2
   // 날씨: 쓱쓱·모래헤치기·눈치우기
@@ -448,7 +487,7 @@ export function speedOf(b: Battler, foe?: Battler): number {
 /** 기본 타입 상성 (특성 제외) */
 export function typeEffect(moveType: string, defender: Battler): number {
   const chart = battleData.value?.types[moveType]
-  return typesOf(defender).reduce((m, t) => m * (chart?.[t] ?? 1), 1)
+  return typesOf(defender).reduce((m, t) => m * eraTypeFactor(moveType, t, chart?.[t] ?? 1), 1)
 }
 
 /** 실제 기술 타입과 위력 배율 (노말스킨·스카이스킨 등) */
@@ -477,7 +516,7 @@ function effOf(att: Battler, def: Battler, type: string): number {
   const grounded = !!nItem(def, 'iron-ball', att) && type === 'ground'
   const target = !!nItem(def, 'ring-target', att)
   return typesOf(def).reduce((acc, t) => {
-    const x = chart?.[t] ?? 1
+    const x = eraTypeFactor(type, t, chart?.[t] ?? 1)
     const ignore = x === 0 && ((scrappy && t === 'ghost') || target || (grounded && t === 'flying'))
     return acc * (ignore ? 1 : x)
   }, 1)
@@ -822,7 +861,7 @@ export function damageOf(att: Battler, def: Battler, m: MoveData, rand: number, 
   // 비: 물 기술 1.5배, 불꽃 기술 절반
   if (w === 'rain' && type === 'water') dmg = Math.floor(dmg * 1.5)
   if (w === 'rain' && type === 'fire') dmg = Math.floor(dmg * 0.5)
-  if (crit) dmg = Math.floor(dmg * (a === 'sniper' ? 2.25 : 1.5))
+  if (crit) dmg = Math.floor(dmg * critMult() * (a === 'sniper' ? 1.5 : 1))
   dmg = Math.floor((dmg * rand) / 100)
   const stab = stabOf(att, type, a)
   if (stab !== 1) dmg = Math.floor(dmg * stab)
@@ -1212,7 +1251,6 @@ function changeStage(target: Battler, key: StageKey, delta: number, log: string[
   applyStage(target, key, delta, log)
 }
 
-const CRIT_CHANCE = [1 / 24, 1 / 8, 1 / 2, 1]
 /** 급소 랭크 (기술·특성·도구·크리티컬커터) */
 function critStageOf(att: Battler, def: Battler, m: MoveData): number {
   let s = (m.extra.crit ?? 0) + (ab(att, def) === 'super-luck' ? 1 : 0) + (att.vol?.critBoost ?? 0)
@@ -1284,7 +1322,10 @@ export function inflictStatus(target: Battler, s: Status, log: string[], direct:
     return false
   }
   target.status = s
-  if (s === 'slp') target.sleep = 1 + Math.floor(Math.random() * 3)
+  if (s === 'slp') {
+    const [lo, hi] = sleepTurns()
+    target.sleep = lo + Math.floor(Math.random() * (hi - lo + 1))
+  }
   if (s === 'tox') target.toxic = 0
   log.push(INFLICT_MSG[s](target.name))
   const syncable = s !== 'slp' && s !== 'frz'
@@ -1387,7 +1428,7 @@ function canMove(att: Battler, foe: Battler, log: string[], moveId: string): boo
       return true
     case 'frz':
       // 화염볼 등: 얼어 있어도 스스로 녹이고 공격
-      if (Math.random() < 0.2 || moveData(moveId)?.extra.thaw) {
+      if (Math.random() < thawChance() || moveData(moveId)?.extra.thaw) {
         cureStatus(att)
         log.push(`${att.name}의 얼음이 녹았다!`)
         return true
@@ -1449,9 +1490,9 @@ function endOfTurn(b: Battler, foe: Battler, log: string[]) {
   weatherEndOfTurn(b, foe, log, false)
   if (b.hp <= 0) return
   if (b.status === 'brn') {
-    if (indirect(b, foe, Math.floor(max / 16))) log.push(`${josa(b.name, '은', '는')} 화상 데미지를 입었다!`)
+    if (indirect(b, foe, Math.max(1, Math.floor(max * burnFraction())))) log.push(`${josa(b.name, '은', '는')} 화상 데미지를 입었다!`)
   } else if (b.status === 'psn' || b.status === 'tox') {
-    const n = b.status === 'tox' ? (b.toxic = Math.min(15, (b.toxic ?? 0) + 1)) : 2
+    const n = b.status === 'tox' ? (b.toxic = Math.min(15, (b.toxic ?? 0) + 1)) : poisonFraction() * 16
     if (a === 'poison-heal') {
       if (b.hp < max) {
         announce(b, log)
@@ -1894,7 +1935,7 @@ function useMoveInner(
     }
     const noCrit = d === 'battle-armor' || d === 'shell-armor'
     const merciless = a === 'merciless' && (def.status === 'psn' || def.status === 'tox')
-    const crit = ex.fixed == null && !noCrit && (merciless || Math.random() < CRIT_CHANCE[critStageOf(att, def, m)]!)
+    const crit = ex.fixed == null && !noCrit && (merciless || Math.random() < critChance(critStageOf(att, def, m), speciesOf(att.species)?.stats[5] ?? 50))
     const berry = resistBerryOf(att, def, type, eff)
     const gem = ex.fixed == null ? itemsOf(att, def).find((id) => GEMS[id] === type) : undefined
     let dmg = Math.min(def.hp, damageOf(att, def, m, 85 + Math.floor(Math.random() * 16), crit, { last }))

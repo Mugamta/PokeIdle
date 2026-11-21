@@ -30,7 +30,7 @@ import {
 } from '../stores/game'
 import { formOf, megaFormFor, TERA_SHARD_COST } from '../core/gimmicks'
 import { abilityInfo } from '../core/abilities'
-import { boostStats, josa } from '../core/battle'
+import { boostStats, josa, moveData } from '../core/battle'
 import { moveEffectText } from '../data/moveText'
 import { findStage } from '../data/stages'
 import { useStageViewStore } from '../stores/stageView'
@@ -135,7 +135,8 @@ const evoList = computed(() => {
   }))
 })
 
-const moveInfo = (id: string) => dexData.value?.movesById[id]
+/** 기술 정보 (지금 진행 세대의 값) */
+const moveInfo = (id: string) => moveData(id) ?? undefined
 const memberIdx = computed(() => (member.value ? game.party.indexOf(member.value) : -1))
 /** 기술칸 8칸: 장착 기술 / 빈 칸 / 잠긴 칸 (배틀 화면과 같은 배치) */
 const moveSlots = computed(() => {

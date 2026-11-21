@@ -85,7 +85,7 @@ import {
 import { GIMMICK_INFO, TERA_SHARD_COST, teraShardType, Z_CRYSTALS, type Gimmick } from '../core/gimmicks'
 import { findStage, regionOfGimmick } from '../data/stages'
 import { giftPlace, keyItemGiftsOf } from '../data/keyItemGifts'
-import { isConsumableItem, josa } from '../core/battle'
+import { isConsumableItem, josa, moveData } from '../core/battle'
 
 type Sub = 'items' | 'ball' | 'battle' | 'held' | 'tm' | 'evo' | 'train' | 'gimmick' | 'growth' | 'perks' | 'slots'
 /** 하단 탭: 도구상점(item) / 강화상점(upgrade) */
@@ -216,7 +216,7 @@ const tmRows = computed(() => {
   return tmShopList()
     .filter((t) => available.has(t.move))
     .map((t) => {
-      const move = dex.movesById[t.move]!
+      const move = moveData(t.move) ?? dex.movesById[t.move]!
       const learners = game.party
         .filter((m) => canLearnMachine(m, t.move))
         .map((m) => ({ name: dex.index.find((p) => p.id === m.species)?.ko ?? m.species, knows: (m.learned ?? m.moves).includes(t.move) }))
