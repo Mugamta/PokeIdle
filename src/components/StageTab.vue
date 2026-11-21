@@ -2,6 +2,7 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { findStage, REGIONS, stageWeather, type Region, type Stage } from '../data/stages'
 import { townsOf, type Town } from '../data/towns'
+import { FIELD_MOVE_KO } from '../data/fieldGates'
 import { TOWN_TRIP_MS } from '../stores/game'
 import { DIFFICULTIES, WEATHER_LABELS, type Difficulty } from '../core/battle'
 import { useGameStore } from '../stores/game'
@@ -215,6 +216,12 @@ watch(
               >통과</span
             >
             <span v-if="game.waterLocked(row.stage.id)" class="tag lock" title="파도타기 포켓몬이나 이곳에서 쓸 수 있는 낚싯대 필요">🔒</span>
+            <span
+              v-else-if="game.fieldMissing(row.stage.id).length"
+              class="tag lock"
+              :title="`${game.fieldMissing(row.stage.id).map((mv) => FIELD_MOVE_KO[mv]).join(' · ')} 아는 파티 포켓몬 필요`"
+              >🔒 {{ game.fieldMissing(row.stage.id).map((mv) => FIELD_MOVE_KO[mv]).join('·') }}</span
+            >
             <span v-else-if="!game.clearedStages.includes(row.stage.id) && !game.stageUnlocked(row.stage.id)" class="tag lock">🔒</span>
             <span class="chevron">{{ view.stageId === row.stage.id ? '▴' : '▾' }}</span>
           </button>

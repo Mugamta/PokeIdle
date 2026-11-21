@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { phaseAt, useNow, type Phase } from '../core/dayNight'
 import { encountersAt, speciesName, type PhasedEntries, type WaterMethod } from '../data/encounters'
 import type { Stage } from '../data/stages'
+import { FIELD_MOVE_KO } from '../data/fieldGates'
 import { BOSS_DEFEATS, stageSpecies, useGameStore } from '../stores/game'
 import PokeSprite from './PokeSprite.vue'
 
@@ -36,6 +37,8 @@ const entries = computed(() => (shownSet.value ? encountersAt(shownSet.value, vi
 
 const isHere = computed(() => game.currentStageId === props.stage.id)
 const unlocked = computed(() => game.stageUnlocked(props.stage.id))
+/** 이동에 필요한데 파티 포켓몬이 모르는 비전 기술 */
+const fieldMissing = computed(() => game.fieldMissing(props.stage.id))
 const progress = computed(() => game.progressOf(props.stage.id))
 const allSpecies = computed(() => stageSpecies(props.stage.encounters))
 const seenCount = computed(() => allSpecies.value.filter((s) => progress.value.seen.includes(s)).length)
@@ -107,6 +110,9 @@ const travelLeft = computed(() =>
       <button v-else-if="isHere" type="button" class="move" disabled>현재 위치</button>
       <button v-else-if="game.waterLocked(stage.id)" type="button" class="move" disabled>
         🔒 파도타기를 아는 파티 포켓몬이나 이곳에서 쓸 수 있는 낚싯대가 있어야 이동 가능
+      </button>
+      <button v-else-if="fieldMissing.length" type="button" class="move" disabled>
+        🔒 비전 기술 {{ fieldMissing.map((mv) => FIELD_MOVE_KO[mv]).join(' · ') }}(을)를 아는 파티 포켓몬이 있어야 이동 가능
       </button>
       <button v-else-if="!unlocked" type="button" class="move" disabled>🔒 이전 스테이지 보스를 쓰러뜨리면 해금</button>
       <button v-else-if="game.faint" type="button" class="move" disabled>포켓몬 회복 중…</button>

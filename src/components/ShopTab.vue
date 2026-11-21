@@ -212,7 +212,9 @@ const tmRows = computed(() => {
   const dex = dexData.value
   if (!dex) return []
   const q = tmQuery.value.trim()
+  const available = game.machineMovesAvailable
   return tmShopList()
+    .filter((t) => available.has(t.move))
     .map((t) => {
       const move = dex.movesById[t.move]!
       const learners = game.party
@@ -502,6 +504,7 @@ const slotNeed = SLOT_DEFEATS[SLOT_DEFEATS.length - 1]!
           <input v-model="tmQuery" class="search" type="search" placeholder="기술 이름 검색" />
           <label class="toggle"><input v-model="tmOnlyLearnable" type="checkbox" /> 파티가 새로 배울 수 있는 것만</label>
         </div>
+        <p class="note">진행 상황에서 얻을 수 있는 기술머신만 팝니다: 포켓몬 리그를 제패한 지방(작품)의 기술머신 전부 + 원작에서 비전머신을 받는 곳에 도착한 지방의 비전머신.</p>
         <p v-if="!tmRows.length" class="msg">조건에 맞는 기술머신이 없습니다.</p>
         <ul v-else class="rows">
           <ShopRow v-for="r in tmRows" :key="r.id" :id="r.id" :price="r.price" :multi="isRecord(r.id)" :label="`${r.info.ko} (${r.name})`">

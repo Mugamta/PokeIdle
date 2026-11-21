@@ -13,6 +13,8 @@ import { REGIONS } from '../src/data/stages'
 import { MISSING_TOWNS, townsOf } from '../src/data/towns'
 import { leagueOf } from '../src/data/league'
 import { KEY_ITEM_GIFTS } from '../src/data/keyItemGifts'
+import { FIELD_GATES, HM_GATES, REGION_VGS } from '../src/data/fieldGates'
+import { tmShopList } from '../src/data/items'
 import type { RodId } from '../src/data/encounters'
 
 beforeAll(loadAllData)
@@ -392,6 +394,73 @@ describe('마을', () => {
     expect(game.buyPerk('remoteShop:buy')).toBe(true)
     game.leaveTown()
     expect(game.buyItem('potion')).toBe(true)
+  })
+})
+
+describe('비전 기술 잠금 · 기술머신 판매', () => {
+  test('데이터: 잠금 장소·비전머신 받는 곳이 그 지방에 있고, 비전머신을 상점에서 팖', () => {
+    const shopMoves = new Set(tmShopList().map((t) => t.move))
+    for (const [key, gates] of Object.entries(FIELD_GATES)) {
+      const region = REGIONS.find((r) => r.key === key)!
+      for (const g of gates) expect(region.stages.some((s) => s.place === g.place), `${key} ${g.place}`).toBe(true)
+      for (const [mv, gate] of Object.entries(HM_GATES[key] ?? {})) {
+        expect(region.stages.some((s) => s.name === gate || s.base === gate), `${key} ${mv} ${gate}`).toBe(true)
+        expect(shopMoves.has(mv), `상점에 ${mv}`).toBe(true)
+      }
+      // 잠금에 쓰는 기술은 그 지방에서 받을 수 있어야 함
+      for (const g of gates) for (const mv of g.moves) expect(HM_GATES[key]?.[mv], `${key} ${g.place} ${mv}`).toBeTruthy()
+    }
+    for (const r of REGIONS) expect(REGION_VGS[r.key], r.key).toBeDefined()
+  })
+
+  test('풀베기가 없으면 9번도로에 못 감 / 필수가 아닌 곳은 진행을 막지 않음', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter())
+    const kanto = REGIONS.find((r) => r.key === 'kanto-rby')!
+    const i9 = kanto.stages.findIndex((s) => s.place === '9번도로')
+    game.clearedStages.push(...kanto.stages.slice(0, i9).map((s) => s.id))
+    const r9 = kanto.stages[i9]!
+    expect(game.fieldMissing(r9.id)).toEqual(['cut'])
+    expect(game.stageUnlocked(r9.id)).toBe(false)
+    game.party[0]!.moves.push('cut')
+    expect(game.fieldMissing(r9.id)).toEqual([])
+    expect(game.stageUnlocked(r9.id)).toBe(true)
+
+    // 성도 절구산(파도타기, 필수 아님): 잠겨 있어도 43번도로는 열림
+    const johto = REGIONS.find((r) => r.key === 'johto-c')!
+    const iMortar = johto.stages.findIndex((s) => s.place === '절구산')
+    const i43 = johto.stages.findIndex((s) => s.place === '43번도로')
+    game.unlockedRegions.push(johto.id)
+    game.clearedStages.push(...johto.stages.slice(0, iMortar).map((s) => s.id))
+    expect(game.stageUnlocked(johto.stages[iMortar]!.id)).toBe(false)
+    expect(game.optionalLocked(johto.stages[iMortar]!.id)).toBe(true)
+    expect(johto.stages.slice(iMortar, i43).every((s) => s.place === '절구산' || s.kind === 'water')).toBe(true)
+    expect(game.stageUnlocked(johto.stages[i43]!.id)).toBe(true)
+  })
+
+  test('기술머신: 리그를 제패한 지방의 것 + 받는 곳에 도착한 비전머신만 살 수 있음', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter())
+    game.money = 1_000_000
+    game.perks.push('remoteShop:buy')
+    const cut = tmShopList().find((t) => t.move === 'cut')!
+    expect(game.machineMovesAvailable.has('thunderbolt')).toBe(false)
+    expect(game.machineMovesAvailable.has('cut')).toBe(false)
+    expect(game.buyItem(cut.id)).toBe(false)
+
+    // 관동 6번도로(S.S.안느호)에 도착 → 비전머신 풀베기
+    const kanto = REGIONS.find((r) => r.key === 'kanto-rby')!
+    game.clearedStages.push(kanto.stages.find((s) => s.place === '6번도로')!.id)
+    expect(game.machineMovesAvailable.has('cut')).toBe(true)
+    expect(game.machineMovesAvailable.has('surf')).toBe(false)
+
+    // 관동 리그 제패 → 적·녹·청·피카츄의 기술머신 전부
+    game.leagueCleared.push('kanto-rby')
+    expect(game.machineMovesAvailable.has('thunderbolt')).toBe(true)
+    expect(game.machineMovesAvailable.has('surf')).toBe(true)
+    expect(game.machineMovesAvailable.has('shadow-ball')).toBe(false) // 3세대 기술머신
   })
 })
 

@@ -73,6 +73,7 @@ import { calcStats } from '../data/natures'
 import { encountersAt, encountersWith, ROD_IDS, type EncounterSet, type RodId, type WaterMethod } from '../data/encounters'
 import { nearestTown } from '../data/mapGraph'
 import { findTown, HOME_TOWNS, townsOf, type Town } from '../data/towns'
+import { fieldGateOf, HM_GATES, machineMovesOf, type FieldMove } from '../data/fieldGates'
 import { giftPlace, isRodGift, KEY_ITEM_KO, type KeyItemGift, type KeyItemId } from '../data/keyItemGifts'
 import { NATURES } from '../data/natures'
 import type { SpriteDefault } from '../data/sprites'
@@ -716,6 +717,19 @@ export function stageSpecies(set: EncounterSet | undefined): string[] {
   return [...new Set(lists.flat().filter((e) => !e.special).map((e) => e.p))]
 }
 
+/** 그 작품 지방의 그 스테이지에 도착한 적 있는지 (어느 난이도에서든: 지금 있는 곳 / 클리어 / 전투 기록) */
+function stageVisitedIn(all: DifficultyProgress[], regionKey: string, stageName: string): boolean {
+  const region = REGIONS.find((r) => r.key === regionKey)
+  if (!region) return false
+  return all.some(
+    (p) =>
+      p.unlockedRegions.includes(region.id) &&
+      region.stages.some(
+        (s) => (s.name === stageName || s.base === stageName) && (s.id === p.currentStageId || p.clearedStages.includes(s.id) || !!p.stageProgress[s.id]),
+      ),
+  )
+}
+
 const ROD_KO: Record<RodId, string> = { 'old-rod': '낡은낚싯대', 'good-rod': '좋은낚싯대', 'super-rod': '대단한낚싯대' }
 
 /** 스테이지 도감 대상: 일반 출현 포켓몬 전체 (수상 스테이지는 모든 조우 방법 포함) */
@@ -1158,7 +1172,7 @@ export const useGameStore = defineStore('game', {
     /** 리그에 도전할 수 있음: 지방의 모든 스테이지를 클리어 (갈 수 없는 수상 스테이지 제외) */
     leagueReady(): (region: Region) => boolean {
       return (region) =>
-        !!leagueOf(region) && region.stages.every((st) => this.stageDone(st, region) || this.waterLocked(st.id))
+        !!leagueOf(region) && region.stages.every((st) => this.stageDone(st, region) || this.optionalLocked(st.id))
     },
     /** 지방의 모든 스테이지에서 지금 만날 수 있는 포켓몬을 다 잡았는지 */
     regionDexReachableDone(): (region: Region) => boolean {
@@ -1218,14 +1232,49 @@ export const useGameStore = defineStore('game', {
         if (!found) return false
         if (stageId === this.currentStageId) return true
         if (this.waterLocked(stageId)) return false
+        // 비전 기술이 있어야 지나갈 수 있는 곳 (클리어한 곳이어도)
+        if (this.fieldMissing(stageId).length) return false
         if (this.clearedStages.includes(stageId)) return true
         const stages = found.region.stages
         for (let j = stages.indexOf(found.stage) - 1; j >= 0; j--) {
           if (this.stageDone(stages[j]!, found.region)) return true
-          if (stages[j]!.kind !== 'water') return false
+          // 수상 스테이지와 진행에 필수가 아닌 비전 기술 장소는 건너뛰고 판단
+          if (stages[j]!.kind !== 'water' && !fieldGateOf(found.region.key, stages[j]!.place)?.side) return false
         }
         return true
       }
+    },
+    /** 이 스테이지에 가려면 필요한데 파티 포켓몬 중 아무도 모르는 비전 기술 (지금 있는 곳이면 없음) */
+    fieldMissing(): (stageId: string) => FieldMove[] {
+      return (stageId) => {
+        if (stageId === this.currentStageId) return []
+        const found = findStage(stageId)
+        const gate = found && fieldGateOf(found.region.key, found.stage.place)
+        if (!gate) return []
+        return gate.moves.filter((mv) => !this.party.some((m) => m.moves.includes(mv)))
+      }
+    },
+    /** 갈 수 없어도 리그 도전을 막지 않는 스테이지: 수단이 없는 수상 스테이지, 비전 기술이 없는 필수가 아닌 장소 */
+    optionalLocked(): (stageId: string) => boolean {
+      return (stageId) => {
+        if (this.waterLocked(stageId)) return true
+        const found = findStage(stageId)
+        return !!found && !!fieldGateOf(found.region.key, found.stage.place)?.side && this.fieldMissing(stageId).length > 0
+      }
+    },
+    /**
+     * 상점에서 살 수 있는 기술머신의 기술: 리그를 제패한 지방의 작품에서 쓰는 기술머신 전부 +
+     * 비전머신은 원작에서 받는 곳에 도착한 지방에서 (원작 퀘스트·체육관 보상은 아직 없음)
+     */
+    machineMovesAvailable(): Set<string> {
+      const out = new Set<string>()
+      for (const key of this.leagueCleared) for (const mv of machineMovesOf(key)) out.add(mv)
+      for (const r of REGIONS) {
+        const hm = HM_GATES[r.key]
+        if (!hm) continue
+        for (const [mv, gate] of Object.entries(hm)) if (gate && stageVisitedIn(this.allProgress, r.key, gate)) out.add(mv)
+      }
+      return out
     },
     /** 수상 스테이지 접근 조건(파도타기·낚싯대로 만날 포켓몬이 있어야 함) 때문에 잠긴 스테이지 */
     waterLocked(): (stageId: string) => boolean {
@@ -2802,16 +2851,7 @@ export const useGameStore = defineStore('game', {
     },
     /** 그 작품 지방의 그 스테이지에 도착한 적 있는지 (지금 있는 곳 / 클리어 / 전투 기록) */
     stageVisited(regionKey: string, stageName: string): boolean {
-      const region = REGIONS.find((r) => r.key === regionKey)
-      if (!region) return false
-      // 어느 난이도에서든 가 본 곳이면 됨
-      return this.allProgress.some(
-        (p) =>
-          p.unlockedRegions.includes(region.id) &&
-          region.stages.some(
-            (s) => (s.name === stageName || s.base === stageName) && (s.id === p.currentStageId || p.clearedStages.includes(s.id) || !!p.stageProgress[s.id]),
-          ),
-      )
+      return stageVisitedIn(this.allProgress, regionKey, stageName)
     },
     /** 기술가르침 비용이 부족한 것 (없으면 빈 문자열) */
     tutorShortfall(cost: TutorCost): string {
@@ -3234,6 +3274,9 @@ export const useGameStore = defineStore('game', {
       // 메가스톤·Z크리스탈·테라피스는 그 특수 기능을 해금한 뒤에만
       const gimmickItem = gimmickItemOf(itemId)
       if (gimmickItem && !this.gimmickUnlocked(gimmickItem.gimmick)) return false
+      // 기술머신은 진행 상황에서 얻을 수 있는 것만
+      const machineMove = isMachine(itemId) ? dexData.value?.items[itemId]?.move : undefined
+      if (machineMove && !this.machineMovesAvailable.has(machineMove)) return false
       const price = priceOf(itemId)
       if (price == null || count < 1 || this.money < price * count) return false
       this.money -= price * count

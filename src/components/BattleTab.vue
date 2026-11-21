@@ -270,8 +270,9 @@ const learnableMachines = computed(() => {
     if (!cur) owned.set(move, { id, n })
     else owned.set(move, { id: isRecord(cur.id) && !isRecord(id) ? id : cur.id, n: cur.n + n })
   }
+  // 가지고 있거나 지금 상점에서 살 수 있는 기술머신만 (진행 상황에 따라 늘어남)
   return tmShopList()
-    .filter((t) => !known.includes(t.move) && canLearnMachine(m, t.move))
+    .filter((t) => (owned.has(t.move) || game.machineMovesAvailable.has(t.move)) && !known.includes(t.move) && canLearnMachine(m, t.move))
     .map((t) => {
       const have = owned.get(t.move)
       const id = have?.id ?? t.id
