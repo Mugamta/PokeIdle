@@ -100,9 +100,9 @@ const KANTO_ITEMS = (v: KantoVer): Content[] =>
           ? [
               c('item', 'visit', '달리기 신발', '상록시티 (오박사 조수)', '1번도로'),
               c('item', 'visit', '차', '무지개맨션 할머니', '7번도로'),
-              c('item', 'gimmick', '비전머신 바위깨기', '2섬 (Cape Brink 쪽)', 'Cape Brink'), // 확인필요
-              c('item', 'gimmick', '비전머신 폭포오르기', '4섬 Icefall Cave', 'Icefall Cave'),
-              c('item', 'visit', '레인보우패스 / 트라이패스', '1섬', 'Kindle Road'),
+              c('item', 'gimmick', '비전머신 바위깨기', '2섬 곶 언저리', '곶 언저리'),
+              c('item', 'gimmick', '비전머신 폭포오르기', '4섬 얼음폭포 동굴', '얼음폭포 동굴'),
+              c('item', 'visit', '레인보우패스 / 트라이패스', '1섬', '저녁 노을 길'),
             ]
           : []),
       ]
@@ -147,14 +147,14 @@ const KANTO_MINIGAMES = (v: KantoVer): Content[] => [
 
 // ======================= 일곱섬 (파이어레드·리프그린) =======================
 const SEVII: Content[] = [
-  c('event', 'visit', '1섬 네트워크 기계', '1섬', 'Kindle Road', '빌과 함께 일곱섬으로'),
-  c('event', 'gimmick', '루비 찾기', 'Mt. Ember', 'Mt. Ember', '로켓단 두 명 · 점자'),
-  c('event', 'gimmick', '사파이어 찾기 (로켓단 창고)', '5섬', 'Five Isle Meadow', '암호'),
-  c('event', 'gimmick', '로렐라이와 로켓단', '4섬 Icefall Cave', 'Icefall Cave'),
-  c('event', 'gimmick', '7섬 유적의 방', 'Tanoby Ruins', 'Tanoby Ruins', '안농'),
-  c('event', 'visit', '잃어버린 소녀 (Lost Cave)', 'Lost Cave', 'Lost Cave'),
-  c('event', 'visit', '나무열매 숲 소녀', 'Berry Forest', 'Berry Forest'),
-  c('facility', 'special', '트레이너타워', '7섬', 'Canyon Entrance', '타임어택'),
+  c('event', 'visit', '1섬 네트워크 기계', '1섬', '저녁 노을 길', '빌과 함께 일곱섬으로'),
+  c('event', 'gimmick', '루비 찾기', '횃불산', '횃불산', '로켓단 두 명 · 점자'),
+  c('event', 'gimmick', '사파이어 찾기 (로켓단 창고)', '5섬', '5섬 공터', '암호'),
+  c('event', 'gimmick', '로렐라이와 로켓단', '4섬 얼음폭포 동굴', '얼음폭포 동굴'),
+  c('event', 'gimmick', '옥포그리 석실', '옥포그리 유적', '옥포그리 유적', '안농'),
+  c('event', 'visit', '잃어버린 소녀', '돌아올 수 없는 동굴', '돌아올 수 없는 동굴'),
+  c('event', 'visit', '열매숲 소녀', '열매숲', '열매숲'),
+  c('facility', 'special', '트레이너타워', '7섬', '계곡입구', '타임어택'),
 ]
 
 // ======================= 성도 =======================
@@ -520,7 +520,7 @@ const CONTENTS: Record<string, Content[]> = {
     ...KANTO_GIFTS('frlg'),
     ...KANTO_FOSSILS,
     ...KANTO_SPECIAL,
-    ...KANTO_LEGENDS('Mt. Ember'),
+    ...KANTO_LEGENDS('횃불산'),
     ...SEVII,
     ...KANTO_MINIGAMES('frlg'),
   ],

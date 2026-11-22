@@ -36,14 +36,14 @@ const KANTO: Def[] = [
 // 섬 이름은 나무위키 일곱섬 문서 표기. 장소(before) 이름은 SEVII_STORY·SEVII_POST와 같아야 함
 const KANTO_FRLG: Def[] = [
   ...KANTO.slice(0, KANTO.findIndex(([n]) => n === '석영고원')),
-  ['1섬', ['Kindle Road']],
-  ['2섬', ['Cape Brink']],
-  ['3섬', ['Bond Bridge']],
+  ['1섬', ['저녁 노을 길']],
+  ['2섬', ['곶 언저리']],
+  ['3섬', ['유대의 다리']],
   ['석영고원', ['블루시티동굴']],
-  ['4섬', ['Icefall Cave']],
-  ['5섬', ['Five Isle Meadow']],
-  ['6섬', ['Outcast Island']],
-  ['7섬', ['Canyon Entrance']],
+  ['4섬', ['얼음폭포 동굴']],
+  ['5섬', ['5섬 공터']],
+  ['6섬', ['떨어진 섬']],
+  ['7섬', ['계곡입구']],
 ]
 
 // 금·은·크리스탈·HGSS: 성도 + 엔딩 후 관동

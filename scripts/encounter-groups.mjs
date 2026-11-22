@@ -38,30 +38,30 @@ const KANTO_MAIN = [
 ]
 const CERULEAN_CAVE = ['블루시티동굴', 'cerulean-cave']
 
-// 파이어레드·리프그린 일곱섬 (한국 미발매 → 영문 이름)
+// 파이어레드·리프그린 일곱섬: 한국 미발매·리메이크 없음 → 포켓몬스터 스페셜 번역 (나무위키 일곱섬 문서 기준)
 const SEVII_STORY = [
-  ['Kindle Road', 'kindle-road'],
-  ['Treasure Beach', 'treasure-beach'],
-  ['Mt. Ember', 'mt-ember'],
-  ['Cape Brink', 'cape-brink'],
-  ['Bond Bridge', 'bond-bridge'],
-  ['Berry Forest', 'berry-forest'],
+  ['저녁 노을 길', 'kindle-road'],
+  ['보물만', 'treasure-beach'],
+  ['횃불산', 'mt-ember'],
+  ['곶 언저리', 'cape-brink'],
+  ['유대의 다리', 'bond-bridge'],
+  ['열매숲', 'berry-forest'],
 ]
 const SEVII_POST = [
-  ['Icefall Cave', 'icefall-cave'],
-  ['Five Isle Meadow', 'five-isle-meadow'],
-  ['Memorial Pillar', 'memorial-pillar'],
-  ['Water Labyrinth', 'water-labyrinth'],
-  ['Resort Gorgeous', 'resort-gorgeous'],
-  ['Lost Cave', 'lost-cave'],
-  ['Outcast Island', 'outcast-island'],
-  ['Green Path', 'green-path'],
-  ['Water Path', 'water-path'],
-  ['Ruin Valley', 'ruin-valley'],
-  ['Pattern Bush', 'pattern-bush'],
-  ['Canyon Entrance', 'canyon-entrance'],
-  ['Sevault Canyon', 'sevault-canyon'],
-  ['Tanoby Ruins', 'tanoby-ruins'],
+  ['얼음폭포 동굴', 'icefall-cave'],
+  ['5섬 공터', 'five-isle-meadow'],
+  ['추억의 탑', 'memorial-pillar'],
+  ['물의 미로', 'water-labyrinth'],
+  ['럭셔리 리조트', 'resort-gorgeous'],
+  ['돌아올 수 없는 동굴', 'lost-cave'],
+  ['떨어진 섬', 'outcast-island'],
+  ['녹색 산책길', 'green-path'],
+  ['물의 산책길', 'water-path'],
+  ['유적의 골짜기', 'ruin-valley'],
+  ['기호의 풀숲', 'pattern-bush'],
+  ['계곡입구', 'canyon-entrance'],
+  ['칠보계곡', 'sevault-canyon'],
+  ['옥포그리 유적', 'tanoby-ruins'],
 ]
 
 // ---------- 성도 (+ 엔딩 후 관동) ----------

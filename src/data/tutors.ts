@@ -61,7 +61,7 @@ const VG: Record<number, VgTutors> = {
   7: {
     default: { region: 'kanto-frlg', place: '관동 각지의 기술 가르침', gate: '돌산터널', cost: FREE }, // 확인필요 (도시별 장소)
     moves: {
-      ...each(ULTIMATE, { region: 'kanto-frlg', place: '2섬 땅끝곶', gate: 'Cape Brink', cost: FREE }),
+      ...each(ULTIMATE, { region: 'kanto-frlg', place: '2섬 곶 언저리', gate: '곶 언저리', cost: FREE }),
       'mega-punch': { region: 'kanto-frlg', place: '4번도로', gate: '4번도로', cost: FREE },
       'mega-kick': { region: 'kanto-frlg', place: '4번도로', gate: '4번도로', cost: FREE },
       'rock-slide': { region: 'kanto-frlg', place: '돌산터널', gate: '돌산터널', cost: FREE },

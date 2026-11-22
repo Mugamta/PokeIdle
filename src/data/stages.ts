@@ -8,8 +8,12 @@ import type { Gimmick } from '../core/gimmicks'
 import type { Weather } from '../core/battle'
 import { ENCOUNTERS, type EncounterSet } from './encounters'
 import { KANTO_JOHTO_MAP, KANTO_MAP } from './maps/kantoJohto'
-import { LEGACY_REGIONS, LEGACY_V1, LEGACY_V2, LEGACY_V3, LEGACY_V4 } from './legacyStages'
+import { LEGACY_REGIONS, LEGACY_RENAMES, LEGACY_V1, LEGACY_V2, LEGACY_V3, LEGACY_V4 } from './legacyStages'
 import type { RegionMap } from './maps/types'
+
+/** 이전 저장 데이터의 스테이지 이름 → 지금 이름 ("Kindle Road (수상)" → "저녁 노을 길 (수상)") */
+export const renameLegacy = (name: string | undefined) =>
+  name?.replace(/^(.+?)( \(.*\))?$/, (all, head: string, tail = '') => (LEGACY_RENAMES[head] ? LEGACY_RENAMES[head] + tail : all))
 
 export interface Stage {
   /** "지방번호-순번" (예: "1-1") */
@@ -366,7 +370,7 @@ export function migrateLegacyStageId(oldId: string, stageOrder: number): string[
     const key = REGIONS[r - 1]?.key
     const names = key ? (stageOrder === 3 ? LEGACY_V3 : LEGACY_V4)[key] : undefined
     if (!key || !names) return [oldId]
-    const hit = stagesOfBase(key, names[n - 1])
+    const hit = stagesOfBase(key, renameLegacy(names[n - 1]))
     return hit.length ? hit : [REGIONS[r - 1]!.stages[0]?.id ?? oldId]
   }
   const keys = LEGACY_REGIONS[r - 1]

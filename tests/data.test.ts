@@ -6,7 +6,7 @@ import { dexData, learnsets, speciesEntry } from '../src/data/dex'
 import { encountersAt, ENCOUNTERS } from '../src/data/encounters'
 import { evolutions } from '../src/data/evolutions'
 import { EVO_ITEMS, SHOP_ITEMS } from '../src/data/shop'
-import { findStage, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS } from '../src/data/stages'
+import { findStage, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS, renameLegacy } from '../src/data/stages'
 import { LEGACY_V3 } from '../src/data/legacyStages'
 import { CONTENT_REGIONS, contentsOf } from '../src/data/contents'
 import { STARTERS, STARTER_LEVEL } from '../src/data/starters'
@@ -138,9 +138,11 @@ describe('스테이지', () => {
       names.forEach((name, i) => {
         const ids = migrateLegacyStageId(`${region.id}-${i + 1}`, 3)
         const got = ids.map((id) => findStage(id)?.stage)
-        expect(got.every((s) => s?.base === name), `${key} ${name} → ${ids}`).toBe(true)
+        expect(got.every((s) => s?.base === renameLegacy(name)), `${key} ${name} → ${ids}`).toBe(true)
       })
     }
+    expect(renameLegacy('Kindle Road (수상)')).toBe('저녁 노을 길 (수상)')
+    expect(renameLegacy('1번도로 (수상)')).toBe('1번도로 (수상)')
     for (const id of migrateLegacyRegionIds([1, 2, 3, 4, 5, 6, 7, 8, 9]))
       expect(REGIONS.some((r) => r.id === id)).toBe(true)
   })
