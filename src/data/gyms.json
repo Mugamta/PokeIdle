@@ -1,0 +1,5265 @@
+{
+ "kanto-rby": [
+  {
+   "id": "brock",
+   "name": "웅",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "회색시티",
+   "badge": "그레이배지",
+   "variants": [
+    [
+     {
+      "species": "geodude",
+      "level": 12,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "defense-curl"
+      ]
+     },
+     {
+      "species": "onix",
+      "level": 14,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "screech",
+       "bide"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "misty",
+   "name": "이슬",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "블루시티",
+   "badge": "블루배지",
+   "variants": [
+    [
+     {
+      "species": "staryu",
+      "level": 18,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "water-gun"
+      ]
+     },
+     {
+      "species": "starmie",
+      "level": 21,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "water-gun",
+       "bubble-beam"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "lt-surge",
+   "name": "마티스",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "갈색시티",
+   "badge": "오렌지배지",
+   "variants": [
+    [
+     {
+      "species": "voltorb",
+      "level": 21,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "screech",
+       "sonic-boom"
+      ]
+     },
+     {
+      "species": "pikachu",
+      "level": 18,
+      "iv": 17,
+      "moves": [
+       "thunder-shock",
+       "growl",
+       "thunder-wave",
+       "quick-attack"
+      ]
+     },
+     {
+      "species": "raichu",
+      "level": 24,
+      "iv": 17,
+      "moves": [
+       "thunder-shock",
+       "growl",
+       "thunderbolt"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "erika",
+   "name": "민화",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "무지개시티",
+   "badge": "레인보우배지",
+   "variants": [
+    [
+     {
+      "species": "victreebel",
+      "level": 29,
+      "iv": 17,
+      "moves": [
+       "razor-leaf",
+       "wrap",
+       "poison-powder",
+       "sleep-powder"
+      ]
+     },
+     {
+      "species": "tangela",
+      "level": 24,
+      "iv": 17,
+      "moves": [
+       "constrict",
+       "bind"
+      ]
+     },
+     {
+      "species": "vileplume",
+      "level": 29,
+      "iv": 17,
+      "moves": [
+       "petal-dance",
+       "poison-powder",
+       "mega-drain",
+       "sleep-powder"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "koga",
+   "name": "독수",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "연분홍시티",
+   "badge": "핑크배지",
+   "variants": [
+    [
+     {
+      "species": "koffing",
+      "level": 37,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "smog",
+       "sludge",
+       "smokescreen"
+      ]
+     },
+     {
+      "species": "muk",
+      "level": 39,
+      "iv": 17,
+      "moves": [
+       "disable",
+       "poison-gas",
+       "minimize",
+       "sludge"
+      ]
+     },
+     {
+      "species": "koffing",
+      "level": 37,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "smog",
+       "sludge",
+       "smokescreen"
+      ]
+     },
+     {
+      "species": "weezing",
+      "level": 43,
+      "iv": 17,
+      "moves": [
+       "smog",
+       "sludge",
+       "toxic",
+       "self-destruct"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "sabrina",
+   "name": "초련",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "노랑시티",
+   "badge": "골드배지",
+   "variants": [
+    [
+     {
+      "species": "kadabra",
+      "level": 38,
+      "iv": 17,
+      "moves": [
+       "disable",
+       "psybeam",
+       "recover",
+       "psychic"
+      ]
+     },
+     {
+      "species": "mr-mime",
+      "level": 37,
+      "iv": 17,
+      "moves": [
+       "confusion",
+       "barrier",
+       "light-screen",
+       "double-slap"
+      ]
+     },
+     {
+      "species": "venomoth",
+      "level": 38,
+      "iv": 17,
+      "moves": [
+       "poison-powder",
+       "leech-life",
+       "stun-spore",
+       "psybeam"
+      ]
+     },
+     {
+      "species": "alakazam",
+      "level": 43,
+      "iv": 17,
+      "moves": [
+       "psybeam",
+       "recover",
+       "psywave",
+       "reflect"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "blaine",
+   "name": "강연",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "홍련마을",
+   "badge": "크림슨배지",
+   "alias": "홍련섬",
+   "variants": [
+    [
+     {
+      "species": "growlithe",
+      "level": 42,
+      "iv": 17,
+      "moves": [
+       "ember",
+       "leer",
+       "take-down",
+       "agility"
+      ]
+     },
+     {
+      "species": "ponyta",
+      "level": 40,
+      "iv": 17,
+      "moves": [
+       "tail-whip",
+       "stomp",
+       "growl",
+       "fire-spin"
+      ]
+     },
+     {
+      "species": "rapidash",
+      "level": 42,
+      "iv": 17,
+      "moves": [
+       "tail-whip",
+       "stomp",
+       "growl",
+       "fire-spin"
+      ]
+     },
+     {
+      "species": "arcanine",
+      "level": 47,
+      "iv": 17,
+      "moves": [
+       "roar",
+       "ember",
+       "fire-blast",
+       "take-down"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "giovanni",
+   "name": "비주기",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "상록시티",
+   "badge": "그린배지",
+   "others": true,
+   "variants": [
+    [
+     {
+      "species": "rhyhorn",
+      "level": 45,
+      "iv": 17,
+      "moves": [
+       "stomp",
+       "tail-whip",
+       "fury-attack",
+       "horn-drill"
+      ]
+     },
+     {
+      "species": "dugtrio",
+      "level": 42,
+      "iv": 17,
+      "moves": [
+       "growl",
+       "dig",
+       "sand-attack",
+       "slash"
+      ]
+     },
+     {
+      "species": "nidoqueen",
+      "level": 44,
+      "iv": 17,
+      "moves": [
+       "scratch",
+       "tail-whip",
+       "body-slam",
+       "poison-sting"
+      ]
+     },
+     {
+      "species": "nidoking",
+      "level": 45,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "horn-attack",
+       "poison-sting",
+       "thrash"
+      ]
+     },
+     {
+      "species": "rhydon",
+      "level": 50,
+      "iv": 17,
+      "moves": [
+       "stomp",
+       "tail-whip",
+       "fissure",
+       "horn-drill"
+      ]
+     }
+    ]
+   ]
+  }
+ ],
+ "kanto-rby:yellow": [
+  {
+   "id": "brock",
+   "name": "웅",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "회색시티",
+   "badge": "그레이배지",
+   "variants": [
+    [
+     {
+      "species": "geodude",
+      "level": 10,
+      "iv": 17,
+      "moves": [
+       "tackle"
+      ]
+     },
+     {
+      "species": "onix",
+      "level": 12,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "screech",
+       "bind",
+       "bide"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "misty",
+   "name": "이슬",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "블루시티",
+   "badge": "블루배지",
+   "variants": [
+    [
+     {
+      "species": "staryu",
+      "level": 18,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "water-gun"
+      ]
+     },
+     {
+      "species": "starmie",
+      "level": 21,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "water-gun",
+       "harden",
+       "bubble-beam"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "lt-surge",
+   "name": "마티스",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "갈색시티",
+   "badge": "오렌지배지",
+   "variants": [
+    [
+     {
+      "species": "raichu",
+      "level": 28,
+      "iv": 17,
+      "moves": [
+       "thunderbolt",
+       "mega-punch",
+       "mega-kick",
+       "growl"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "erika",
+   "name": "민화",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "무지개시티",
+   "badge": "레인보우배지",
+   "variants": [
+    [
+     {
+      "species": "tangela",
+      "level": 30,
+      "iv": 17,
+      "moves": [
+       "constrict",
+       "bind",
+       "mega-drain",
+       "vine-whip"
+      ]
+     },
+     {
+      "species": "weepinbell",
+      "level": 32,
+      "iv": 17,
+      "moves": [
+       "razor-leaf",
+       "sleep-powder",
+       "stun-spore",
+       "acid"
+      ]
+     },
+     {
+      "species": "gloom",
+      "level": 32,
+      "iv": 17,
+      "moves": [
+       "petal-dance",
+       "stun-spore",
+       "sleep-powder",
+       "acid"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "koga",
+   "name": "독수",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "연분홍시티",
+   "badge": "핑크배지",
+   "variants": [
+    [
+     {
+      "species": "venonat",
+      "level": 44,
+      "iv": 17,
+      "moves": [
+       "toxic",
+       "tackle",
+       "sleep-powder",
+       "psychic"
+      ]
+     },
+     {
+      "species": "venonat",
+      "level": 46,
+      "iv": 17,
+      "moves": [
+       "toxic",
+       "psybeam",
+       "supersonic",
+       "psychic"
+      ]
+     },
+     {
+      "species": "venonat",
+      "level": 48,
+      "iv": 17,
+      "moves": [
+       "toxic",
+       "double-edge",
+       "sleep-powder",
+       "psychic"
+      ]
+     },
+     {
+      "species": "venomoth",
+      "level": 50,
+      "iv": 17,
+      "moves": [
+       "leech-life",
+       "double-team",
+       "psychic",
+       "toxic"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "sabrina",
+   "name": "초련",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "노랑시티",
+   "badge": "골드배지",
+   "variants": [
+    [
+     {
+      "species": "abra",
+      "level": 50,
+      "iv": 17,
+      "moves": [
+       "flash"
+      ]
+     },
+     {
+      "species": "kadabra",
+      "level": 50,
+      "iv": 17,
+      "moves": [
+       "kinesis",
+       "recover",
+       "psychic",
+       "psywave"
+      ]
+     },
+     {
+      "species": "alakazam",
+      "level": 50,
+      "iv": 17,
+      "moves": [
+       "psywave",
+       "recover",
+       "psychic",
+       "reflect"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "blaine",
+   "name": "강연",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "홍련마을",
+   "badge": "크림슨배지",
+   "alias": "홍련섬",
+   "variants": [
+    [
+     {
+      "species": "ninetales",
+      "level": 48,
+      "iv": 17,
+      "moves": [
+       "flamethrower",
+       "tail-whip",
+       "quick-attack",
+       "confuse-ray"
+      ]
+     },
+     {
+      "species": "rapidash",
+      "level": 50,
+      "iv": 17,
+      "moves": [
+       "stomp",
+       "growl",
+       "fire-spin",
+       "take-down"
+      ]
+     },
+     {
+      "species": "arcanine",
+      "level": 54,
+      "iv": 17,
+      "moves": [
+       "flamethrower",
+       "fire-blast",
+       "reflect",
+       "take-down"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "giovanni",
+   "name": "비주기",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "상록시티",
+   "badge": "그린배지",
+   "others": true,
+   "variants": [
+    [
+     {
+      "species": "dugtrio",
+      "level": 50,
+      "iv": 17,
+      "moves": [
+       "dig",
+       "sand-attack",
+       "fissure",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "persian",
+      "level": 53,
+      "iv": 17,
+      "moves": [
+       "screech",
+       "double-team",
+       "fury-swipes",
+       "slash"
+      ]
+     },
+     {
+      "species": "nidoqueen",
+      "level": 53,
+      "iv": 17,
+      "moves": [
+       "earthquake",
+       "tail-whip",
+       "thunder",
+       "double-kick"
+      ]
+     },
+     {
+      "species": "nidoking",
+      "level": 55,
+      "iv": 17,
+      "moves": [
+       "earthquake",
+       "leer",
+       "thunder",
+       "double-kick"
+      ]
+     },
+     {
+      "species": "rhydon",
+      "level": 55,
+      "iv": 17,
+      "moves": [
+       "rock-slide",
+       "tail-whip",
+       "horn-drill",
+       "earthquake"
+      ]
+     }
+    ]
+   ]
+  }
+ ],
+ "johto-gs": [
+  {
+   "id": "falkner",
+   "name": "비상",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "도라지시티",
+   "badge": "윙배지",
+   "variants": [
+    [
+     {
+      "species": "pidgey",
+      "level": 7,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "mud-slap"
+      ]
+     },
+     {
+      "species": "pidgeotto",
+      "level": 9,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "mud-slap",
+       "gust"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "bugsy",
+   "name": "호일",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "고동마을",
+   "badge": "인섹트배지",
+   "variants": [
+    [
+     {
+      "species": "metapod",
+      "level": 14,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "string-shot",
+       "harden"
+      ]
+     },
+     {
+      "species": "kakuna",
+      "level": 14,
+      "iv": 17,
+      "moves": [
+       "poison-sting",
+       "string-shot",
+       "harden"
+      ]
+     },
+     {
+      "species": "scyther",
+      "level": 16,
+      "iv": 17,
+      "moves": [
+       "quick-attack",
+       "leer",
+       "fury-cutter"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "whitney",
+   "name": "꼭두",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "금빛시티",
+   "badge": "레귤러배지",
+   "variants": [
+    [
+     {
+      "species": "clefairy",
+      "level": 18,
+      "iv": 16,
+      "moves": [
+       "double-slap",
+       "mimic",
+       "encore",
+       "metronome"
+      ]
+     },
+     {
+      "species": "miltank",
+      "level": 20,
+      "iv": 16,
+      "moves": [
+       "rollout",
+       "attract",
+       "stomp",
+       "milk-drink"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "morty",
+   "name": "유빈",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "인주시티",
+   "badge": "팬텀배지",
+   "variants": [
+    [
+     {
+      "species": "gastly",
+      "level": 21,
+      "iv": 17,
+      "moves": [
+       "lick",
+       "spite",
+       "mean-look",
+       "curse"
+      ]
+     },
+     {
+      "species": "haunter",
+      "level": 21,
+      "iv": 17,
+      "moves": [
+       "hypnosis",
+       "mimic",
+       "curse",
+       "night-shade"
+      ]
+     },
+     {
+      "species": "gengar",
+      "level": 25,
+      "iv": 17,
+      "moves": [
+       "hypnosis",
+       "shadow-ball",
+       "mean-look",
+       "dream-eater"
+      ]
+     },
+     {
+      "species": "haunter",
+      "level": 23,
+      "iv": 17,
+      "moves": [
+       "spite",
+       "mean-look",
+       "mimic",
+       "night-shade"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "chuck",
+   "name": "사도",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "진청시티",
+   "badge": "쇼크배지",
+   "variants": [
+    [
+     {
+      "species": "primeape",
+      "level": 27,
+      "iv": 17,
+      "moves": [
+       "leer",
+       "rage",
+       "karate-chop",
+       "fury-swipes"
+      ]
+     },
+     {
+      "species": "poliwrath",
+      "level": 30,
+      "iv": 17,
+      "moves": [
+       "hypnosis",
+       "mind-reader",
+       "surf",
+       "dynamic-punch"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "jasmine",
+   "name": "규리",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "담청시티",
+   "badge": "스틸배지",
+   "variants": [
+    [
+     {
+      "species": "magnemite",
+      "level": 30,
+      "iv": 17,
+      "moves": [
+       "thunderbolt",
+       "supersonic",
+       "sonic-boom",
+       "thunder-wave"
+      ]
+     },
+     {
+      "species": "magnemite",
+      "level": 30,
+      "iv": 17,
+      "moves": [
+       "thunderbolt",
+       "supersonic",
+       "sonic-boom",
+       "thunder-wave"
+      ]
+     },
+     {
+      "species": "steelix",
+      "level": 35,
+      "iv": 17,
+      "moves": [
+       "screech",
+       "sunny-day",
+       "rock-throw",
+       "iron-tail"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "pryce",
+   "name": "류옹",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "황토마을",
+   "badge": "아이스배지",
+   "variants": [
+    [
+     {
+      "species": "seel",
+      "level": 27,
+      "iv": 17,
+      "moves": [
+       "headbutt",
+       "icy-wind",
+       "aurora-beam",
+       "rest"
+      ]
+     },
+     {
+      "species": "dewgong",
+      "level": 29,
+      "iv": 17,
+      "moves": [
+       "headbutt",
+       "icy-wind",
+       "aurora-beam",
+       "rest"
+      ]
+     },
+     {
+      "species": "piloswine",
+      "level": 31,
+      "iv": 17,
+      "moves": [
+       "icy-wind",
+       "fury-attack",
+       "mist",
+       "blizzard"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "clair",
+   "name": "이향",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "검은먹시티",
+   "badge": "라이징배지",
+   "variants": [
+    [
+     {
+      "species": "dragonair",
+      "level": 37,
+      "iv": 23,
+      "moves": [
+       "thunder-wave",
+       "surf",
+       "slam",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "dragonair",
+      "level": 37,
+      "iv": 23,
+      "moves": [
+       "thunder-wave",
+       "thunderbolt",
+       "slam",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "dragonair",
+      "level": 37,
+      "iv": 23,
+      "moves": [
+       "thunder-wave",
+       "ice-beam",
+       "slam",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "kingdra",
+      "level": 40,
+      "iv": 23,
+      "moves": [
+       "smokescreen",
+       "surf",
+       "hyper-beam",
+       "dragon-breath"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "lt-surge",
+   "name": "마티스",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "갈색시티",
+   "badge": "오렌지배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "raichu",
+      "level": 44,
+      "iv": 17,
+      "moves": [
+       "thunder-wave",
+       "quick-attack",
+       "thunderbolt",
+       "thunder"
+      ]
+     },
+     {
+      "species": "electrode",
+      "level": 40,
+      "iv": 17,
+      "moves": [
+       "screech",
+       "double-team",
+       "swift",
+       "explosion"
+      ]
+     },
+     {
+      "species": "magneton",
+      "level": 40,
+      "iv": 17,
+      "moves": [
+       "lock-on",
+       "double-team",
+       "swift",
+       "zap-cannon"
+      ]
+     },
+     {
+      "species": "electrode",
+      "level": 40,
+      "iv": 17,
+      "moves": [
+       "screech",
+       "double-team",
+       "swift",
+       "explosion"
+      ]
+     },
+     {
+      "species": "electabuzz",
+      "level": 46,
+      "iv": 17,
+      "moves": [
+       "quick-attack",
+       "thunder-punch",
+       "light-screen",
+       "thunder"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "sabrina",
+   "name": "초련",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "노랑시티",
+   "badge": "골드배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "espeon",
+      "level": 46,
+      "iv": 18,
+      "moves": [
+       "sand-attack",
+       "quick-attack",
+       "swift",
+       "psychic"
+      ]
+     },
+     {
+      "species": "mr-mime",
+      "level": 46,
+      "iv": 18,
+      "moves": [
+       "barrier",
+       "reflect",
+       "baton-pass",
+       "psychic"
+      ]
+     },
+     {
+      "species": "alakazam",
+      "level": 48,
+      "iv": 18,
+      "moves": [
+       "recover",
+       "future-sight",
+       "psychic",
+       "reflect"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "erika",
+   "name": "민화",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "무지개시티",
+   "badge": "레인보우배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "tangela",
+      "level": 42,
+      "iv": 16,
+      "moves": [
+       "vine-whip",
+       "bind",
+       "giga-drain",
+       "sleep-powder"
+      ]
+     },
+     {
+      "species": "jumpluff",
+      "level": 41,
+      "iv": 16,
+      "moves": [
+       "mega-drain",
+       "leech-seed",
+       "cotton-spore",
+       "giga-drain"
+      ]
+     },
+     {
+      "species": "victreebel",
+      "level": 46,
+      "iv": 16,
+      "moves": [
+       "sunny-day",
+       "synthesis",
+       "acid",
+       "razor-leaf"
+      ]
+     },
+     {
+      "species": "bellossom",
+      "level": 46,
+      "iv": 16,
+      "moves": [
+       "sunny-day",
+       "synthesis",
+       "petal-dance",
+       "solar-beam"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "misty",
+   "name": "이슬",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "블루시티",
+   "badge": "블루배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "golduck",
+      "level": 42,
+      "iv": 16,
+      "moves": [
+       "surf",
+       "disable",
+       "psych-up",
+       "psychic"
+      ]
+     },
+     {
+      "species": "quagsire",
+      "level": 42,
+      "iv": 16,
+      "moves": [
+       "surf",
+       "amnesia",
+       "earthquake",
+       "rain-dance"
+      ]
+     },
+     {
+      "species": "lapras",
+      "level": 44,
+      "iv": 16,
+      "moves": [
+       "surf",
+       "perish-song",
+       "blizzard",
+       "rain-dance"
+      ]
+     },
+     {
+      "species": "starmie",
+      "level": 47,
+      "iv": 16,
+      "moves": [
+       "surf",
+       "confuse-ray",
+       "recover",
+       "ice-beam"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "brock",
+   "name": "웅",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "회색시티",
+   "badge": "그레이배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "graveler",
+      "level": 41,
+      "iv": 17,
+      "moves": [
+       "defense-curl",
+       "rock-slide",
+       "rollout",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "rhyhorn",
+      "level": 41,
+      "iv": 17,
+      "moves": [
+       "fury-attack",
+       "scary-face",
+       "earthquake",
+       "horn-drill"
+      ]
+     },
+     {
+      "species": "omastar",
+      "level": 42,
+      "iv": 17,
+      "moves": [
+       "bite",
+       "surf",
+       "protect",
+       "spike-cannon"
+      ]
+     },
+     {
+      "species": "onix",
+      "level": 44,
+      "iv": 17,
+      "moves": [
+       "bind",
+       "rock-slide",
+       "bide",
+       "sandstorm"
+      ]
+     },
+     {
+      "species": "kabutops",
+      "level": 42,
+      "iv": 17,
+      "moves": [
+       "slash",
+       "surf",
+       "endure",
+       "giga-drain"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "janine",
+   "name": "도희",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "연분홍시티",
+   "badge": "핑크배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "crobat",
+      "level": 36,
+      "iv": 17,
+      "moves": [
+       "screech",
+       "supersonic",
+       "confuse-ray",
+       "wing-attack"
+      ]
+     },
+     {
+      "species": "weezing",
+      "level": 36,
+      "iv": 17,
+      "moves": [
+       "smog",
+       "sludge-bomb",
+       "toxic",
+       "explosion"
+      ]
+     },
+     {
+      "species": "weezing",
+      "level": 36,
+      "iv": 17,
+      "moves": [
+       "smog",
+       "sludge-bomb",
+       "toxic",
+       "explosion"
+      ]
+     },
+     {
+      "species": "ariados",
+      "level": 33,
+      "iv": 17,
+      "moves": [
+       "scary-face",
+       "giga-drain",
+       "string-shot",
+       "night-shade"
+      ]
+     },
+     {
+      "species": "venomoth",
+      "level": 39,
+      "iv": 17,
+      "moves": [
+       "foresight",
+       "double-team",
+       "gust",
+       "psychic"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "blaine",
+   "name": "강연",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "홍련마을",
+   "badge": "크림슨배지",
+   "postgame": true,
+   "alias": "쌍둥이섬",
+   "variants": [
+    [
+     {
+      "species": "magcargo",
+      "level": 45,
+      "iv": 17,
+      "moves": [
+       "curse",
+       "smog",
+       "flamethrower",
+       "rock-slide"
+      ]
+     },
+     {
+      "species": "magmar",
+      "level": 45,
+      "iv": 17,
+      "moves": [
+       "thunder-punch",
+       "fire-punch",
+       "sunny-day",
+       "confuse-ray"
+      ]
+     },
+     {
+      "species": "rapidash",
+      "level": 50,
+      "iv": 17,
+      "moves": [
+       "quick-attack",
+       "fire-spin",
+       "fury-attack",
+       "fire-blast"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "blue",
+   "name": "그린",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "상록시티",
+   "badge": "그린배지",
+   "postgame": true,
+   "others": true,
+   "variants": [
+    [
+     {
+      "species": "pidgeot",
+      "level": 56,
+      "iv": 24,
+      "moves": [
+       "quick-attack",
+       "whirlwind",
+       "wing-attack",
+       "mirror-move"
+      ]
+     },
+     {
+      "species": "alakazam",
+      "level": 54,
+      "iv": 24,
+      "moves": [
+       "disable",
+       "recover",
+       "psychic",
+       "reflect"
+      ]
+     },
+     {
+      "species": "rhydon",
+      "level": 56,
+      "iv": 24,
+      "moves": [
+       "fury-attack",
+       "sandstorm",
+       "rock-slide",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "gyarados",
+      "level": 58,
+      "iv": 24,
+      "moves": [
+       "twister",
+       "hydro-pump",
+       "rain-dance",
+       "hyper-beam"
+      ]
+     },
+     {
+      "species": "exeggutor",
+      "level": 58,
+      "iv": 24,
+      "moves": [
+       "sunny-day",
+       "leech-seed",
+       "egg-bomb",
+       "solar-beam"
+      ]
+     },
+     {
+      "species": "arcanine",
+      "level": 58,
+      "iv": 24,
+      "moves": [
+       "roar",
+       "swift",
+       "flamethrower",
+       "extreme-speed"
+      ]
+     }
+    ]
+   ]
+  }
+ ],
+ "johto-c": [
+  {
+   "id": "falkner",
+   "name": "비상",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "도라지시티",
+   "badge": "윙배지",
+   "variants": [
+    [
+     {
+      "species": "pidgey",
+      "level": 7,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "mud-slap"
+      ]
+     },
+     {
+      "species": "pidgeotto",
+      "level": 9,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "mud-slap",
+       "gust"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "bugsy",
+   "name": "호일",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "고동마을",
+   "badge": "인섹트배지",
+   "variants": [
+    [
+     {
+      "species": "metapod",
+      "level": 14,
+      "iv": 17,
+      "moves": [
+       "tackle",
+       "string-shot",
+       "harden"
+      ]
+     },
+     {
+      "species": "kakuna",
+      "level": 14,
+      "iv": 17,
+      "moves": [
+       "poison-sting",
+       "string-shot",
+       "harden"
+      ]
+     },
+     {
+      "species": "scyther",
+      "level": 16,
+      "iv": 17,
+      "moves": [
+       "quick-attack",
+       "leer",
+       "fury-cutter"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "whitney",
+   "name": "꼭두",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "금빛시티",
+   "badge": "레귤러배지",
+   "variants": [
+    [
+     {
+      "species": "clefairy",
+      "level": 18,
+      "iv": 16,
+      "moves": [
+       "double-slap",
+       "mimic",
+       "encore",
+       "metronome"
+      ]
+     },
+     {
+      "species": "miltank",
+      "level": 20,
+      "iv": 16,
+      "moves": [
+       "rollout",
+       "attract",
+       "stomp",
+       "milk-drink"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "morty",
+   "name": "유빈",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "인주시티",
+   "badge": "팬텀배지",
+   "variants": [
+    [
+     {
+      "species": "gastly",
+      "level": 21,
+      "iv": 17,
+      "moves": [
+       "lick",
+       "spite",
+       "mean-look",
+       "curse"
+      ]
+     },
+     {
+      "species": "haunter",
+      "level": 21,
+      "iv": 17,
+      "moves": [
+       "hypnosis",
+       "mimic",
+       "curse",
+       "night-shade"
+      ]
+     },
+     {
+      "species": "gengar",
+      "level": 25,
+      "iv": 17,
+      "moves": [
+       "hypnosis",
+       "shadow-ball",
+       "mean-look",
+       "dream-eater"
+      ]
+     },
+     {
+      "species": "haunter",
+      "level": 23,
+      "iv": 17,
+      "moves": [
+       "spite",
+       "mean-look",
+       "mimic",
+       "night-shade"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "chuck",
+   "name": "사도",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "진청시티",
+   "badge": "쇼크배지",
+   "variants": [
+    [
+     {
+      "species": "primeape",
+      "level": 27,
+      "iv": 17,
+      "moves": [
+       "leer",
+       "rage",
+       "karate-chop",
+       "fury-swipes"
+      ]
+     },
+     {
+      "species": "poliwrath",
+      "level": 30,
+      "iv": 17,
+      "moves": [
+       "hypnosis",
+       "mind-reader",
+       "surf",
+       "dynamic-punch"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "jasmine",
+   "name": "규리",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "담청시티",
+   "badge": "스틸배지",
+   "variants": [
+    [
+     {
+      "species": "magnemite",
+      "level": 30,
+      "iv": 17,
+      "moves": [
+       "thunderbolt",
+       "supersonic",
+       "sonic-boom",
+       "thunder-wave"
+      ]
+     },
+     {
+      "species": "magnemite",
+      "level": 30,
+      "iv": 17,
+      "moves": [
+       "thunderbolt",
+       "supersonic",
+       "sonic-boom",
+       "thunder-wave"
+      ]
+     },
+     {
+      "species": "steelix",
+      "level": 35,
+      "iv": 17,
+      "moves": [
+       "screech",
+       "sunny-day",
+       "rock-throw",
+       "iron-tail"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "pryce",
+   "name": "류옹",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "황토마을",
+   "badge": "아이스배지",
+   "variants": [
+    [
+     {
+      "species": "seel",
+      "level": 27,
+      "iv": 17,
+      "moves": [
+       "headbutt",
+       "icy-wind",
+       "aurora-beam",
+       "rest"
+      ]
+     },
+     {
+      "species": "dewgong",
+      "level": 29,
+      "iv": 17,
+      "moves": [
+       "headbutt",
+       "icy-wind",
+       "aurora-beam",
+       "rest"
+      ]
+     },
+     {
+      "species": "piloswine",
+      "level": 31,
+      "iv": 17,
+      "moves": [
+       "icy-wind",
+       "fury-attack",
+       "mist",
+       "blizzard"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "clair",
+   "name": "이향",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "검은먹시티",
+   "badge": "라이징배지",
+   "variants": [
+    [
+     {
+      "species": "dragonair",
+      "level": 37,
+      "iv": 23,
+      "moves": [
+       "thunder-wave",
+       "surf",
+       "slam",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "dragonair",
+      "level": 37,
+      "iv": 23,
+      "moves": [
+       "thunder-wave",
+       "thunderbolt",
+       "slam",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "dragonair",
+      "level": 37,
+      "iv": 23,
+      "moves": [
+       "thunder-wave",
+       "ice-beam",
+       "slam",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "kingdra",
+      "level": 40,
+      "iv": 23,
+      "moves": [
+       "smokescreen",
+       "surf",
+       "hyper-beam",
+       "dragon-breath"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "lt-surge",
+   "name": "마티스",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "갈색시티",
+   "badge": "오렌지배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "raichu",
+      "level": 44,
+      "iv": 17,
+      "moves": [
+       "thunder-wave",
+       "quick-attack",
+       "thunderbolt",
+       "thunder"
+      ]
+     },
+     {
+      "species": "electrode",
+      "level": 40,
+      "iv": 17,
+      "moves": [
+       "screech",
+       "double-team",
+       "swift",
+       "explosion"
+      ]
+     },
+     {
+      "species": "magneton",
+      "level": 40,
+      "iv": 17,
+      "moves": [
+       "lock-on",
+       "double-team",
+       "swift",
+       "zap-cannon"
+      ]
+     },
+     {
+      "species": "electrode",
+      "level": 40,
+      "iv": 17,
+      "moves": [
+       "screech",
+       "double-team",
+       "swift",
+       "explosion"
+      ]
+     },
+     {
+      "species": "electabuzz",
+      "level": 46,
+      "iv": 17,
+      "moves": [
+       "quick-attack",
+       "thunder-punch",
+       "light-screen",
+       "thunder"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "sabrina",
+   "name": "초련",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "노랑시티",
+   "badge": "골드배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "espeon",
+      "level": 46,
+      "iv": 18,
+      "moves": [
+       "sand-attack",
+       "quick-attack",
+       "swift",
+       "psychic"
+      ]
+     },
+     {
+      "species": "mr-mime",
+      "level": 46,
+      "iv": 18,
+      "moves": [
+       "barrier",
+       "reflect",
+       "baton-pass",
+       "psychic"
+      ]
+     },
+     {
+      "species": "alakazam",
+      "level": 48,
+      "iv": 18,
+      "moves": [
+       "recover",
+       "future-sight",
+       "psychic",
+       "reflect"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "erika",
+   "name": "민화",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "무지개시티",
+   "badge": "레인보우배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "tangela",
+      "level": 42,
+      "iv": 16,
+      "moves": [
+       "vine-whip",
+       "bind",
+       "giga-drain",
+       "sleep-powder"
+      ]
+     },
+     {
+      "species": "jumpluff",
+      "level": 41,
+      "iv": 16,
+      "moves": [
+       "mega-drain",
+       "leech-seed",
+       "cotton-spore",
+       "giga-drain"
+      ]
+     },
+     {
+      "species": "victreebel",
+      "level": 46,
+      "iv": 16,
+      "moves": [
+       "sunny-day",
+       "synthesis",
+       "acid",
+       "razor-leaf"
+      ]
+     },
+     {
+      "species": "bellossom",
+      "level": 46,
+      "iv": 16,
+      "moves": [
+       "sunny-day",
+       "synthesis",
+       "petal-dance",
+       "solar-beam"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "misty",
+   "name": "이슬",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "블루시티",
+   "badge": "블루배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "golduck",
+      "level": 42,
+      "iv": 16,
+      "moves": [
+       "surf",
+       "disable",
+       "psych-up",
+       "psychic"
+      ]
+     },
+     {
+      "species": "quagsire",
+      "level": 42,
+      "iv": 16,
+      "moves": [
+       "surf",
+       "amnesia",
+       "earthquake",
+       "rain-dance"
+      ]
+     },
+     {
+      "species": "lapras",
+      "level": 44,
+      "iv": 16,
+      "moves": [
+       "surf",
+       "perish-song",
+       "blizzard",
+       "rain-dance"
+      ]
+     },
+     {
+      "species": "starmie",
+      "level": 47,
+      "iv": 16,
+      "moves": [
+       "surf",
+       "confuse-ray",
+       "recover",
+       "ice-beam"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "brock",
+   "name": "웅",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "회색시티",
+   "badge": "그레이배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "graveler",
+      "level": 41,
+      "iv": 17,
+      "moves": [
+       "defense-curl",
+       "rock-slide",
+       "rollout",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "rhyhorn",
+      "level": 41,
+      "iv": 17,
+      "moves": [
+       "fury-attack",
+       "scary-face",
+       "earthquake",
+       "horn-drill"
+      ]
+     },
+     {
+      "species": "omastar",
+      "level": 42,
+      "iv": 17,
+      "moves": [
+       "bite",
+       "surf",
+       "protect",
+       "spike-cannon"
+      ]
+     },
+     {
+      "species": "onix",
+      "level": 44,
+      "iv": 17,
+      "moves": [
+       "bind",
+       "rock-slide",
+       "bide",
+       "sandstorm"
+      ]
+     },
+     {
+      "species": "kabutops",
+      "level": 42,
+      "iv": 17,
+      "moves": [
+       "slash",
+       "surf",
+       "endure",
+       "giga-drain"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "janine",
+   "name": "도희",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "연분홍시티",
+   "badge": "핑크배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "crobat",
+      "level": 36,
+      "iv": 17,
+      "moves": [
+       "screech",
+       "supersonic",
+       "confuse-ray",
+       "wing-attack"
+      ]
+     },
+     {
+      "species": "weezing",
+      "level": 36,
+      "iv": 17,
+      "moves": [
+       "smog",
+       "sludge-bomb",
+       "toxic",
+       "explosion"
+      ]
+     },
+     {
+      "species": "weezing",
+      "level": 36,
+      "iv": 17,
+      "moves": [
+       "smog",
+       "sludge-bomb",
+       "toxic",
+       "explosion"
+      ]
+     },
+     {
+      "species": "ariados",
+      "level": 33,
+      "iv": 17,
+      "moves": [
+       "scary-face",
+       "giga-drain",
+       "string-shot",
+       "night-shade"
+      ]
+     },
+     {
+      "species": "venomoth",
+      "level": 39,
+      "iv": 17,
+      "moves": [
+       "foresight",
+       "double-team",
+       "gust",
+       "psychic"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "blaine",
+   "name": "강연",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "홍련마을",
+   "badge": "크림슨배지",
+   "postgame": true,
+   "alias": "쌍둥이섬",
+   "variants": [
+    [
+     {
+      "species": "magcargo",
+      "level": 45,
+      "iv": 17,
+      "moves": [
+       "curse",
+       "smog",
+       "flamethrower",
+       "rock-slide"
+      ]
+     },
+     {
+      "species": "magmar",
+      "level": 45,
+      "iv": 17,
+      "moves": [
+       "thunder-punch",
+       "fire-punch",
+       "sunny-day",
+       "confuse-ray"
+      ]
+     },
+     {
+      "species": "rapidash",
+      "level": 50,
+      "iv": 17,
+      "moves": [
+       "quick-attack",
+       "fire-spin",
+       "fury-attack",
+       "fire-blast"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "blue",
+   "name": "그린",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "상록시티",
+   "badge": "그린배지",
+   "postgame": true,
+   "others": true,
+   "variants": [
+    [
+     {
+      "species": "pidgeot",
+      "level": 56,
+      "iv": 24,
+      "moves": [
+       "quick-attack",
+       "whirlwind",
+       "wing-attack",
+       "mirror-move"
+      ]
+     },
+     {
+      "species": "alakazam",
+      "level": 54,
+      "iv": 24,
+      "moves": [
+       "disable",
+       "recover",
+       "psychic",
+       "reflect"
+      ]
+     },
+     {
+      "species": "rhydon",
+      "level": 56,
+      "iv": 24,
+      "moves": [
+       "fury-attack",
+       "sandstorm",
+       "rock-slide",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "gyarados",
+      "level": 58,
+      "iv": 24,
+      "moves": [
+       "twister",
+       "hydro-pump",
+       "rain-dance",
+       "hyper-beam"
+      ]
+     },
+     {
+      "species": "exeggutor",
+      "level": 58,
+      "iv": 24,
+      "moves": [
+       "sunny-day",
+       "leech-seed",
+       "egg-bomb",
+       "solar-beam"
+      ]
+     },
+     {
+      "species": "arcanine",
+      "level": 58,
+      "iv": 24,
+      "moves": [
+       "roar",
+       "swift",
+       "flamethrower",
+       "extreme-speed"
+      ]
+     }
+    ]
+   ]
+  }
+ ],
+ "hoenn-rs": [
+  {
+   "id": "roxanne",
+   "name": "원규",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "금탄시티",
+   "badge": "스톤배지",
+   "variants": [
+    [
+     {
+      "species": "geodude",
+      "level": 14,
+      "iv": 18,
+      "moves": [
+       "tackle",
+       "defense-curl",
+       "rock-throw",
+       "rock-tomb"
+      ]
+     },
+     {
+      "species": "nosepass",
+      "level": 15,
+      "iv": 24,
+      "moves": [
+       "tackle",
+       "harden",
+       "rock-throw",
+       "rock-tomb"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "brawly",
+   "name": "철구",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "무로마을",
+   "badge": "너클배지",
+   "variants": [
+    [
+     {
+      "species": "machop",
+      "level": 17,
+      "iv": 18,
+      "moves": [
+       "leer",
+       "karate-chop",
+       "seismic-toss",
+       "bulk-up"
+      ]
+     },
+     {
+      "species": "makuhita",
+      "level": 18,
+      "iv": 24,
+      "moves": [
+       "arm-thrust",
+       "knock-off",
+       "sand-attack",
+       "bulk-up"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "wattson",
+   "name": "암페어",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "보라시티",
+   "badge": "다이나모배지",
+   "variants": [
+    [
+     {
+      "species": "magnemite",
+      "level": 22,
+      "iv": 24,
+      "moves": [
+       "supersonic",
+       "sonic-boom",
+       "thunder-shock",
+       "thunder-wave"
+      ]
+     },
+     {
+      "species": "voltorb",
+      "level": 20,
+      "iv": 24,
+      "moves": [
+       "rollout",
+       "self-destruct",
+       "spark",
+       "sonic-boom"
+      ]
+     },
+     {
+      "species": "magneton",
+      "level": 23,
+      "iv": 30,
+      "moves": [
+       "supersonic",
+       "sonic-boom",
+       "shock-wave",
+       "thunder-wave"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "flannery",
+   "name": "민지",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "용암마을",
+   "badge": "히트배지",
+   "variants": [
+    [
+     {
+      "species": "slugma",
+      "level": 26,
+      "iv": 24,
+      "moves": [
+       "overheat",
+       "smog",
+       "light-screen",
+       "sunny-day"
+      ]
+     },
+     {
+      "species": "slugma",
+      "level": 26,
+      "iv": 24,
+      "moves": [
+       "flamethrower",
+       "rock-slide",
+       "light-screen",
+       "sunny-day"
+      ]
+     },
+     {
+      "species": "torkoal",
+      "level": 28,
+      "iv": 30,
+      "moves": [
+       "overheat",
+       "body-slam",
+       "flail",
+       "attract"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "norman",
+   "name": "종길",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "등화시티",
+   "badge": "밸런스배지",
+   "variants": [
+    [
+     {
+      "species": "slaking",
+      "level": 28,
+      "iv": 24,
+      "moves": [
+       "encore",
+       "facade",
+       "yawn",
+       "feint-attack"
+      ]
+     },
+     {
+      "species": "vigoroth",
+      "level": 30,
+      "iv": 24,
+      "moves": [
+       "slash",
+       "feint-attack",
+       "facade",
+       "encore"
+      ]
+     },
+     {
+      "species": "slaking",
+      "level": 31,
+      "iv": 30,
+      "moves": [
+       "focus-punch",
+       "slack-off",
+       "facade",
+       "feint-attack"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "winona",
+   "name": "은송",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "검방울시티",
+   "badge": "페더배지",
+   "variants": [
+    [
+     {
+      "species": "swellow",
+      "level": 31,
+      "iv": 24,
+      "moves": [
+       "quick-attack",
+       "aerial-ace",
+       "double-team",
+       "endeavor"
+      ]
+     },
+     {
+      "species": "pelipper",
+      "level": 30,
+      "iv": 24,
+      "moves": [
+       "water-gun",
+       "supersonic",
+       "protect",
+       "aerial-ace"
+      ]
+     },
+     {
+      "species": "skarmory",
+      "level": 32,
+      "iv": 24,
+      "moves": [
+       "sand-attack",
+       "fury-attack",
+       "steel-wing",
+       "aerial-ace"
+      ]
+     },
+     {
+      "species": "altaria",
+      "level": 33,
+      "iv": 30,
+      "moves": [
+       "earthquake",
+       "dragon-breath",
+       "dragon-dance",
+       "aerial-ace"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "tate-and-liza",
+   "name": "풍&란",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "이끼시티",
+   "badge": "마인드배지",
+   "variants": [
+    [
+     {
+      "species": "lunatone",
+      "level": 42,
+      "iv": 30,
+      "moves": [
+       "light-screen",
+       "psychic",
+       "hypnosis",
+       "calm-mind"
+      ]
+     },
+     {
+      "species": "solrock",
+      "level": 42,
+      "iv": 30,
+      "moves": [
+       "sunny-day",
+       "solar-beam",
+       "psychic",
+       "flamethrower"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "wallace",
+   "name": "윤진",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "루네시티",
+   "badge": "레인배지",
+   "variants": [
+    [
+     {
+      "species": "luvdisc",
+      "level": 40,
+      "iv": 24,
+      "moves": [
+       "water-pulse",
+       "attract",
+       "sweet-kiss",
+       "flail"
+      ]
+     },
+     {
+      "species": "whiscash",
+      "level": 42,
+      "iv": 24,
+      "moves": [
+       "rain-dance",
+       "water-pulse",
+       "amnesia",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "sealeo",
+      "level": 40,
+      "iv": 24,
+      "moves": [
+       "encore",
+       "body-slam",
+       "aurora-beam",
+       "water-pulse"
+      ]
+     },
+     {
+      "species": "seaking",
+      "level": 42,
+      "iv": 24,
+      "moves": [
+       "water-pulse",
+       "rain-dance",
+       "fury-attack",
+       "horn-drill"
+      ]
+     },
+     {
+      "species": "milotic",
+      "level": 43,
+      "iv": 30,
+      "moves": [
+       "water-pulse",
+       "twister",
+       "recover",
+       "ice-beam"
+      ]
+     }
+    ]
+   ]
+  }
+ ],
+ "hoenn-e": [
+  {
+   "id": "roxanne",
+   "name": "원규",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "금탄시티",
+   "badge": "스톤배지",
+   "variants": [
+    [
+     {
+      "species": "geodude",
+      "level": 12,
+      "iv": 12,
+      "moves": [
+       "tackle",
+       "defense-curl",
+       "rock-throw",
+       "rock-tomb"
+      ]
+     },
+     {
+      "species": "geodude",
+      "level": 12,
+      "iv": 12,
+      "moves": [
+       "tackle",
+       "defense-curl",
+       "rock-throw",
+       "rock-tomb"
+      ]
+     },
+     {
+      "species": "nosepass",
+      "level": 15,
+      "iv": 24,
+      "moves": [
+       "block",
+       "harden",
+       "tackle",
+       "rock-tomb"
+      ],
+      "item": "oran-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "brawly",
+   "name": "철구",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "무로마을",
+   "badge": "너클배지",
+   "variants": [
+    [
+     {
+      "species": "machop",
+      "level": 16,
+      "iv": 12,
+      "moves": [
+       "karate-chop",
+       "low-kick",
+       "seismic-toss",
+       "bulk-up"
+      ]
+     },
+     {
+      "species": "meditite",
+      "level": 16,
+      "iv": 12,
+      "moves": [
+       "focus-punch",
+       "light-screen",
+       "reflect",
+       "bulk-up"
+      ]
+     },
+     {
+      "species": "makuhita",
+      "level": 19,
+      "iv": 24,
+      "moves": [
+       "arm-thrust",
+       "vital-throw",
+       "reversal",
+       "bulk-up"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "wattson",
+   "name": "암페어",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "보라시티",
+   "badge": "다이나모배지",
+   "variants": [
+    [
+     {
+      "species": "voltorb",
+      "level": 20,
+      "iv": 24,
+      "moves": [
+       "rollout",
+       "spark",
+       "self-destruct",
+       "shock-wave"
+      ]
+     },
+     {
+      "species": "electrike",
+      "level": 20,
+      "iv": 24,
+      "moves": [
+       "shock-wave",
+       "leer",
+       "quick-attack",
+       "howl"
+      ]
+     },
+     {
+      "species": "magneton",
+      "level": 22,
+      "iv": 26,
+      "moves": [
+       "supersonic",
+       "shock-wave",
+       "thunder-wave",
+       "sonic-boom"
+      ]
+     },
+     {
+      "species": "manectric",
+      "level": 24,
+      "iv": 30,
+      "moves": [
+       "quick-attack",
+       "thunder-wave",
+       "shock-wave",
+       "howl"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "flannery",
+   "name": "민지",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "용암마을",
+   "badge": "히트배지",
+   "variants": [
+    [
+     {
+      "species": "numel",
+      "level": 24,
+      "iv": 24,
+      "moves": [
+       "overheat",
+       "take-down",
+       "magnitude",
+       "sunny-day"
+      ]
+     },
+     {
+      "species": "slugma",
+      "level": 24,
+      "iv": 24,
+      "moves": [
+       "overheat",
+       "smog",
+       "light-screen",
+       "sunny-day"
+      ]
+     },
+     {
+      "species": "camerupt",
+      "level": 26,
+      "iv": 30,
+      "moves": [
+       "overheat",
+       "tackle",
+       "sunny-day",
+       "attract"
+      ]
+     },
+     {
+      "species": "torkoal",
+      "level": 29,
+      "iv": 30,
+      "moves": [
+       "overheat",
+       "sunny-day",
+       "body-slam",
+       "attract"
+      ],
+      "item": "white-herb"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "norman",
+   "name": "종길",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "등화시티",
+   "badge": "밸런스배지",
+   "variants": [
+    [
+     {
+      "species": "spinda",
+      "level": 27,
+      "iv": 24,
+      "moves": [
+       "teeter-dance",
+       "psybeam",
+       "facade",
+       "encore"
+      ]
+     },
+     {
+      "species": "vigoroth",
+      "level": 27,
+      "iv": 24,
+      "moves": [
+       "slash",
+       "facade",
+       "encore",
+       "feint-attack"
+      ]
+     },
+     {
+      "species": "linoone",
+      "level": 29,
+      "iv": 24,
+      "moves": [
+       "slash",
+       "belly-drum",
+       "facade",
+       "headbutt"
+      ]
+     },
+     {
+      "species": "slaking",
+      "level": 31,
+      "iv": 30,
+      "moves": [
+       "counter",
+       "yawn",
+       "facade",
+       "feint-attack"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "winona",
+   "name": "은송",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "검방울시티",
+   "badge": "페더배지",
+   "variants": [
+    [
+     {
+      "species": "swablu",
+      "level": 29,
+      "iv": 25,
+      "moves": [
+       "perish-song",
+       "mirror-move",
+       "safeguard",
+       "aerial-ace"
+      ]
+     },
+     {
+      "species": "tropius",
+      "level": 29,
+      "iv": 25,
+      "moves": [
+       "sunny-day",
+       "aerial-ace",
+       "solar-beam",
+       "synthesis"
+      ]
+     },
+     {
+      "species": "pelipper",
+      "level": 30,
+      "iv": 25,
+      "moves": [
+       "water-gun",
+       "supersonic",
+       "protect",
+       "aerial-ace"
+      ]
+     },
+     {
+      "species": "skarmory",
+      "level": 31,
+      "iv": 26,
+      "moves": [
+       "sand-attack",
+       "fury-attack",
+       "steel-wing",
+       "aerial-ace"
+      ]
+     },
+     {
+      "species": "altaria",
+      "level": 33,
+      "iv": 31,
+      "moves": [
+       "earthquake",
+       "dragon-breath",
+       "dragon-dance",
+       "aerial-ace"
+      ],
+      "item": "oran-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "tate-and-liza",
+   "name": "풍&란",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "이끼시티",
+   "badge": "마인드배지",
+   "variants": [
+    [
+     {
+      "species": "claydol",
+      "level": 41,
+      "iv": 30,
+      "moves": [
+       "earthquake",
+       "ancient-power",
+       "psychic",
+       "light-screen"
+      ]
+     },
+     {
+      "species": "xatu",
+      "level": 41,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "sunny-day",
+       "confuse-ray",
+       "calm-mind"
+      ]
+     },
+     {
+      "species": "lunatone",
+      "level": 42,
+      "iv": 30,
+      "moves": [
+       "light-screen",
+       "psychic",
+       "hypnosis",
+       "calm-mind"
+      ],
+      "item": "sitrus-berry"
+     },
+     {
+      "species": "solrock",
+      "level": 42,
+      "iv": 30,
+      "moves": [
+       "sunny-day",
+       "solar-beam",
+       "psychic",
+       "flamethrower"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "juan",
+   "name": "아단",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "루네시티",
+   "badge": "레인배지",
+   "variants": [
+    [
+     {
+      "species": "luvdisc",
+      "level": 41,
+      "iv": 24,
+      "moves": [
+       "water-pulse",
+       "attract",
+       "sweet-kiss",
+       "flail"
+      ]
+     },
+     {
+      "species": "whiscash",
+      "level": 41,
+      "iv": 24,
+      "moves": [
+       "rain-dance",
+       "water-pulse",
+       "amnesia",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "sealeo",
+      "level": 43,
+      "iv": 24,
+      "moves": [
+       "encore",
+       "body-slam",
+       "aurora-beam",
+       "water-pulse"
+      ]
+     },
+     {
+      "species": "crawdaunt",
+      "level": 43,
+      "iv": 24,
+      "moves": [
+       "water-pulse",
+       "crabhammer",
+       "taunt",
+       "leer"
+      ]
+     },
+     {
+      "species": "kingdra",
+      "level": 46,
+      "iv": 30,
+      "moves": [
+       "water-pulse",
+       "double-team",
+       "ice-beam",
+       "rest"
+      ],
+      "item": "chesto-berry"
+     }
+    ]
+   ]
+  }
+ ],
+ "kanto-frlg": [
+  {
+   "id": "brock",
+   "name": "웅",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "회색시티",
+   "badge": "그레이배지",
+   "variants": [
+    [
+     {
+      "species": "geodude",
+      "level": 12,
+      "iv": 0,
+      "moves": [
+       "tackle",
+       "defense-curl"
+      ]
+     },
+     {
+      "species": "onix",
+      "level": 14,
+      "iv": 0,
+      "moves": [
+       "tackle",
+       "bind",
+       "rock-tomb"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "misty",
+   "name": "이슬",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "블루시티",
+   "badge": "블루배지",
+   "variants": [
+    [
+     {
+      "species": "staryu",
+      "level": 18,
+      "iv": 0,
+      "moves": [
+       "tackle",
+       "harden",
+       "recover",
+       "water-pulse"
+      ]
+     },
+     {
+      "species": "starmie",
+      "level": 21,
+      "iv": 0,
+      "moves": [
+       "swift",
+       "recover",
+       "rapid-spin",
+       "water-pulse"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "lt-surge",
+   "name": "마티스",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "갈색시티",
+   "badge": "오렌지배지",
+   "variants": [
+    [
+     {
+      "species": "voltorb",
+      "level": 21,
+      "iv": 0,
+      "moves": [
+       "sonic-boom",
+       "tackle",
+       "screech",
+       "shock-wave"
+      ]
+     },
+     {
+      "species": "pikachu",
+      "level": 18,
+      "iv": 0,
+      "moves": [
+       "quick-attack",
+       "thunder-wave",
+       "double-team",
+       "shock-wave"
+      ]
+     },
+     {
+      "species": "raichu",
+      "level": 24,
+      "iv": 0,
+      "moves": [
+       "quick-attack",
+       "thunder-wave",
+       "double-team",
+       "shock-wave"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "erika",
+   "name": "민화",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "무지개시티",
+   "badge": "레인보우배지",
+   "variants": [
+    [
+     {
+      "species": "victreebel",
+      "level": 29,
+      "iv": 0,
+      "moves": [
+       "stun-spore",
+       "acid",
+       "poison-powder",
+       "giga-drain"
+      ]
+     },
+     {
+      "species": "tangela",
+      "level": 24,
+      "iv": 0,
+      "moves": [
+       "poison-powder",
+       "constrict",
+       "ingrain",
+       "giga-drain"
+      ]
+     },
+     {
+      "species": "vileplume",
+      "level": 29,
+      "iv": 0,
+      "moves": [
+       "sleep-powder",
+       "acid",
+       "stun-spore",
+       "giga-drain"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "koga",
+   "name": "독수",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "연분홍시티",
+   "badge": "핑크배지",
+   "variants": [
+    [
+     {
+      "species": "koffing",
+      "level": 37,
+      "iv": 0,
+      "moves": [
+       "self-destruct",
+       "sludge",
+       "smokescreen",
+       "toxic"
+      ]
+     },
+     {
+      "species": "muk",
+      "level": 39,
+      "iv": 0,
+      "moves": [
+       "minimize",
+       "sludge",
+       "acid-armor",
+       "toxic"
+      ]
+     },
+     {
+      "species": "koffing",
+      "level": 37,
+      "iv": 0,
+      "moves": [
+       "self-destruct",
+       "sludge",
+       "smokescreen",
+       "toxic"
+      ]
+     },
+     {
+      "species": "weezing",
+      "level": 43,
+      "iv": 0,
+      "moves": [
+       "tackle",
+       "sludge",
+       "smokescreen",
+       "toxic"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "sabrina",
+   "name": "초련",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "노랑시티",
+   "badge": "골드배지",
+   "variants": [
+    [
+     {
+      "species": "kadabra",
+      "level": 38,
+      "iv": 0,
+      "moves": [
+       "psybeam",
+       "reflect",
+       "future-sight",
+       "calm-mind"
+      ]
+     },
+     {
+      "species": "mr-mime",
+      "level": 37,
+      "iv": 0,
+      "moves": [
+       "barrier",
+       "psybeam",
+       "baton-pass",
+       "calm-mind"
+      ]
+     },
+     {
+      "species": "venomoth",
+      "level": 38,
+      "iv": 0,
+      "moves": [
+       "psybeam",
+       "gust",
+       "leech-life",
+       "supersonic"
+      ]
+     },
+     {
+      "species": "alakazam",
+      "level": 43,
+      "iv": 0,
+      "moves": [
+       "psychic",
+       "recover",
+       "future-sight",
+       "calm-mind"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "blaine",
+   "name": "강연",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "홍련마을",
+   "badge": "크림슨배지",
+   "alias": "홍련섬",
+   "variants": [
+    [
+     {
+      "species": "growlithe",
+      "level": 42,
+      "iv": 0,
+      "moves": [
+       "bite",
+       "roar",
+       "take-down",
+       "fire-blast"
+      ]
+     },
+     {
+      "species": "ponyta",
+      "level": 40,
+      "iv": 0,
+      "moves": [
+       "stomp",
+       "bounce",
+       "fire-spin",
+       "fire-blast"
+      ]
+     },
+     {
+      "species": "rapidash",
+      "level": 42,
+      "iv": 0,
+      "moves": [
+       "stomp",
+       "bounce",
+       "fire-spin",
+       "fire-blast"
+      ]
+     },
+     {
+      "species": "arcanine",
+      "level": 47,
+      "iv": 0,
+      "moves": [
+       "bite",
+       "roar",
+       "take-down",
+       "fire-blast"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "giovanni",
+   "name": "비주기",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "상록시티",
+   "badge": "그린배지",
+   "others": true,
+   "variants": [
+    [
+     {
+      "species": "rhyhorn",
+      "level": 45,
+      "iv": 0,
+      "moves": [
+       "take-down",
+       "rock-blast",
+       "scary-face",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "dugtrio",
+      "level": 42,
+      "iv": 0,
+      "moves": [
+       "slash",
+       "sand-tomb",
+       "mud-slap",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "nidoqueen",
+      "level": 44,
+      "iv": 0,
+      "moves": [
+       "body-slam",
+       "double-kick",
+       "poison-sting",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "nidoking",
+      "level": 45,
+      "iv": 0,
+      "moves": [
+       "thrash",
+       "double-kick",
+       "poison-sting",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "rhyhorn",
+      "level": 50,
+      "iv": 0,
+      "moves": [
+       "take-down",
+       "rock-blast",
+       "scary-face",
+       "earthquake"
+      ]
+     }
+    ]
+   ]
+  }
+ ],
+ "sinnoh-dp": [
+  {
+   "id": "roark",
+   "name": "강석",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "무쇠시티",
+   "badge": "콜배지",
+   "variants": [
+    [
+     {
+      "species": "geodude",
+      "level": 12,
+      "iv": 6,
+      "moves": [
+       "stealth-rock",
+       "rock-throw"
+      ]
+     },
+     {
+      "species": "onix",
+      "level": 12,
+      "iv": 6,
+      "moves": [
+       "stealth-rock",
+       "rock-throw",
+       "screech"
+      ]
+     },
+     {
+      "species": "cranidos",
+      "level": 14,
+      "iv": 6,
+      "moves": [
+       "headbutt",
+       "pursuit",
+       "leer"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "gardenia",
+   "name": "유채",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "영원시티",
+   "badge": "포레스트배지",
+   "variants": [
+    [
+     {
+      "species": "cherubi",
+      "level": 19,
+      "iv": 6,
+      "moves": [
+       "grass-knot",
+       "leech-seed",
+       "growth",
+       "safeguard"
+      ]
+     },
+     {
+      "species": "turtwig",
+      "level": 19,
+      "iv": 6,
+      "moves": [
+       "grass-knot",
+       "razor-leaf",
+       "withdraw",
+       "reflect"
+      ]
+     },
+     {
+      "species": "roserade",
+      "level": 22,
+      "iv": 6,
+      "moves": [
+       "grass-knot",
+       "magical-leaf",
+       "poison-sting",
+       "stun-spore"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "maylene",
+   "name": "자두",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "장막시티",
+   "badge": "코블배지",
+   "variants": [
+    [
+     {
+      "species": "meditite",
+      "level": 27,
+      "iv": 12,
+      "moves": [
+       "drain-punch",
+       "confusion",
+       "meditate",
+       "detect"
+      ]
+     },
+     {
+      "species": "machoke",
+      "level": 27,
+      "iv": 12,
+      "moves": [
+       "brick-break",
+       "rock-tomb",
+       "leer",
+       "foresight"
+      ]
+     },
+     {
+      "species": "lucario",
+      "level": 30,
+      "iv": 12,
+      "moves": [
+       "drain-punch",
+       "force-palm",
+       "metal-claw",
+       "bone-rush"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "wake",
+   "name": "맥시",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "들판시티",
+   "badge": "펜배지",
+   "variants": [
+    [
+     {
+      "species": "gyarados",
+      "level": 27,
+      "iv": 12,
+      "moves": [
+       "brine",
+       "dragon-rage",
+       "bite",
+       "swagger"
+      ]
+     },
+     {
+      "species": "quagsire",
+      "level": 27,
+      "iv": 12,
+      "moves": [
+       "mud-bomb",
+       "slam",
+       "mud-sport",
+       "tail-whip"
+      ]
+     },
+     {
+      "species": "floatzel",
+      "level": 30,
+      "iv": 12,
+      "moves": [
+       "brine",
+       "ice-fang",
+       "pursuit",
+       "swift"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "fantina",
+   "name": "멜리사",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "연고시티",
+   "badge": "렐릭배지",
+   "variants": [
+    [
+     {
+      "species": "drifblim",
+      "level": 32,
+      "iv": 18,
+      "moves": [
+       "ominous-wind",
+       "gust",
+       "astonish",
+       "minimize"
+      ]
+     },
+     {
+      "species": "gengar",
+      "level": 34,
+      "iv": 18,
+      "moves": [
+       "shadow-claw",
+       "poison-jab",
+       "spite",
+       "confuse-ray"
+      ]
+     },
+     {
+      "species": "mismagius",
+      "level": 36,
+      "iv": 18,
+      "moves": [
+       "shadow-ball",
+       "psybeam",
+       "magical-leaf",
+       "confuse-ray"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "byron",
+   "name": "동관",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "운하시티",
+   "badge": "마인배지",
+   "alias": "미오시티",
+   "variants": [
+    [
+     {
+      "species": "bronzor",
+      "level": 36,
+      "iv": 18,
+      "moves": [
+       "flash-cannon",
+       "extrasensory",
+       "confuse-ray",
+       "hypnosis"
+      ]
+     },
+     {
+      "species": "steelix",
+      "level": 36,
+      "iv": 18,
+      "moves": [
+       "gyro-ball",
+       "ice-fang",
+       "dragon-breath",
+       "sandstorm"
+      ]
+     },
+     {
+      "species": "bastiodon",
+      "level": 39,
+      "iv": 18,
+      "moves": [
+       "flash-cannon",
+       "ancient-power",
+       "iron-defense",
+       "rest"
+      ],
+      "item": "chesto-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "candice",
+   "name": "무청",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "선단시티",
+   "badge": "아이시클배지",
+   "variants": [
+    [
+     {
+      "species": "snover",
+      "level": 38,
+      "iv": 24,
+      "moves": [
+       "avalanche",
+       "razor-leaf",
+       "ingrain",
+       "leer"
+      ]
+     },
+     {
+      "species": "sneasel",
+      "level": 38,
+      "iv": 24,
+      "moves": [
+       "avalanche",
+       "slash",
+       "feint-attack",
+       "taunt"
+      ]
+     },
+     {
+      "species": "medicham",
+      "level": 40,
+      "iv": 24,
+      "moves": [
+       "ice-punch",
+       "force-palm",
+       "detect",
+       "bulk-up"
+      ]
+     },
+     {
+      "species": "abomasnow",
+      "level": 42,
+      "iv": 24,
+      "moves": [
+       "avalanche",
+       "wood-hammer",
+       "grass-whistle",
+       "swagger"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "volkner",
+   "name": "전진",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "물가시티",
+   "badge": "비콘배지",
+   "variants": [
+    [
+     {
+      "species": "raichu",
+      "level": 46,
+      "iv": 24,
+      "moves": [
+       "charge-beam",
+       "brick-break",
+       "thunder-wave",
+       "light-screen"
+      ]
+     },
+     {
+      "species": "ambipom",
+      "level": 47,
+      "iv": 24,
+      "moves": [
+       "shock-wave",
+       "agility",
+       "nasty-plot",
+       "baton-pass"
+      ]
+     },
+     {
+      "species": "octillery",
+      "level": 47,
+      "iv": 24,
+      "moves": [
+       "charge-beam",
+       "octazooka",
+       "aurora-beam",
+       "bullet-seed"
+      ]
+     },
+     {
+      "species": "luxray",
+      "level": 49,
+      "iv": 24,
+      "moves": [
+       "charge-beam",
+       "thunder-fang",
+       "crunch",
+       "thunder-wave"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  }
+ ],
+ "sinnoh-pt": [
+  {
+   "id": "roark",
+   "name": "강석",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "무쇠시티",
+   "badge": "콜배지",
+   "variants": [
+    [
+     {
+      "species": "geodude",
+      "level": 12,
+      "iv": 6,
+      "moves": [
+       "stealth-rock",
+       "rock-throw"
+      ]
+     },
+     {
+      "species": "onix",
+      "level": 12,
+      "iv": 6,
+      "moves": [
+       "stealth-rock",
+       "rock-throw",
+       "screech"
+      ]
+     },
+     {
+      "species": "cranidos",
+      "level": 14,
+      "iv": 6,
+      "moves": [
+       "headbutt",
+       "pursuit",
+       "leer"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "gardenia",
+   "name": "유채",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "영원시티",
+   "badge": "포레스트배지",
+   "variants": [
+    [
+     {
+      "species": "turtwig",
+      "level": 20,
+      "iv": 6,
+      "moves": [
+       "grass-knot",
+       "razor-leaf",
+       "sunny-day",
+       "reflect"
+      ]
+     },
+     {
+      "species": "cherrim",
+      "level": 20,
+      "iv": 6,
+      "moves": [
+       "grass-knot",
+       "leech-seed",
+       "magical-leaf",
+       "safeguard"
+      ]
+     },
+     {
+      "species": "roserade",
+      "level": 22,
+      "iv": 6,
+      "moves": [
+       "grass-knot",
+       "magical-leaf",
+       "poison-sting",
+       "stun-spore"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "fantina",
+   "name": "멜리사",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "연고시티",
+   "badge": "렐릭배지",
+   "variants": [
+    [
+     {
+      "species": "duskull",
+      "level": 24,
+      "iv": 12,
+      "moves": [
+       "will-o-wisp",
+       "pursuit",
+       "shadow-sneak",
+       "future-sight"
+      ]
+     },
+     {
+      "species": "haunter",
+      "level": 24,
+      "iv": 12,
+      "moves": [
+       "shadow-claw",
+       "sucker-punch",
+       "hypnosis",
+       "confuse-ray"
+      ]
+     },
+     {
+      "species": "mismagius",
+      "level": 26,
+      "iv": 12,
+      "moves": [
+       "shadow-ball",
+       "psybeam",
+       "magical-leaf",
+       "confuse-ray"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "maylene",
+   "name": "자두",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "장막시티",
+   "badge": "코블배지",
+   "variants": [
+    [
+     {
+      "species": "meditite",
+      "level": 28,
+      "iv": 24,
+      "moves": [
+       "drain-punch",
+       "confusion",
+       "rock-tomb",
+       "fake-out"
+      ]
+     },
+     {
+      "species": "machoke",
+      "level": 29,
+      "iv": 24,
+      "moves": [
+       "karate-chop",
+       "rock-tomb",
+       "strength",
+       "focus-energy"
+      ]
+     },
+     {
+      "species": "lucario",
+      "level": 32,
+      "iv": 24,
+      "moves": [
+       "drain-punch",
+       "force-palm",
+       "metal-claw",
+       "bone-rush"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "wake",
+   "name": "맥시",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "들판시티",
+   "badge": "펜배지",
+   "variants": [
+    [
+     {
+      "species": "gyarados",
+      "level": 33,
+      "iv": 18,
+      "moves": [
+       "waterfall",
+       "brine",
+       "bite",
+       "twister"
+      ]
+     },
+     {
+      "species": "quagsire",
+      "level": 34,
+      "iv": 18,
+      "moves": [
+       "mud-shot",
+       "rock-tomb",
+       "water-pulse",
+       "yawn"
+      ]
+     },
+     {
+      "species": "floatzel",
+      "level": 37,
+      "iv": 18,
+      "moves": [
+       "brine",
+       "ice-fang",
+       "crunch",
+       "aqua-jet"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "byron",
+   "name": "동관",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "운하시티",
+   "badge": "마인배지",
+   "alias": "미오시티",
+   "variants": [
+    [
+     {
+      "species": "magneton",
+      "level": 37,
+      "iv": 24,
+      "moves": [
+       "flash-cannon",
+       "thunderbolt",
+       "tri-attack",
+       "metal-sound"
+      ]
+     },
+     {
+      "species": "steelix",
+      "level": 38,
+      "iv": 24,
+      "moves": [
+       "flash-cannon",
+       "ice-fang",
+       "earthquake",
+       "sandstorm"
+      ]
+     },
+     {
+      "species": "bastiodon",
+      "level": 41,
+      "iv": 24,
+      "moves": [
+       "metal-burst",
+       "stone-edge",
+       "iron-defense",
+       "taunt"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "candice",
+   "name": "무청",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "선단시티",
+   "badge": "아이시클배지",
+   "variants": [
+    [
+     {
+      "species": "sneasel",
+      "level": 40,
+      "iv": 30,
+      "moves": [
+       "slash",
+       "aerial-ace",
+       "feint-attack",
+       "ice-shard"
+      ]
+     },
+     {
+      "species": "piloswine",
+      "level": 40,
+      "iv": 30,
+      "moves": [
+       "avalanche",
+       "stone-edge",
+       "earthquake",
+       "hail"
+      ]
+     },
+     {
+      "species": "abomasnow",
+      "level": 42,
+      "iv": 30,
+      "moves": [
+       "avalanche",
+       "wood-hammer",
+       "water-pulse",
+       "focus-blast"
+      ]
+     },
+     {
+      "species": "froslass",
+      "level": 44,
+      "iv": 30,
+      "moves": [
+       "blizzard",
+       "double-team",
+       "shadow-ball",
+       "psychic"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "volkner",
+   "name": "전진",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "물가시티",
+   "badge": "비콘배지",
+   "variants": [
+    [
+     {
+      "species": "jolteon",
+      "level": 46,
+      "iv": 30,
+      "moves": [
+       "thunder-wave",
+       "charge-beam",
+       "iron-tail",
+       "quick-attack"
+      ]
+     },
+     {
+      "species": "raichu",
+      "level": 46,
+      "iv": 30,
+      "moves": [
+       "charge-beam",
+       "focus-blast",
+       "signal-beam",
+       "quick-attack"
+      ]
+     },
+     {
+      "species": "luxray",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "ice-fang",
+       "thunder-fang",
+       "crunch",
+       "fire-fang"
+      ]
+     },
+     {
+      "species": "electivire",
+      "level": 50,
+      "iv": 303,
+      "moves": [
+       "thunder-punch",
+       "fire-punch",
+       "quick-attack",
+       "giga-impact"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  }
+ ],
+ "johto-hgss": [
+  {
+   "id": "falkner",
+   "name": "비상",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "도라지시티",
+   "badge": "윙배지",
+   "variants": [
+    [
+     {
+      "species": "pidgey",
+      "level": 9,
+      "iv": 6,
+      "moves": [
+       "tackle",
+       "sand-attack"
+      ]
+     },
+     {
+      "species": "pidgeotto",
+      "level": 13,
+      "iv": 6,
+      "moves": [
+       "tackle",
+       "roost",
+       "gust"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "bugsy",
+   "name": "호일",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "고동마을",
+   "badge": "인섹트배지",
+   "variants": [
+    [
+     {
+      "species": "scyther",
+      "level": 17,
+      "iv": 9,
+      "moves": [
+       "quick-attack",
+       "leer",
+       "u-turn",
+       "focus-energy"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 2
+     },
+     {
+      "species": "kakuna",
+      "level": 15,
+      "iv": 9,
+      "moves": [
+       "poison-sting"
+      ]
+     },
+     {
+      "species": "metapod",
+      "level": 15,
+      "iv": 9,
+      "moves": [
+       "tackle"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "whitney",
+   "name": "꼭두",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "금빛시티",
+   "badge": "레귤러배지",
+   "variants": [
+    [
+     {
+      "species": "clefairy",
+      "level": 17,
+      "iv": 12,
+      "moves": [
+       "double-slap",
+       "mimic",
+       "encore",
+       "metronome"
+      ]
+     },
+     {
+      "species": "miltank",
+      "level": 19,
+      "iv": 12,
+      "moves": [
+       "rollout",
+       "attract",
+       "stomp",
+       "milk-drink"
+      ],
+      "item": "lum-berry",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "morty",
+   "name": "유빈",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "인주시티",
+   "badge": "팬텀배지",
+   "variants": [
+    [
+     {
+      "species": "gastly",
+      "level": 21,
+      "iv": 12,
+      "moves": [
+       "lick",
+       "spite",
+       "mean-look",
+       "curse"
+      ]
+     },
+     {
+      "species": "haunter",
+      "level": 21,
+      "iv": 12,
+      "moves": [
+       "hypnosis",
+       "dream-eater",
+       "curse",
+       "nightmare"
+      ]
+     },
+     {
+      "species": "gengar",
+      "level": 25,
+      "iv": 12,
+      "moves": [
+       "hypnosis",
+       "shadow-ball",
+       "mean-look",
+       "sucker-punch"
+      ],
+      "item": "sitrus-berry"
+     },
+     {
+      "species": "haunter",
+      "level": 23,
+      "iv": 12,
+      "moves": [
+       "curse",
+       "mean-look",
+       "sucker-punch",
+       "night-shade"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "chuck",
+   "name": "사도",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "진청시티",
+   "badge": "쇼크배지",
+   "variants": [
+    [
+     {
+      "species": "primeape",
+      "level": 29,
+      "iv": 18,
+      "moves": [
+       "leer",
+       "double-team",
+       "focus-punch",
+       "rock-slide"
+      ]
+     },
+     {
+      "species": "poliwrath",
+      "level": 31,
+      "iv": 18,
+      "moves": [
+       "hypnosis",
+       "surf",
+       "focus-punch",
+       "body-slam"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "jasmine",
+   "name": "규리",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "담청시티",
+   "badge": "스틸배지",
+   "variants": [
+    [
+     {
+      "species": "magnemite",
+      "level": 30,
+      "iv": 18,
+      "moves": [
+       "thunderbolt",
+       "supersonic",
+       "sonic-boom",
+       "thunder-wave"
+      ]
+     },
+     {
+      "species": "magnemite",
+      "level": 30,
+      "iv": 18,
+      "moves": [
+       "thunderbolt",
+       "supersonic",
+       "sonic-boom",
+       "thunder-wave"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "steelix",
+      "level": 35,
+      "iv": 18,
+      "moves": [
+       "screech",
+       "sandstorm",
+       "rock-throw",
+       "iron-tail"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "pryce",
+   "name": "류옹",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "황토마을",
+   "badge": "아이스배지",
+   "variants": [
+    [
+     {
+      "species": "seel",
+      "level": 30,
+      "iv": 18,
+      "moves": [
+       "snore",
+       "hail",
+       "icy-wind",
+       "rest"
+      ]
+     },
+     {
+      "species": "dewgong",
+      "level": 32,
+      "iv": 18,
+      "moves": [
+       "sleep-talk",
+       "ice-shard",
+       "aurora-beam",
+       "rest"
+      ]
+     },
+     {
+      "species": "piloswine",
+      "level": 34,
+      "iv": 18,
+      "moves": [
+       "hail",
+       "ice-fang",
+       "mud-bomb",
+       "blizzard"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "clair",
+   "name": "이향",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "검은먹시티",
+   "badge": "라이징배지",
+   "variants": [
+    [
+     {
+      "species": "gyarados",
+      "level": 38,
+      "iv": 24,
+      "moves": [
+       "twister",
+       "dragon-rage",
+       "bite",
+       "dragon-pulse"
+      ]
+     },
+     {
+      "species": "dragonair",
+      "level": 38,
+      "iv": 24,
+      "moves": [
+       "thunder-wave",
+       "fire-blast",
+       "slam",
+       "dragon-pulse"
+      ]
+     },
+     {
+      "species": "dragonair",
+      "level": 38,
+      "iv": 24,
+      "moves": [
+       "thunder-wave",
+       "aqua-tail",
+       "slam",
+       "dragon-pulse"
+      ]
+     },
+     {
+      "species": "kingdra",
+      "level": 41,
+      "iv": 24,
+      "moves": [
+       "smokescreen",
+       "hydro-pump",
+       "hyper-beam",
+       "dragon-pulse"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "lt-surge",
+   "name": "마티스",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "갈색시티",
+   "badge": "오렌지배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "raichu",
+      "level": 51,
+      "iv": 24,
+      "moves": [
+       "thunder-wave",
+       "quick-attack",
+       "shock-wave",
+       "double-team"
+      ]
+     },
+     {
+      "species": "electrode",
+      "level": 47,
+      "iv": 24,
+      "moves": [
+       "thunder-wave",
+       "double-team",
+       "shock-wave",
+       "light-screen"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "magneton",
+      "level": 47,
+      "iv": 24,
+      "moves": [
+       "supersonic",
+       "double-team",
+       "shock-wave",
+       "mirror-shot"
+      ]
+     },
+     {
+      "species": "electrode",
+      "level": 47,
+      "iv": 24,
+      "moves": [
+       "screech",
+       "double-team",
+       "self-destruct",
+       "charge-beam"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "electabuzz",
+      "level": 53,
+      "iv": 24,
+      "moves": [
+       "quick-attack",
+       "shock-wave",
+       "light-screen",
+       "low-kick"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "sabrina",
+   "name": "초련",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "노랑시티",
+   "badge": "골드배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "espeon",
+      "level": 53,
+      "iv": 24,
+      "moves": [
+       "shadow-ball",
+       "skill-swap",
+       "calm-mind",
+       "psychic"
+      ]
+     },
+     {
+      "species": "mr-mime",
+      "level": 53,
+      "iv": 24,
+      "moves": [
+       "mimic",
+       "light-screen",
+       "skill-swap",
+       "psychic"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "alakazam",
+      "level": 55,
+      "iv": 24,
+      "moves": [
+       "skill-swap",
+       "psychic",
+       "energy-ball",
+       "reflect"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "erika",
+   "name": "민화",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "무지개시티",
+   "badge": "레인보우배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "jumpluff",
+      "level": 51,
+      "iv": 24,
+      "moves": [
+       "u-turn",
+       "leech-seed",
+       "sunny-day",
+       "giga-drain"
+      ]
+     },
+     {
+      "species": "tangela",
+      "level": 52,
+      "iv": 24,
+      "moves": [
+       "ancient-power",
+       "wring-out",
+       "giga-drain",
+       "sleep-powder"
+      ]
+     },
+     {
+      "species": "victreebel",
+      "level": 56,
+      "iv": 24,
+      "moves": [
+       "sunny-day",
+       "synthesis",
+       "grass-knot",
+       "leaf-storm"
+      ]
+     },
+     {
+      "species": "bellossom",
+      "level": 56,
+      "iv": 24,
+      "moves": [
+       "sunny-day",
+       "synthesis",
+       "giga-drain",
+       "solar-beam"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "misty",
+   "name": "이슬",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "블루시티",
+   "badge": "블루배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "golduck",
+      "level": 49,
+      "iv": 24,
+      "moves": [
+       "water-pulse",
+       "disable",
+       "psych-up",
+       "psychic"
+      ]
+     },
+     {
+      "species": "quagsire",
+      "level": 49,
+      "iv": 24,
+      "moves": [
+       "water-pulse",
+       "amnesia",
+       "earthquake",
+       "rain-dance"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "lapras",
+      "level": 52,
+      "iv": 24,
+      "moves": [
+       "water-pulse",
+       "sing",
+       "ice-beam",
+       "body-slam"
+      ]
+     },
+     {
+      "species": "starmie",
+      "level": 54,
+      "iv": 24,
+      "moves": [
+       "water-pulse",
+       "confuse-ray",
+       "recover",
+       "ice-beam"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "brock",
+   "name": "웅",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "회색시티",
+   "badge": "그레이배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "graveler",
+      "level": 51,
+      "iv": 24,
+      "moves": [
+       "defense-curl",
+       "rock-slide",
+       "rollout",
+       "earthquake"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "rhyhorn",
+      "level": 51,
+      "iv": 24,
+      "moves": [
+       "sandstorm",
+       "scary-face",
+       "earthquake",
+       "horn-drill"
+      ]
+     },
+     {
+      "species": "omastar",
+      "level": 53,
+      "iv": 24,
+      "moves": [
+       "ancient-power",
+       "brine",
+       "protect",
+       "spike-cannon"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "onix",
+      "level": 54,
+      "iv": 24,
+      "moves": [
+       "iron-tail",
+       "rock-slide",
+       "screech",
+       "sandstorm"
+      ],
+      "item": "sitrus-berry"
+     },
+     {
+      "species": "kabutops",
+      "level": 52,
+      "iv": 24,
+      "moves": [
+       "rock-slide",
+       "aqua-jet",
+       "endure",
+       "giga-drain"
+      ],
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "janine",
+   "name": "도희",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "연분홍시티",
+   "badge": "핑크배지",
+   "postgame": true,
+   "variants": [
+    [
+     {
+      "species": "crobat",
+      "level": 47,
+      "iv": 24,
+      "moves": [
+       "screech",
+       "supersonic",
+       "confuse-ray",
+       "wing-attack"
+      ]
+     },
+     {
+      "species": "weezing",
+      "level": 44,
+      "iv": 24,
+      "moves": [
+       "double-hit",
+       "sludge-bomb",
+       "toxic",
+       "explosion"
+      ]
+     },
+     {
+      "species": "ariados",
+      "level": 47,
+      "iv": 24,
+      "moves": [
+       "scary-face",
+       "poison-jab",
+       "pin-missile",
+       "psychic"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "ariados",
+      "level": 47,
+      "iv": 24,
+      "moves": [
+       "pin-missile",
+       "poison-jab",
+       "swagger",
+       "night-shade"
+      ]
+     },
+     {
+      "species": "venomoth",
+      "level": 50,
+      "iv": 24,
+      "moves": [
+       "sludge-bomb",
+       "double-team",
+       "signal-beam",
+       "psychic"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "blaine",
+   "name": "강연",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "홍련마을",
+   "badge": "크림슨배지",
+   "postgame": true,
+   "alias": "쌍둥이섬",
+   "variants": [
+    [
+     {
+      "species": "magcargo",
+      "level": 54,
+      "iv": 24,
+      "moves": [
+       "sunny-day",
+       "smog",
+       "overheat",
+       "rock-slide"
+      ],
+      "item": "white-herb",
+      "abilitySlot": 2
+     },
+     {
+      "species": "magmar",
+      "level": 54,
+      "iv": 24,
+      "moves": [
+       "thunder-punch",
+       "overheat",
+       "sunny-day",
+       "confuse-ray"
+      ],
+      "item": "white-herb"
+     },
+     {
+      "species": "rapidash",
+      "level": 59,
+      "iv": 24,
+      "moves": [
+       "quick-attack",
+       "flare-blitz",
+       "bounce",
+       "overheat"
+      ],
+      "item": "white-herb",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "blue",
+   "name": "그린",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "상록시티",
+   "badge": "그린배지",
+   "postgame": true,
+   "others": true,
+   "variants": [
+    [
+     {
+      "species": "exeggutor",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "leaf-storm",
+       "psychic",
+       "hypnosis",
+       "trick-room"
+      ]
+     },
+     {
+      "species": "arcanine",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "roar",
+       "dragon-pulse",
+       "flare-blitz",
+       "extreme-speed"
+      ]
+     },
+     {
+      "species": "rhydon",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "megahorn",
+       "stone-edge",
+       "thunder-fang",
+       "earthquake"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "gyarados",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "ice-fang",
+       "waterfall",
+       "dragon-dance",
+       "return"
+      ]
+     },
+     {
+      "species": "machamp",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "dynamic-punch",
+       "earthquake",
+       "stone-edge",
+       "thunder-punch"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "pidgeot",
+      "level": 60,
+      "iv": 30,
+      "moves": [
+       "return",
+       "whirlwind",
+       "air-slash",
+       "mirror-move"
+      ],
+      "item": "sitrus-berry"
+     }
+    ]
+   ]
+  }
+ ]
+}

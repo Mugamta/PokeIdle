@@ -105,7 +105,7 @@ const leagueProg = computed(() => {
   if (!run || !t) return ''
   const n = t.variants[t.champion ? run.variant : 0]?.length ?? 0
   const at = game.enemy?.trainer ? game.enemy.trainer.index + 1 : Math.min(run.mon + 1, n)
-  return `리그 ${run.trainer + 1}/5 · ${t.title} ${t.name} ${at}/${n}`
+  return `${run.gym != null ? '체육관' : `리그 ${run.trainer + 1}/5`} · ${t.title} ${t.name} ${at}/${n}`
 })
 
 // 보스 등장 연출: 새 보스가 나타난 순간에만 재생 (새로고침으로 불러온 보스전은 생략)

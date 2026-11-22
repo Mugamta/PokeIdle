@@ -1,0 +1,135 @@
+// 체육관 관장 데이터 → src/data/gyms.json
+// 사용: node scripts/build-gyms.mjs (public/data/trainers/*.json 을 먼저 만들어 둘 것: build-trainers.mjs)
+//
+// 지방(작품) key → 배지 순서대로 관장. 첫 대전 엔트리만 씀 (재대결 엔트리 제외)
+// 한 지방에 묶인 버전의 관장 엔트리가 다르면 "지방 key:버전" 으로 따로 (src/data/league.ts 의 LEAGUE_VERSIONS 와 같은 id)
+// - town: 체육관 건물이 있는 마을 (src/data/towns.ts 의 이름)
+// - alias: 콘텐츠 목록(src/data/contents.ts)의 장소 이름이 town 과 다를 때
+// - badge: 배지 이름 // 확인필요 (리메이크판 한국어 표기 기준으로 적었으나 확인하지 못함)
+// - others: 다른 관장의 배지를 모두 모아야 도전 가능 (상록 체육관)
+// - postgame: 엔딩 후 체육관 (성도 작품의 관동 체육관). 리그 도전 조건에 들어가지 않음
+import { readFile, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url))
+const SRC = path.join(ROOT, '..', 'public', 'data', 'trainers')
+const OUT = path.join(ROOT, '..', 'src', 'data', 'gyms.json')
+
+/** 원작 데이터에 한국어 이름이 없는 관장 */
+const NAME_KO = { Wake: '맥시' }
+
+// [관장 key, 트레이너 id, 마을, 배지, 추가 정보]
+const kanto = (ids) => [
+  ['brock', ids[0], '회색시티', '그레이배지'],
+  ['misty', ids[1], '블루시티', '블루배지'],
+  ['lt-surge', ids[2], '갈색시티', '오렌지배지'],
+  ['erika', ids[3], '무지개시티', '레인보우배지'],
+  ['koga', ids[4], '연분홍시티', '핑크배지'],
+  ['sabrina', ids[5], '노랑시티', '골드배지'],
+  ['blaine', ids[6], '홍련마을', '크림슨배지', { alias: '홍련섬' }],
+  ['giovanni', ids[7], '상록시티', '그린배지', { others: true }],
+]
+const RBY = ['BROCK_1', 'MISTY_1', 'LT_SURGE_1', 'ERIKA_1', 'KOGA_1', 'SABRINA_1', 'BLAINE_1', 'GIOVANNI_3']
+const FRLG = ['LEADER_BROCK', 'LEADER_MISTY', 'LEADER_LT_SURGE', 'LEADER_ERIKA', 'LEADER_KOGA', 'LEADER_SABRINA', 'LEADER_BLAINE', 'LEADER_GIOVANNI']
+
+const johto = (ids) => [
+  ['falkner', ids[0], '도라지시티', '윙배지'],
+  ['bugsy', ids[1], '고동마을', '인섹트배지'],
+  ['whitney', ids[2], '금빛시티', '레귤러배지'],
+  ['morty', ids[3], '인주시티', '팬텀배지'],
+  ['chuck', ids[4], '진청시티', '쇼크배지'],
+  ['jasmine', ids[5], '담청시티', '스틸배지'],
+  ['pryce', ids[6], '황토마을', '아이스배지'],
+  ['clair', ids[7], '검은먹시티', '라이징배지'],
+  // 엔딩 후 관동 (콘텐츠 목록 순서)
+  ['lt-surge', ids[8], '갈색시티', '오렌지배지', { postgame: true }],
+  ['sabrina', ids[9], '노랑시티', '골드배지', { postgame: true }],
+  ['erika', ids[10], '무지개시티', '레인보우배지', { postgame: true }],
+  ['misty', ids[11], '블루시티', '블루배지', { postgame: true }],
+  ['brock', ids[12], '회색시티', '그레이배지', { postgame: true }],
+  ['janine', ids[13], '연분홍시티', '핑크배지', { postgame: true }],
+  // 원작: 쌍둥이섬 체육관 (화산 폭발 뒤 옮김). 마을 목록에 쌍둥이섬이 없어 홍련마을에 둠
+  ['blaine', ids[14], '홍련마을', '크림슨배지', { postgame: true, alias: '쌍둥이섬' }],
+  ['blue', ids[15], '상록시티', '그린배지', { postgame: true, others: true }],
+]
+const GSC = [
+  'FALKNER_FALKNER1', 'BUGSY_BUGSY1', 'WHITNEY_WHITNEY1', 'MORTY_MORTY1', 'CHUCK_CHUCK1', 'JASMINE_JASMINE1', 'PRYCE_PRYCE1', 'CLAIR_CLAIR1',
+  'LT_SURGE_LT_SURGE1', 'SABRINA_SABRINA1', 'ERIKA_ERIKA1', 'MISTY_MISTY1', 'BROCK_BROCK1', 'JANINE_JANINE1', 'BLAINE_BLAINE1', 'BLUE_BLUE1',
+]
+const HGSS = [
+  'LEADER_FALKNER_FALKNER', 'LEADER_BUGSY_BUGSY', 'LEADER_WHITNEY', 'LEADER_MORTY_MORTY', 'LEADER_CHUCK_CHUCK', 'LEADER_JASMINE_JASMINE', 'LEADER_PRYCE_PRYCE', 'LEADER_CLAIR_CLAIR',
+  'LEADER_LT_SURGE_LT__SURGE', 'LEADER_SABRINA_SABRINA', 'LEADER_ERIKA_ERIKA', 'LEADER_MISTY_MISTY', 'LEADER_BROCK_BROCK', 'LEADER_JANINE_JANINE', 'LEADER_BLAINE_BLAINE', 'LEADER_BLUE_BLUE',
+]
+
+const hoenn = (ids) => [
+  ['roxanne', ids[0], '금탄시티', '스톤배지'],
+  ['brawly', ids[1], '무로마을', '너클배지'],
+  ['wattson', ids[2], '보라시티', '다이나모배지'],
+  ['flannery', ids[3], '용암마을', '히트배지'],
+  ['norman', ids[4], '등화시티', '밸런스배지'],
+  ['winona', ids[5], '검방울시티', '페더배지'],
+  ['tate-and-liza', ids[6], '이끼시티', '마인드배지'],
+  [ids[7] === 'WALLACE' ? 'wallace' : 'juan', ids[7], '루네시티', '레인배지'],
+]
+
+const SINNOH_GYM = {
+  roark: ['무쇠시티', '콜배지'],
+  gardenia: ['영원시티', '포레스트배지'],
+  maylene: ['장막시티', '코블배지'],
+  wake: ['들판시티', '펜배지'],
+  fantina: ['연고시티', '렐릭배지'],
+  byron: ['운하시티', '마인배지', { alias: '미오시티' }],
+  candice: ['선단시티', '아이시클배지'],
+  volkner: ['물가시티', '비콘배지'],
+}
+const sinnoh = (order, idOf) => order.map((k) => [k, idOf(k), ...SINNOH_GYM[k]])
+const DP_ORDER = ['roark', 'gardenia', 'maylene', 'wake', 'fantina', 'byron', 'candice', 'volkner']
+const PT_ORDER = ['roark', 'gardenia', 'fantina', 'maylene', 'wake', 'byron', 'candice', 'volkner']
+
+const GYMS = {
+  'kanto-rby': ['red-blue', kanto(RBY)],
+  'kanto-rby:yellow': ['yellow', kanto(RBY)],
+  'johto-gs': ['gold-silver', johto(GSC)],
+  'johto-c': ['crystal', johto(GSC)],
+  'hoenn-rs': ['ruby-sapphire', hoenn(['ROXANNE', 'BRAWLY', 'WATTSON', 'FLANNERY', 'NORMAN', 'WINONA', 'TATE_AND_LIZA', 'WALLACE'])],
+  'hoenn-e': ['emerald', hoenn(['ROXANNE_1', 'BRAWLY_1', 'WATTSON_1', 'FLANNERY_1', 'NORMAN_1', 'WINONA_1', 'TATE_AND_LIZA_1', 'JUAN_1'])],
+  'kanto-frlg': ['firered-leafgreen', kanto(FRLG)],
+  'sinnoh-dp': ['diamond-pearl', sinnoh(DP_ORDER, (k) => `LEADER_${k.toUpperCase()}_${k.toUpperCase()}`)],
+  'sinnoh-pt': ['platinum', sinnoh(PT_ORDER, (k) => `LEADER_${k.toUpperCase()}`)],
+  'johto-hgss': ['heartgold-soulsilver', johto(HGSS)],
+}
+
+/** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-league.mjs 와 같음) */
+const ivOf = (t, m) => (m.iv != null ? m.iv : t.dv ? Math.min(31, Math.round((t.dv.reduce((a, b) => a + b, 0) / t.dv.length) * 2)) : 0)
+
+function mon(t, m) {
+  const out = { species: m.species, level: m.level, iv: ivOf(t, m) }
+  if (m.moves?.length) out.moves = m.moves
+  if (m.item) out.item = m.item
+  if (typeof m.abilitySlot === 'number') out.abilitySlot = m.abilitySlot
+  return out
+}
+
+const files = {}
+const out = {}
+for (const [key, [file, list]] of Object.entries(GYMS)) {
+  files[file] ??= JSON.parse(await readFile(path.join(SRC, `${file}.json`), 'utf8'))
+  const byId = new Map(files[file].trainers.map((t) => [t.id, t]))
+  out[key] = list.map(([id, tid, town, badge, extra = {}]) => {
+    const t = byId.get(tid)
+    if (!t) throw new Error(`${file}: ${tid} 없음`)
+    return {
+      id,
+      name: t.nameKo ?? NAME_KO[t.name] ?? t.name,
+      title: t.classKo ?? '체육관 관장',
+      champion: false,
+      town,
+      badge,
+      ...extra,
+      variants: [t.team.map((m) => mon(t, m))],
+    }
+  })
+}
+await writeFile(OUT, JSON.stringify(out, null, 1) + '\n')
+console.log(`gyms.json: ${Object.keys(out).length}개 지방, 관장 ${Object.values(out).reduce((n, l) => n + l.length, 0)}명`)

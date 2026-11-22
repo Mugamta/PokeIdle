@@ -10,8 +10,9 @@ import { dexData, loadLearnMethods } from '../src/data/dex'
 import { pickAutoBall, rankAutoBalls } from '../src/data/shop'
 import { useBattleLogStore } from '../src/stores/battleLog'
 import { REGIONS } from '../src/data/stages'
-import { MISSING_TOWNS, townsOf } from '../src/data/towns'
+import { findTown, MISSING_TOWNS, townsOf } from '../src/data/towns'
 import { isPostgameStage, leagueOf, leagueRequiredStages } from '../src/data/league'
+import { badgeId, gymsOf, requiredGyms } from '../src/data/gyms'
 import { KEY_ITEM_GIFTS } from '../src/data/keyItemGifts'
 import { FIELD_GATES, REGION_VGS } from '../src/data/fieldGates'
 import type { RodId } from '../src/data/encounters'
@@ -1306,6 +1307,10 @@ describe('포켓몬 리그', () => {
     game.enemy!.hp = 0
     game.onEnemyFainted()
   }
+  /** 지방의 리그 전 체육관 배지를 모두 줌 */
+  function giveBadges(game: ReturnType<typeof useGameStore>, region: (typeof REGIONS)[number]) {
+    game.badges.push(...requiredGyms(region).map((g) => badgeId(region, g)))
+  }
 
   test('앞 지방 리그를 제패해야 다음 지방에 들어갈 수 있고, 이미 가 본 지방은 열려 있음', () => {
     const game = useGameStore()
@@ -1324,13 +1329,18 @@ describe('포켓몬 리그', () => {
     expect(game.regionLocked(REGIONS[2]!)).toBe(false)
   })
 
-  test('모든 스테이지를 클리어해야 도전 가능, 사천왕 4명 + 챔피언 연전 후 제패하면 다음 지방으로 이동', () => {
+  test('스테이지 클리어 + 배지 8개가 있어야 도전 가능, 사천왕 4명 + 챔피언 연전 후 제패하면 다음 지방으로 이동', () => {
     const game = useGameStore()
     game.validate()
     game.chooseStarter(starter('mewtwo', ['psychic']))
     game.party[0]!.level = 100
     expect(game.startLeague(kanto().key)).toBe(false)
     game.clearedStages = kanto().stages.map((s) => s.id)
+    expect(game.leagueStagesReady(kanto())).toBe(true)
+    expect(game.leagueReady(kanto())).toBe(false)
+    expect(game.missingBadges(kanto()).length).toBe(8)
+    expect(game.startLeague(kanto().key)).toBe(false)
+    giveBadges(game, kanto())
     expect(game.leagueReady(kanto())).toBe(true)
     expect(game.startLeague(kanto().key, false)).toBe(true)
     expect(game.league).toMatchObject({ region: kanto().key, trainer: 0, mon: 0 })
@@ -1368,6 +1378,7 @@ describe('포켓몬 리그', () => {
     game.clearedStages = game.clearedStages.filter((id) => id !== before.id)
     expect(game.leagueReady(kanto())).toBe(false)
     game.clearedStages.push(before.id)
+    giveBadges(game, kanto())
     expect(game.leagueReady(kanto())).toBe(true)
     expect(game.postgameLocked(cave.id)).toBe(true)
     expect(game.stageUnlocked(cave.id)).toBe(false)
@@ -1390,6 +1401,7 @@ describe('포켓몬 리그', () => {
     game.validate()
     game.chooseStarter(starter('mewtwo', ['psychic']))
     game.clearedStages = kanto().stages.map((s) => s.id)
+    giveBadges(game, kanto())
     expect(game.startLeague(kanto().key, false, 'kanto-rby:yellow')).toBe(true)
     expect(game.league).toMatchObject({ region: kanto().key, id: 'kanto-rby:yellow' })
     const here = findStage(game.currentStageId)!.stage
@@ -1409,6 +1421,7 @@ describe('포켓몬 리그', () => {
     game.validate()
     game.chooseStarter(starter())
     game.clearedStages = kanto().stages.map((s) => s.id)
+    giveBadges(game, kanto())
     game.startLeague(kanto().key)
     game.sendLeagueMon()
     beatMon(game)
@@ -1440,6 +1453,73 @@ describe('포켓몬 리그', () => {
     game.caught = stageSpecies(game.stageEncounters(last)!)
     game.onBossCleared(last.id)
     expect(findStage(game.currentStageId)?.region.id).toBe(kanto().id)
+  })
+
+  test('체육관: 마을에 갈 수 있고 도착 조건을 만족해야 도전, 이기면 배지를 받고 원래 자리로', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter('mewtwo', ['psychic']))
+    game.party[0]!.level = 100
+    // 웅(회색 체육관): 상록숲에 도착하기 전엔 도전 불가
+    expect(gymsOf(kanto())[0]!.name).toBe('웅')
+    expect(game.gymLockReason(kanto().key, 0)).not.toBe('')
+    expect(game.startGym(kanto().key, 0)).toBe(false)
+    const forest = kanto().stages.find((s) => s.place === '상록숲')!
+    // 회색시티 바로 앞 스테이지까지 클리어
+    const pewter = findTown(kanto().id, '회색시티')!.town
+    game.clearedStages = kanto().stages.slice(0, pewter.at).map((s) => s.id)
+    game.currentStageId = forest.id
+    expect(game.gymLockReason(kanto().key, 0)).toBe('')
+    expect(game.startGym(kanto().key, 0)).toBe(true)
+    expect(game.league).toMatchObject({ region: kanto().key, gym: 0, trainer: 0, mon: 0 })
+    let guard = 0
+    while (game.league && guard++ < 20) {
+      if (!game.enemy) game.sendLeagueMon()
+      expect(game.enemy?.trainer?.name).toBe('웅')
+      beatMon(game)
+    }
+    expect(game.league).toBeNull()
+    expect(game.badges).toEqual([badgeId(kanto(), gymsOf(kanto())[0]!)])
+    expect(game.currentStageId).toBe(forest.id)
+  })
+
+  test('상록 체육관은 다른 배지 7개가 있어야 도전, 관장전에서 지면 도전이 끝나고 배지는 없음', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter())
+    game.clearedStages = leagueRequiredStages(kanto()).map((s) => s.id)
+    const gyms = gymsOf(kanto())
+    const viridian = gyms.findIndex((g) => g.others)
+    expect(gyms[viridian]!.name).toBe('비주기')
+    expect(game.gymLockReason(kanto().key, viridian)).toContain('7개')
+    game.badges = gyms.filter((g) => !g.others).map((g) => badgeId(kanto(), g))
+    expect(game.gymLockReason(kanto().key, viridian)).toBe('')
+    expect(game.startGym(kanto().key, viridian)).toBe(true)
+    game.retreat()
+    expect(game.league).toBeNull()
+    expect(game.missingBadges(kanto()).length).toBe(1)
+  })
+
+  test('자동 전투 전진 모드: 챔피언로드를 지나면 아직 없는 배지의 체육관에 차례로 도전', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter('mewtwo', ['psychic']))
+    game.party[0]!.level = 100
+    game.autoUnlocked = true
+    game.auto = true
+    const required = leagueRequiredStages(kanto())
+    const last = required[required.length - 1]!
+    game.clearedStages = required.map((s) => s.id)
+    game.currentStageId = last.id
+    game.onBossCleared(last.id)
+    expect(game.league?.gym).toBe(0)
+    let guard = 0
+    while (game.league && guard++ < 200) {
+      if (!game.enemy) game.sendLeagueMon()
+      beatMon(game)
+    }
+    expect(game.missingBadges(kanto())).toEqual([])
+    expect(game.leagueReady(kanto())).toBe(true)
   })
 
   test('저장 데이터의 잘못된 리그 진행은 정리', () => {

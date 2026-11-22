@@ -9,6 +9,8 @@ import { useGameStore } from '../stores/game'
 import { useStageViewStore } from '../stores/stageView'
 import StageDetail from './StageDetail.vue'
 import LeagueDialog from './LeagueDialog.vue'
+import GymDialog from './GymDialog.vue'
+import { badgeId, gymIndexOfContent, gymsOf, requiredGyms } from '../data/gyms'
 import PokeSprite from './PokeSprite.vue'
 import { CONTENT_KIND_LABEL, CONTENT_KINDS, CONTENT_NEED_LABEL, contentsOf, type Content } from '../data/contents'
 
@@ -108,6 +110,19 @@ const currentRegionId = computed(() => findStage(game.currentStageId)?.region.id
 
 /** 리그 도전 창을 띄운 (잠긴) 지방 */
 const leagueFor = ref<Region | null>(null)
+/** 체육관 도전 창 */
+const gymFor = ref<{ region: Region; index: number } | null>(null)
+/** 콘텐츠 목록의 체육관 항목 → 체육관 번호 (관장 데이터가 없으면 -1) */
+const gymIdx = (region: Region, ct: Content) => gymIndexOfContent(region, ct)
+const hasGymBadge = (region: Region, index: number) => {
+  const g = gymsOf(region)[index]
+  return !!g && game.badges.includes(badgeId(region, g))
+}
+/** 리그 도전에 필요한 배지 중 받은 수 / 전체 (관장 데이터가 없으면 null) */
+const badgeCount = (region: Region) => {
+  const list = requiredGyms(region)
+  return list.length ? { have: list.filter((g) => game.badges.includes(badgeId(region, g))).length, all: list.length } : null
+}
 
 function openRegion(region: Region) {
   // 앞 지방의 리그를 제패하지 않은 지방: 리그 도전 창
@@ -253,7 +268,11 @@ watch(
                 CONTENT_NEED_LABEL[ct.need]
               }}</span>
               <span v-if="!contentOpen(ct)" class="tag lock" :title="`${ct.gate}에 도착하면 열립니다`">🔒</span>
-              <span v-else-if="!ct.ready" class="tag soon">준비 중</span>
+              <span v-else-if="!ct.ready && gymIdx(view.region, ct) < 0" class="tag soon">준비 중</span>
+              <template v-if="gymIdx(view.region, ct) >= 0 && contentOpen(ct)">
+                <span v-if="hasGymBadge(view.region, gymIdx(view.region, ct))" class="tag owned">배지</span>
+                <button type="button" class="get" @click="gymFor = { region: view.region, index: gymIdx(view.region, ct) }">도전</button>
+              </template>
               <template v-if="ct.gift && contentOpen(ct)">
                 <span v-if="game.hasKeyItem(ct.gift.item)" class="tag owned">받음</span>
                 <button
@@ -310,6 +329,7 @@ watch(
             <span v-if="region.hidden" class="tag hidden">히든</span>
             <span v-if="game.regionLocked(region)" class="tag league" title="앞 지방의 포켓몬 리그를 제패해야 갈 수 있습니다">🔒 리그</span>
             <span v-if="game.leagueCleared.includes(region.key)" class="tag champ" title="이 지방의 포켓몬 리그를 제패했습니다">리그 제패</span>
+            <span v-else-if="badgeCount(region)" class="tag badge" title="리그 도전에 필요한 체육관 배지">배지 {{ badgeCount(region)!.have }}/{{ badgeCount(region)!.all }}</span>
             <span v-if="game.regionDexDone(region)" class="tag dex" title="모든 스테이지의 출현 포켓몬을 잡았습니다">도감 완성</span>
             <span v-if="game.regionCleared(region)" class="tag cleared" title="모든 스테이지를 클리어했습니다">전부 클리어</span>
           </div>
@@ -322,6 +342,7 @@ watch(
     </li>
   </ul>
   <LeagueDialog v-if="leagueFor" :region="leagueFor" @close="leagueFor = null" />
+  <GymDialog v-if="gymFor" :region="gymFor.region" :index="gymFor.index" @close="gymFor = null" />
 </template>
 
 <style scoped>
@@ -386,6 +407,11 @@ watch(
 
 .tag.champ {
   background: #8a6d00;
+  color: #fff;
+}
+
+.tag.badge {
+  background: #4a3d6e;
   color: #fff;
 }
 

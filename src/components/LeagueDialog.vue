@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { speciesOf } from '../core/battle'
 import { leagueOf, leagueRequiredStages, leaguesOf, requiredLeagueRegion } from '../data/league'
 import { findStage, type Region } from '../data/stages'
+import { badgeId, gymName, requiredGyms } from '../data/gyms'
 import { pickVariant, useGameStore } from '../stores/game'
 import HpBar from './HpBar.vue'
 import PokeSprite from './PokeSprite.vue'
@@ -31,6 +32,10 @@ const ready = computed(() => !!home.value && game.leagueReady(home.value))
 /** 리그 전에 지나야 하는 스테이지 (챔피언로드까지) */
 const required = computed(() => (home.value ? leagueRequiredStages(home.value) : []))
 const clearedCount = computed(() => required.value.filter((st) => game.stageDone(st, home.value!) || game.optionalLocked(st.id)).length)
+const stagesReady = computed(() => !!home.value && game.leagueStagesReady(home.value))
+/** 리그 도전에 필요한 체육관 배지 */
+const gyms = computed(() => (home.value ? requiredGyms(home.value).map((g) => ({ g, owned: game.badges.includes(badgeId(home.value!, g)) })) : []))
+const badgeHave = computed(() => gyms.value.filter((x) => x.owned).length)
 /** 챔피언 엔트리: 지금 선두 포켓몬 기준으로 고름 (도전 중이면 정해진 엔트리) */
 const variant = computed(() => {
   const champ = trainers.value[trainers.value.length - 1]
@@ -70,9 +75,13 @@ const hpOf = (i: number) => {
         <b>{{ region.title }}</b>에 가려면 <b>{{ home.title }}</b>의 포켓몬 리그를 제패해야 합니다.
       </p>
 
-      <p v-if="home && !ready" class="note">
-        먼저 {{ home.title }}의 챔피언로드까지 모든 스테이지를 클리어하세요. ({{ clearedCount }}/{{ required.length }})
-      </p>
+      <template v-if="home && !ready">
+        <p v-if="!stagesReady" class="note">먼저 {{ home.title }}의 챔피언로드까지 모든 스테이지를 클리어하세요. ({{ clearedCount }}/{{ required.length }})</p>
+        <p v-if="badgeHave < gyms.length" class="note">체육관 배지를 모두 모으세요. ({{ badgeHave }}/{{ gyms.length }})</p>
+      </template>
+      <ul v-if="home && gyms.length" class="badges">
+        <li v-for="x in gyms" :key="x.g.id" :class="{ owned: x.owned }" :title="`${gymName(x.g)} 관장 ${x.g.name}`">{{ x.owned ? '●' : '○' }} {{ x.g.badge }}</li>
+      </ul>
 
       <template v-if="home">
         <div v-if="options.length > 1" class="versions" role="group" aria-label="리그 버전">
@@ -147,6 +156,19 @@ const hpOf = (i: number) => {
 .versions button.on {
   font-weight: 700;
   outline: 2px solid currentColor;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: #6a6a76;
+}
+.badges li.owned {
+  color: #ffcb05;
 }
 .overlay {
   position: fixed;

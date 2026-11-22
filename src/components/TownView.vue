@@ -4,6 +4,8 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ro } from '../core/battle'
 import { contentsOf } from '../data/contents'
+import { gymIndexAt } from '../data/gyms'
+import GymDialog from './GymDialog.vue'
 import { giftName, keyItemGiftsOf, type KeyItemGift } from '../data/keyItemGifts'
 import { REMOTE_SHOP_PERK } from '../data/shop'
 import { findStage, REGIONS } from '../data/stages'
@@ -30,8 +32,14 @@ const returnStage = computed(() => findStage(props.visit.returnTo)?.stage)
 const townName = computed(() => props.visit.town || '마을')
 const facilities = computed(() => game.townFacilities(props.visit.region, props.visit.town))
 const region = computed(() => REGIONS.find((r) => r.id === props.visit.region))
-/** 이 마을에 체육관이 있는지 (콘텐츠 목록 기준. 아직 도전할 수 없음) */
-const hasGym = computed(() => !!region.value && contentsOf(region.value.key).some((c) => c.kind === 'gym' && c.place === props.visit.town))
+/** 이 마을의 체육관 번호 (없으면 -1) */
+const gymIndex = computed(() => (region.value ? gymIndexAt(region.value, props.visit.town) : -1))
+/** 체육관 건물이 있는지 (관장 데이터가 없는 지방은 콘텐츠 목록 기준. 아직 도전할 수 없음) */
+const hasGym = computed(
+  () => gymIndex.value >= 0 || (!!region.value && contentsOf(region.value.key).some((c) => c.kind === 'gym' && c.place === props.visit.town)),
+)
+/** 체육관 도전 창을 열었는지 */
+const gymOpen = ref(false)
 /** 이 마을에서 중요한 도구(낚싯대·자전거)·비전머신을 주는 곳들 (원작 위치) */
 const gifts = computed(() => (region.value ? keyItemGiftsOf(region.value.key).filter((g) => g.town === props.visit.town) : []))
 /** 이야기 중인 곳 */
@@ -110,7 +118,10 @@ const LABEL: Record<Building, string> = { center: '포켓몬센터', mart: '프�
 function clickBuilding(kind: Building, g?: KeyItemGift) {
   if (kind === 'center' || kind === 'home') enter('center')
   else if (kind === 'mart') enter('mart')
-  else if (kind === 'gym') toast('체육관 도전은 아직 준비 중입니다')
+  else if (kind === 'gym') {
+    if (gymIndex.value >= 0) gymOpen.value = true
+    else toast('이 지방의 체육관 도전은 아직 준비 중입니다')
+  }
   else if (g) {
     gotGift.value = false
     gift.value = gift.value === g ? null : g
@@ -350,6 +361,7 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
         <p class="perk-desc">{{ REMOTE_SHOP_PERK.desc }}</p>
       </div>
     </template>
+    <GymDialog v-if="gymOpen && region && gymIndex >= 0" :region="region" :index="gymIndex" @close="gymOpen = false" />
   </div>
 </template>
 
