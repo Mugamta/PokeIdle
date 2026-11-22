@@ -54,7 +54,7 @@ const JOHTO = (hgss: boolean): FieldGate[] => [
 const HOENN: FieldGate[] = [
   { place: '뉴보라', moves: ['surf'], side: true }, // 110번도로 물길
   { place: '119번도로', moves: ['surf'] }, // 118번도로 물 건너기
-  { place: '해저동굴', moves: ['dive'] },
+  { place: '해저 동굴', moves: ['dive'] },
   { place: '챔피언로드', moves: ['waterfall'] }, // 루네시티 → 128번수로 → 무지개시티
 ]
 

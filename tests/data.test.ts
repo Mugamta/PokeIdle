@@ -142,6 +142,7 @@ describe('스테이지', () => {
       })
     }
     expect(renameLegacy('Kindle Road (수상)')).toBe('저녁 노을 길 (수상)')
+    expect(renameLegacy('해저동굴 (수상)')).toBe('해저 동굴 (수상)')
     expect(renameLegacy('1번도로 (수상)')).toBe('1번도로 (수상)')
     for (const id of migrateLegacyRegionIds([1, 2, 3, 4, 5, 6, 7, 8, 9]))
       expect(REGIONS.some((r) => r.id === id)).toBe(true)
