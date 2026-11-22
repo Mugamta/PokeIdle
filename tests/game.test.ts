@@ -11,7 +11,7 @@ import { pickAutoBall, rankAutoBalls } from '../src/data/shop'
 import { useBattleLogStore } from '../src/stores/battleLog'
 import { REGIONS } from '../src/data/stages'
 import { MISSING_TOWNS, townsOf } from '../src/data/towns'
-import { leagueOf } from '../src/data/league'
+import { isPostgameStage, leagueOf, leagueRequiredStages } from '../src/data/league'
 import { KEY_ITEM_GIFTS } from '../src/data/keyItemGifts'
 import { FIELD_GATES, REGION_VGS } from '../src/data/fieldGates'
 import type { RodId } from '../src/data/encounters'
@@ -1348,6 +1348,41 @@ describe('포켓몬 리그', () => {
     expect(game.league).toBeNull()
     expect(game.leagueCleared).toContain(kanto().key)
     expect(findStage(game.currentStageId)?.region.id).toBe(johto().id)
+  })
+
+  test('원작대로: 챔피언로드까지만 클리어하면 도전 가능, 엔딩 후 스테이지(블루시티동굴)는 제패 뒤에 열림', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter('mewtwo', ['psychic', 'surf']))
+    game.party[0]!.level = 100
+    const stages = kanto().stages
+    const cave = stages.find((s) => s.place === '블루시티동굴' && s.kind !== 'water')!
+    expect(isPostgameStage(kanto(), cave)).toBe(true)
+    const required = leagueRequiredStages(kanto())
+    expect(required.some((s) => s.place === '블루시티동굴')).toBe(false)
+    expect(required.filter((s) => s.place === '챔피언로드').length).toBe(stages.filter((s) => s.place === '챔피언로드').length)
+    game.clearedStages = required.map((s) => s.id)
+    // 챔피언로드 바로 앞 스테이지 하나만 남으면 아직 도전 불가
+    const roadIdx = stages.findIndex((s) => s.place === '챔피언로드')
+    const before = stages.slice(0, roadIdx).reverse().find((s) => s.kind === 'land' && !s.method)!
+    game.clearedStages = game.clearedStages.filter((id) => id !== before.id)
+    expect(game.leagueReady(kanto())).toBe(false)
+    game.clearedStages.push(before.id)
+    expect(game.leagueReady(kanto())).toBe(true)
+    expect(game.postgameLocked(cave.id)).toBe(true)
+    expect(game.stageUnlocked(cave.id)).toBe(false)
+    expect(game.startLeague(kanto().key, false)).toBe(true)
+    let guard = 0
+    while (game.league && guard++ < 40) {
+      if (!game.enemy) game.sendLeagueMon()
+      beatMon(game)
+    }
+    expect(game.leagueCleared).toContain(kanto().key)
+    expect(game.postgameLocked(cave.id)).toBe(false)
+    // 전진 모드: 다음 지방보다 엔딩 후 스테이지를 먼저
+    const here = findStage(game.currentStageId)!
+    expect(here.region.id).toBe(kanto().id)
+    expect(isPostgameStage(kanto(), here.stage)).toBe(true)
   })
 
   test('버전별 리그: 피카츄판 리그는 피카츄판 챔피언로드에서 피카츄판 엔트리로', () => {

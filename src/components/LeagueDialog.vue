@@ -3,7 +3,7 @@
 // (상대할 사천왕·챔피언 엔트리, 자동 전투 여부, 내 파티 확인)
 import { computed, ref } from 'vue'
 import { speciesOf } from '../core/battle'
-import { leagueOf, leaguesOf, requiredLeagueRegion } from '../data/league'
+import { leagueOf, leagueRequiredStages, leaguesOf, requiredLeagueRegion } from '../data/league'
 import { findStage, type Region } from '../data/stages'
 import { pickVariant, useGameStore } from '../stores/game'
 import HpBar from './HpBar.vue'
@@ -28,9 +28,9 @@ const leagueId = computed(() => {
 })
 const trainers = computed(() => (home.value ? (leagueOf(home.value, leagueId.value) ?? []) : []))
 const ready = computed(() => !!home.value && game.leagueReady(home.value))
-const clearedCount = computed(
-  () => home.value?.stages.filter((st) => game.stageDone(st, home.value!) || game.optionalLocked(st.id)).length ?? 0,
-)
+/** 리그 전에 지나야 하는 스테이지 (챔피언로드까지) */
+const required = computed(() => (home.value ? leagueRequiredStages(home.value) : []))
+const clearedCount = computed(() => required.value.filter((st) => game.stageDone(st, home.value!) || game.optionalLocked(st.id)).length)
 /** 챔피언 엔트리: 지금 선두 포켓몬 기준으로 고름 (도전 중이면 정해진 엔트리) */
 const variant = computed(() => {
   const champ = trainers.value[trainers.value.length - 1]
@@ -71,7 +71,7 @@ const hpOf = (i: number) => {
       </p>
 
       <p v-if="home && !ready" class="note">
-        먼저 {{ home.title }}의 모든 스테이지를 클리어하세요. ({{ clearedCount }}/{{ home.stages.length }})
+        먼저 {{ home.title }}의 챔피언로드까지 모든 스테이지를 클리어하세요. ({{ clearedCount }}/{{ required.length }})
       </p>
 
       <template v-if="home">

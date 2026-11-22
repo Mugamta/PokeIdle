@@ -80,5 +80,47 @@ export function leagueStage(region: Region, id: string = region.key): Stage | un
   return (ofVersion.length ? pick(ofVersion) : undefined) ?? pick(land) ?? region.stages[region.stages.length - 1]
 }
 
+const CHAMPION_ROAD = '챔피언로드'
+
+interface LeagueSplit {
+  /** 리그 도전 전에 지나야 하는 스테이지 id */
+  required: Set<string>
+  /** 엔딩 후(리그 제패 뒤에 갈 수 있는) 스테이지 id */
+  postgame: Set<string>
+}
+const splitCache = new Map<number, LeagueSplit>()
+
+/**
+ * 원작 흐름대로 지방의 스테이지를 나눔. 경계 = 마지막 챔피언로드 육지 스테이지.
+ * - 리그 전 필수: 경계까지의 스테이지 + 챔피언로드 스테이지 (경계 뒤의 다른 수상 스테이지는 필수 아님)
+ * - 엔딩 후: 경계 뒤의 챔피언로드가 아닌 육지·박치기·바위깨기 스테이지 (수상 스테이지는 레벨 순으로 뒤에 몰려 있어 제외)
+ * 리그나 챔피언로드가 없는 지방은 전부 필수, 엔딩 후 없음
+ */
+function leagueSplit(region: Region): LeagueSplit {
+  const hit = splitCache.get(region.id)
+  if (hit) return hit
+  const stages = region.stages
+  let boundary = -1
+  if (leagueOf(region)) for (let i = 0; i < stages.length; i++) if (stages[i]!.place === CHAMPION_ROAD && stages[i]!.kind !== 'water') boundary = i
+  const required = new Set<string>()
+  const postgame = new Set<string>()
+  stages.forEach((s, i) => {
+    if (boundary < 0 || i <= boundary || s.place === CHAMPION_ROAD) required.add(s.id)
+    else if (s.kind !== 'water') postgame.add(s.id)
+  })
+  const split = { required, postgame }
+  splitCache.set(region.id, split)
+  return split
+}
+
+/** 리그에 도전하려면 지나야 하는 스테이지 (원작: 챔피언로드를 지나야 리그) */
+export const leagueRequiredStages = (region: Region): Stage[] => {
+  const { required } = leagueSplit(region)
+  return region.stages.filter((s) => required.has(s.id))
+}
+
+/** 엔딩 후 스테이지: 그 지방의 리그를 제패해야 갈 수 있음 (원작의 블루시티동굴·성도 뒤 관동·일곱섬 4~7섬 등) */
+export const isPostgameStage = (region: Region, stage: Pick<Stage, 'id'>): boolean => leagueSplit(region).postgame.has(stage.id)
+
 /** 트레이너 표시 이름 (예: '사천왕 칸나') */
 export const trainerLabel = (t: Pick<LeagueTrainer, 'title' | 'name'>) => `${t.title} ${t.name}`

@@ -167,7 +167,7 @@ import { DIFFICULTY_EV, DIFFICULTY_LEVEL, difficultyMon } from '../core/difficul
 import { frontierSets } from '../data/frontier'
 import { findStage, stageWeather, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS, type FieldEncounterMethod, type Region, type Stage } from '../data/stages'
 import { eraSpeciesStats, LATEST_GEN, oldIvs, setEra, STAT_EXP_MAX, statExpEvs, statExpSlot, VITAMIN_STAT_EXP, VITAMIN_STAT_EXP_CAP } from '../core/era'
-import { leagueOf, leagueStage, regionPlayable, requiredLeagueRegion, trainerLabel, type LeagueMon, type LeagueTrainer } from '../data/league'
+import { isPostgameStage, leagueOf, leagueRequiredStages, leagueStage, regionPlayable, requiredLeagueRegion, trainerLabel, type LeagueMon, type LeagueTrainer } from '../data/league'
 import { useBattleLogStore } from './battleLog'
 import GENDER_RATES from '../data/genderRates.json'
 
@@ -1196,14 +1196,29 @@ export const useGameStore = defineStore('game', {
       const need = requiredLeagueRegion(region)
       return !!need && !s.leagueCleared.includes(need.key)
     },
-    /** 리그에 도전할 수 있음: 지방의 모든 스테이지를 클리어 (갈 수 없는 수상 스테이지 제외) */
+    /**
+     * 리그에 도전할 수 있음: 챔피언로드까지의 스테이지를 모두 클리어 (갈 수 없는 수상 스테이지 등 제외).
+     * 엔딩 후 스테이지는 필요 없음. 체육관 배지 조건은 체육관을 만든 뒤 추가
+     */
     leagueReady(): (region: Region) => boolean {
       return (region) =>
-        !!leagueOf(region) && region.stages.every((st) => this.stageDone(st, region) || this.optionalLocked(st.id))
+        !!leagueOf(region) && leagueRequiredStages(region).every((st) => this.stageDone(st, region) || this.optionalLocked(st.id))
     },
-    /** 지방의 모든 스테이지에서 지금 만날 수 있는 포켓몬을 다 잡았는지 */
+    /** 엔딩 후 스테이지인데 그 지방의 리그를 아직 제패하지 않아 갈 수 없음 (이미 클리어한 곳은 열어 둠) */
+    postgameLocked(): (stageId: string) => boolean {
+      return (stageId) => {
+        const found = findStage(stageId)
+        return (
+          !!found &&
+          isPostgameStage(found.region, found.stage) &&
+          !this.leagueCleared.includes(found.region.key) &&
+          !this.clearedStages.includes(stageId)
+        )
+      }
+    },
+    /** 지방의 모든 스테이지에서 지금 만날 수 있는 포켓몬을 다 잡았는지 (리그 제패 전이라 못 가는 엔딩 후 스테이지 제외) */
     regionDexReachableDone(): (region: Region) => boolean {
-      return (region) => region.stages.every((st) => this.stageDexReachableDone(st) !== false)
+      return (region) => region.stages.every((st) => this.postgameLocked(st.id) || this.stageDexReachableDone(st) !== false)
     },
     /** 진행 중인 리그에서 지금 상대하는 트레이너 */
     leagueTrainer: (s): LeagueTrainer | null => {
@@ -1258,6 +1273,7 @@ export const useGameStore = defineStore('game', {
         const found = findStage(stageId)
         if (!found) return false
         if (stageId === this.currentStageId) return true
+        if (this.postgameLocked(stageId)) return false
         if (this.waterLocked(stageId)) return false
         if (this.methodLocked(stageId)) return false
         // 비전 기술이 있어야 지나갈 수 있는 곳 (클리어한 곳이어도)
@@ -3995,17 +4011,27 @@ export const useGameStore = defineStore('game', {
      * 리그를 아직 제패하지 않았으면 안내만
      */
     advanceRegion(region: Region, dex: boolean) {
-      const done = leagueOf(region) ? this.leagueReady(region) : this.regionCleared(region)
+      const hasLeague = !!leagueOf(region)
+      const done = hasLeague ? this.leagueReady(region) : this.regionCleared(region)
       if (!done) return
       if (dex && !this.regionDexReachableDone(region)) return
       const log = useBattleLogStore()
       const i = REGIONS.findIndex((r) => r.id === region.id)
       const nextRegion = REGIONS.slice(i + 1).find((r) => this.canEnter(r) && regionPlayable(r))
-      if (!nextRegion) return
-      if (this.regionLocked(nextRegion)) {
-        log.push(`${region.title}의 모든 스테이지를 끝냈다! ${ro(nextRegion.name)} 가려면 스테이지 탭에서 다음 지방을 눌러 포켓몬 리그에 도전하자.`, 'info')
+      if (nextRegion && this.regionLocked(nextRegion)) {
+        log.push(`${hasLeague ? '챔피언로드를 지났다!' : `${region.title}의 모든 스테이지를 끝냈다!`} ${ro(nextRegion.name)} 가려면 스테이지 탭에서 다음 지방을 눌러 포켓몬 리그에 도전하자.`, 'info')
         return
       }
+      // 리그 제패 뒤: 아직 클리어하지 않은 엔딩 후 스테이지가 있으면 먼저 거기로
+      if (hasLeague && this.leagueCleared.includes(region.key)) {
+        const rest = region.stages.find((st) => !this.stageDone(st, region) && !this.optionalLocked(st.id) && this.stageUnlocked(st.id))
+        if (rest && rest.id !== this.currentStageId) {
+          log.push(`${rest.id} ${ro(rest.name)} 이동합니다.`, 'info')
+          this.arrive(rest.id)
+          return
+        }
+      }
+      if (!nextRegion) return
       // 아직 클리어하지 않은 가장 앞 스테이지 (모두 클리어했으면 첫 스테이지)
       const stage =
         nextRegion.stages.find((st) => !this.stageDone(st, nextRegion) && this.stageUnlocked(st.id)) ?? nextRegion.stages[0]

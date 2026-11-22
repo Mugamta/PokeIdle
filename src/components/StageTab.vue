@@ -215,7 +215,8 @@ watch(
               title="출현 포켓몬이 같은 다른 버전 스테이지를 클리어해서 건너뛸 수 있습니다"
               >통과</span
             >
-            <span v-if="game.waterLocked(row.stage.id)" class="tag lock" title="파도타기 포켓몬이나 이곳에서 쓸 수 있는 낚싯대 필요">🔒</span>
+            <span v-if="game.postgameLocked(row.stage.id)" class="tag lock" title="이 지방의 포켓몬 리그를 제패하면 갈 수 있습니다">🔒 엔딩 후</span>
+            <span v-else-if="game.waterLocked(row.stage.id)" class="tag lock" title="파도타기 포켓몬이나 이곳에서 쓸 수 있는 낚싯대 필요">🔒</span>
             <span
               v-else-if="game.methodLocked(row.stage.id)"
               class="tag lock"
