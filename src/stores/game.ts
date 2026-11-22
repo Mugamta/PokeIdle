@@ -165,7 +165,7 @@ import {
 import { BATTLE_HELD, POWER_ITEM_EV, POWER_ITEMS } from '../core/items'
 import { DIFFICULTY_EV, DIFFICULTY_LEVEL, difficultyMon } from '../core/difficulty'
 import { frontierSets } from '../data/frontier'
-import { findStage, stageWeather, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS, type Region, type Stage } from '../data/stages'
+import { findStage, stageWeather, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS, type FieldEncounterMethod, type Region, type Stage } from '../data/stages'
 import { eraSpeciesStats, LATEST_GEN, oldIvs, setEra, STAT_EXP_MAX, statExpEvs, statExpSlot, VITAMIN_STAT_EXP, VITAMIN_STAT_EXP_CAP } from '../core/era'
 import { leagueOf, leagueStage, regionPlayable, requiredLeagueRegion, trainerLabel, type LeagueMon, type LeagueTrainer } from '../data/league'
 import { useBattleLogStore } from './battleLog'
@@ -1244,7 +1244,7 @@ export const useGameStore = defineStore('game', {
     },
     /**
      * 이동 가능한 스테이지: 지방의 첫 스테이지, 클리어한 스테이지, 클리어한 스테이지의 다음 스테이지.
-     * 수상 스테이지는 파도타기 포켓몬이나 낚싯대가 있어야 하고, 진행을 막지 않음 (앞의 수상 스테이지는 건너뛰고 판단)
+     * 수상 스테이지는 파도타기 포켓몬이나 낚싯대, 박치기·바위깨기 스테이지는 그 기술을 쓸 수 있는 포켓몬이 도감에 있어야 하고, 진행을 막지 않음 (앞의 그런 스테이지는 건너뛰고 판단)
      */
     /**
      * 진행상 클리어한 것으로 치는 스테이지: 직접 클리어했거나,
@@ -1259,14 +1259,15 @@ export const useGameStore = defineStore('game', {
         if (!found) return false
         if (stageId === this.currentStageId) return true
         if (this.waterLocked(stageId)) return false
+        if (this.methodLocked(stageId)) return false
         // 비전 기술이 있어야 지나갈 수 있는 곳 (클리어한 곳이어도)
         if (this.fieldMissing(stageId).length) return false
         if (this.clearedStages.includes(stageId)) return true
         const stages = found.region.stages
         for (let j = stages.indexOf(found.stage) - 1; j >= 0; j--) {
           if (this.stageDone(stages[j]!, found.region)) return true
-          // 수상 스테이지와 진행에 필수가 아닌 비전 기술 장소는 건너뛰고 판단
-          if (stages[j]!.kind !== 'water' && !fieldGateOf(found.region.key, stages[j]!.place)?.side) return false
+          // 수상·박치기·바위깨기 스테이지와 진행에 필수가 아닌 비전 기술 장소는 건너뛰고 판단
+          if (stages[j]!.kind !== 'water' && !stages[j]!.method && !fieldGateOf(found.region.key, stages[j]!.place)?.side) return false
         }
         return true
       }
@@ -1281,10 +1282,10 @@ export const useGameStore = defineStore('game', {
         return gate.moves.filter((mv) => !this.party.some((m) => m.moves.includes(mv)))
       }
     },
-    /** 갈 수 없어도 리그 도전을 막지 않는 스테이지: 수단이 없는 수상 스테이지, 비전 기술이 없는 필수가 아닌 장소 */
+    /** 갈 수 없어도 리그 도전을 막지 않는 스테이지: 수단이 없는 수상·박치기·바위깨기 스테이지, 비전 기술이 없는 필수가 아닌 장소 */
     optionalLocked(): (stageId: string) => boolean {
       return (stageId) => {
-        if (this.waterLocked(stageId)) return true
+        if (this.waterLocked(stageId) || this.methodLocked(stageId)) return true
         const found = findStage(stageId)
         return !!found && !!fieldGateOf(found.region.key, found.stage.place)?.side && this.fieldMissing(stageId).length > 0
       }
@@ -1303,6 +1304,31 @@ export const useGameStore = defineStore('game', {
       return (stageId) => {
         const stage = findStage(stageId)?.stage
         return stage?.kind === 'water' && stageId !== this.currentStageId && !!stage.encounters && !this.stageEncounters(stage)
+      }
+    },
+    /** 박치기·바위깨기를 쓸 수 있는(배울 수 있는) 포켓몬이 도감(잡은 포켓몬)에 있는 조우 방법 */
+    fieldEncounterMethods(): Set<FieldEncounterMethod> {
+      const out = new Set<FieldEncounterMethod>()
+      const ls = learnsets.value
+      if (!ls) return out
+      const tutor = learnMethods.value?.tutor
+      const methods: FieldEncounterMethod[] = ['headbutt', 'rock-smash']
+      const nums = methods.map((mv) => moveNumOf(mv))
+      for (const p of this.caught) {
+        methods.forEach((mv, i) => {
+          const num = nums[i]
+          if (num == null || out.has(mv)) return
+          if (ls[p]?.some((e) => e[0] === num) || tutor?.[p]?.some((e) => e[0] === num)) out.add(mv)
+        })
+        if (out.size === methods.length) break
+      }
+      return out
+    },
+    /** 박치기 나무·바위깨기 바위 스테이지인데 그 기술을 쓸 수 있는 포켓몬이 도감에 없어 잠긴 스테이지 (지금 있는 곳 제외) */
+    methodLocked(): (stageId: string) => boolean {
+      return (stageId) => {
+        const method = findStage(stageId)?.stage.method
+        return !!method && stageId !== this.currentStageId && !this.fieldEncounterMethods.has(method)
       }
     },
     progressOf: (s) => (stageId: string): StageProgress => s.stageProgress[stageId] ?? { seen: [], defeats: 0 },
@@ -2635,7 +2661,7 @@ export const useGameStore = defineStore('game', {
       const next = region.stages[town.at]
       if (!prev) return true
       if (this.stageDone(prev, region)) return true
-      return !!next && next.kind === 'land' && this.stageUnlocked(next.id)
+      return !!next && next.kind === 'land' && !next.method && this.stageUnlocked(next.id)
     },
     /**
      * 가장 가까운 (갈 수 있는) 마을과, 다녀온 뒤 돌아갈 스테이지 (공중날기가 없으면 마을에서 지금 장소로 가는 첫 길목).
@@ -2658,7 +2684,7 @@ export const useGameStore = defineStore('game', {
             // 마을에서 지금 장소로 가는 첫 길목 (이동 가능한 스테이지 중 육지 우선)
             const firstPlace = r.path[0]
             const candidates = region.stages.filter((s) => s.place === firstPlace && this.stageUnlocked(s.id))
-            const pick = candidates.find((s) => s.kind === 'land') ?? candidates[0]
+            const pick = candidates.find((s) => s.kind === 'land' && !s.method) ?? candidates[0]
             if (pick) returnTo = pick.id
           }
         }
@@ -3934,7 +3960,7 @@ export const useGameStore = defineStore('game', {
       // 출현 포켓몬 구성이 같은 버전별 스테이지(방금 클리어한 것과 alt 가 같음)는 건너뜀
       const next = found.region.stages
         .slice(i + 1)
-        .find((st) => (st.kind !== 'water' || !!this.stageEncounters(st)) && !(st.alt && st.alt === found.stage.alt))
+        .find((st) => (st.kind !== 'water' || !!this.stageEncounters(st)) && !this.methodLocked(st.id) && !(st.alt && st.alt === found.stage.alt))
       const dex = this.stageMode === 'dex' && this.dexModeReady
       const advance = this.stageMode === 'advance' || (this.stageMode === 'dex' && (!dex || this.stageDexReachableDone(found.stage) !== false))
       if (!advance) return

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import { findStage, REGIONS, stageWeather, type Region, type Stage } from '../data/stages'
+import { FIELD_ENCOUNTER_KO, findStage, REGIONS, stageWeather, type Region, type Stage } from '../data/stages'
 import { townsOf, type Town } from '../data/towns'
 import { FIELD_MOVE_KO } from '../data/fieldGates'
 import { TOWN_TRIP_MS } from '../stores/game'
@@ -216,6 +216,12 @@ watch(
               >통과</span
             >
             <span v-if="game.waterLocked(row.stage.id)" class="tag lock" title="파도타기 포켓몬이나 이곳에서 쓸 수 있는 낚싯대 필요">🔒</span>
+            <span
+              v-else-if="game.methodLocked(row.stage.id)"
+              class="tag lock"
+              :title="`${FIELD_ENCOUNTER_KO[row.stage.method!]}를 쓸 수 있는 포켓몬을 도감에 등록하면 이동 가능`"
+              >🔒 {{ FIELD_ENCOUNTER_KO[row.stage.method!] }}</span
+            >
             <span
               v-else-if="game.fieldMissing(row.stage.id).length"
               class="tag lock"

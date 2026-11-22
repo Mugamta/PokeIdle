@@ -444,6 +444,35 @@ describe('비전 기술 잠금 · 기술머신 판매', () => {
     expect(game.stageUnlocked(johto.stages[i43]!.id)).toBe(true)
   })
 
+  test('박치기·바위깨기 스테이지: 그 기술을 쓸 수 있는 포켓몬이 도감에 있어야 이동, 진행은 막지 않음', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter())
+    game.caught = ['magikarp']
+    const johto = REGIONS.find((r) => r.key === 'johto-gs')!
+    game.unlockedRegions.push(johto.id)
+    const i = johto.stages.findIndex((s) => s.name === '29번도로 (박치기)')
+    const tree = johto.stages[i]!
+    expect(tree.method).toBe('headbutt')
+    expect(johto.stages.filter((s) => s.method === 'headbutt').length).toBeGreaterThan(0)
+    game.clearedStages.push(...johto.stages.slice(0, i).map((s) => s.id))
+    expect(game.methodLocked(tree.id)).toBe(true)
+    expect(game.stageUnlocked(tree.id)).toBe(false)
+    expect(game.optionalLocked(tree.id)).toBe(true)
+    // 박치기 스테이지를 건너뛰고 다음 일반 스테이지는 열림
+    const next = johto.stages.slice(i + 1).find((s) => s.kind === 'land' && !s.method)!
+    expect(johto.stages.slice(i, johto.stages.indexOf(next)).every((s) => s.kind === 'water' || !!s.method)).toBe(true)
+    expect(game.stageUnlocked(next.id)).toBe(true)
+    // 박치기를 배울 수 있는 꼬마돌을 잡으면 열림 (바위깨기 스테이지는 따로)
+    game.caught.push('geodude')
+    expect(game.stageUnlocked(tree.id)).toBe(true)
+    expect(game.fieldEncounterMethods.has('rock-smash')).toBe(true)
+    game.caught = ['magikarp', 'pidgey']
+    expect(game.fieldEncounterMethods.has('rock-smash')).toBe(false)
+    const hoenn = REGIONS.find((r) => r.key === 'hoenn-rs')!
+    expect(hoenn.stages.find((s) => s.name === '111번도로 (바위깨기)')?.method).toBe('rock-smash')
+  })
+
   test('기술머신: 리그를 제패한 지방의 것만 상점에서 팔고, 비전머신은 팔지 않고 원작 위치에서 받음', () => {
     const game = useGameStore()
     game.validate()

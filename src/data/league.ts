@@ -74,7 +74,7 @@ export function requiredLeagueRegion(region: Region): Region | null {
  */
 export function leagueStage(region: Region, id: string = region.key): Stage | undefined {
   const versions = leaguesOf(region).find((o) => o.id === id)?.versions
-  const land = region.stages.filter((s) => s.kind === 'land')
+  const land = region.stages.filter((s) => s.kind === 'land' && !s.method)
   const ofVersion = versions ? land.filter((s) => s.encounters?.versions?.some((v) => versions.includes(v))) : []
   const pick = (list: Stage[]) => list.find((s) => s.place === '챔피언로드') ?? list[list.length - 1]
   return (ofVersion.length ? pick(ofVersion) : undefined) ?? pick(land) ?? region.stages[region.stages.length - 1]

@@ -30,6 +30,16 @@ export interface Stage {
   base: string
   /** 출현 포켓몬 구성이 같은 버전별 스테이지끼리 같은 값 → 그중 하나만 클리어하면 됨 */
   alt?: string
+  /** 박치기 나무·바위깨기 바위 스테이지: 그 기술을 쓸 수 있는 포켓몬을 잡아야(도감) 이동 가능, 진행에 필수 아님 */
+  method?: FieldEncounterMethod
+}
+
+export type FieldEncounterMethod = 'headbutt' | 'rock-smash'
+export const FIELD_ENCOUNTER_KO: Record<FieldEncounterMethod, string> = { headbutt: '박치기', 'rock-smash': '바위깨기' }
+/** 스테이지 이름의 괄호 속 조우 방법 표기 ("29번도로 (박치기, 금·은)") → 방법. build-encounters.mjs 의 LAND_METHODS 와 같은 표기 */
+const methodOfName = (name: string): FieldEncounterMethod | undefined => {
+  const tags = name.match(/\(([^()]*)\)\+*$/)?.[1]?.split(', ') ?? []
+  return tags.includes('박치기') ? 'headbutt' : tags.includes('바위깨기') ? 'rock-smash' : undefined
 }
 
 export interface Region {
@@ -295,7 +305,8 @@ function buildStages(regionId: number, regionKey: string, names: string[] = []):
   const list: Omit<Stage, 'id'>[] = data
     ? data.order.map((key) => {
         const set = data.stages[key]!
-        return { name: key, base: set.base ?? key, place: set.place, kind: set.kind, encounters: set, alt: set.alt }
+        const method = set.kind === 'land' ? methodOfName(key) : undefined
+        return { name: key, base: set.base ?? key, place: set.place, kind: set.kind, encounters: set, alt: set.alt, ...(method && { method }) }
       })
     : names.map((name) => ({ name, base: name, place: name, kind: 'land' as const }))
   return reorderWater(list).map((s, i) => ({ ...s, id: `${regionId}-${i + 1}` }))

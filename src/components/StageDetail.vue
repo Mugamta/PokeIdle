@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { phaseAt, useNow, type Phase } from '../core/dayNight'
 import { encountersAt, speciesName, type PhasedEntries, type WaterMethod } from '../data/encounters'
-import type { Stage } from '../data/stages'
+import { FIELD_ENCOUNTER_KO, type Stage } from '../data/stages'
 import { FIELD_MOVE_KO } from '../data/fieldGates'
 import { BOSS_DEFEATS, stageSpecies, useGameStore } from '../stores/game'
 import PokeSprite from './PokeSprite.vue'
@@ -110,6 +110,9 @@ const travelLeft = computed(() =>
       <button v-else-if="isHere" type="button" class="move" disabled>현재 위치</button>
       <button v-else-if="game.waterLocked(stage.id)" type="button" class="move" disabled>
         🔒 파도타기를 아는 파티 포켓몬이나 이곳에서 쓸 수 있는 낚싯대가 있어야 이동 가능
+      </button>
+      <button v-else-if="game.methodLocked(stage.id)" type="button" class="move" disabled>
+        🔒 {{ FIELD_ENCOUNTER_KO[stage.method!] }}를 쓸 수 있는 포켓몬을 잡아 도감에 등록해야 이동 가능
       </button>
       <button v-else-if="fieldMissing.length" type="button" class="move" disabled>
         🔒 비전 기술 {{ fieldMissing.map((mv) => FIELD_MOVE_KO[mv]).join(' · ') }}(을)를 아는 파티 포켓몬이 있어야 이동 가능
