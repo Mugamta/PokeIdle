@@ -148,7 +148,7 @@ const status = computed(() => {
   if (game.faint) return '포켓몬센터에서 회복 중입니다.'
   if (game.travel) return '이동 중입니다.'
   if (game.townVisit) return game.townVisit.arrived ? '마을에 있습니다.' : '마을에 가는 중입니다.'
-  if (!game.enemy) return '야생 포켓몬을 찾는 중…'
+  if (!game.enemy) return game.league ? '다음 상대가 나옵니다…' : '야생 포켓몬을 찾는 중…'
   if (log.pending) return '상대가 기술을 고르는 중…'
   return busy.value ? '…' : '기술을 골라 주세요.'
 })

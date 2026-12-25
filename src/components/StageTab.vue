@@ -10,6 +10,11 @@ import { useStageViewStore } from '../stores/stageView'
 import StageDetail from './StageDetail.vue'
 import LeagueDialog from './LeagueDialog.vue'
 import GymDialog from './GymDialog.vue'
+import ContentDialog from './ContentDialog.vue'
+import TowerDialog from './TowerDialog.vue'
+import { GET_LABEL } from '../data/special'
+import { dexData } from '../data/dex'
+import { toast } from './toast'
 import { badgeId, gymIndexOfContent, gymsOf, requiredGyms } from '../data/gyms'
 import PokeSprite from './PokeSprite.vue'
 import { CONTENT_KIND_LABEL, CONTENT_KINDS, CONTENT_NEED_LABEL, contentsOf, type Content } from '../data/contents'
@@ -112,6 +117,21 @@ const currentRegionId = computed(() => findStage(game.currentStageId)?.region.id
 const leagueFor = ref<Region | null>(null)
 /** 체육관 도전 창 */
 const gymFor = ref<{ region: Region; index: number } | null>(null)
+/** 콘텐츠의 포켓몬(전설·선물 등) 창 / 배틀타워 창 */
+const monsFor = ref<{ region: Region; id: string } | null>(null)
+const towerFor = ref<Region | null>(null)
+/** 콘텐츠 항목의 상태 (얻는 포켓몬이 있는 것) */
+function getState(ct: Content): { done: boolean; lock: string; roaming: boolean } {
+  const key = view.region.key
+  const done = game.contentDone(key, ct)
+  const lock = done ? '' : (now.value, game.contentLockReason(key, ct.get!.id))
+  return { done, lock, roaming: !done && !lock && ct.get!.how === 'roam' }
+}
+const digLock = computed(() => (now.value, game.digLockReason(view.region.key)))
+function dig() {
+  const got = game.dig(view.region.key)
+  if (got.length) toast(`${got.map(([id, n]) => `${dexData.value?.items[id]?.ko ?? id}${n > 1 ? ` ${n}개` : ''}`).join(', ')} 획득`)
+}
 /** 콘텐츠 목록의 체육관 항목 → 체육관 번호 (관장 데이터가 없으면 -1) */
 const gymIdx = (region: Region, ct: Content) => gymIndexOfContent(region, ct)
 const hasGymBadge = (region: Region, index: number) => {
@@ -273,6 +293,19 @@ watch(
                 <span v-if="hasGymBadge(view.region, gymIdx(view.region, ct))" class="tag owned">배지</span>
                 <button type="button" class="get" @click="gymFor = { region: view.region, index: gymIdx(view.region, ct) }">도전</button>
               </template>
+              <template v-if="ct.ready && ct.get && contentOpen(ct)">
+                <span v-if="getState(ct).done" class="tag owned">{{ GET_LABEL[ct.get.how].done }}</span>
+                <template v-else>
+                  <span v-if="getState(ct).lock" class="tag lock" :title="getState(ct).lock">🔒</span>
+                  <span v-else-if="getState(ct).roaming" class="tag roam">배회 중</span>
+                  <button type="button" class="get" :class="{ dim: !!getState(ct).lock }" @click="monsFor = { region: view.region, id: ct.get.id }">{{ GET_LABEL[ct.get.how].act }}</button>
+                </template>
+              </template>
+              <template v-if="ct.ready && ct.tower && contentOpen(ct)">
+                <span v-if="game.towerRecord(view.region.key).best" class="tag owned" title="지금 난이도의 최고 연승 기록">최고 {{ game.towerRecord(view.region.key).best }}연승</span>
+                <button type="button" class="get" @click="towerFor = view.region">도전</button>
+              </template>
+              <button v-if="ct.ready && ct.dig && contentOpen(ct)" type="button" class="get" :disabled="!!digLock" :title="digLock" @click="dig">캐기</button>
               <template v-if="ct.gift && contentOpen(ct)">
                 <span v-if="game.hasKeyItem(ct.gift.item)" class="tag owned">받음</span>
                 <button
@@ -289,6 +322,7 @@ watch(
             </div>
             <small class="cplace">📍 {{ ct.place }}</small>
             <small v-if="ct.desc" class="cdesc">{{ ct.desc }}</small>
+            <small v-if="ct.ready && ct.dig && contentOpen(ct) && digLock" class="cdesc">⏳ {{ digLock }}</small>
           </li>
         </ul>
       </template>
@@ -342,6 +376,8 @@ watch(
     </li>
   </ul>
   <LeagueDialog v-if="leagueFor" :region="leagueFor" @close="leagueFor = null" />
+  <ContentDialog v-if="monsFor" :region="monsFor.region" :id="monsFor.id" @close="monsFor = null" />
+  <TowerDialog v-if="towerFor" :region="towerFor" @close="towerFor = null" />
   <GymDialog v-if="gymFor" :region="gymFor.region" :index="gymFor.index" @close="gymFor = null" />
 </template>
 
@@ -790,6 +826,15 @@ watch(
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+.chead .get.dim {
+  border-color: #4a4a56;
+  background: #2f2f38;
+  color: #c8c8d0;
+}
+.tag.roam {
+  background: #4a2f6b;
+  color: #e0c8ff;
 }
 .chead .get:disabled {
   border-color: #3a3a44;

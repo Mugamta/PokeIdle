@@ -45,7 +45,7 @@ watch(
 )
 
 // 배경음악: 포켓몬센터 회복 중 / 보스전 / 그 외
-const music = computed(() => (!loaded.value ? null : game.faint ? 'center' : game.enemy?.boss ? 'boss' : 'field'))
+const music = computed(() => (!loaded.value ? null : game.faint ? 'center' : game.enemy?.boss || game.enemy?.special ? 'boss' : 'field'))
 watch(music, (id) => playMusic(id), { immediate: true })
 
 onMounted(() => {

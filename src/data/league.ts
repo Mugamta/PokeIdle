@@ -11,6 +11,8 @@ export interface LeagueMon {
   item?: string
   /** 특성 칸 (1·2). 없으면 무작위 */
   abilitySlot?: number
+  /** 성격 (배틀타워). 없으면 무보정 */
+  nature?: string
 }
 
 export interface LeagueTrainer {

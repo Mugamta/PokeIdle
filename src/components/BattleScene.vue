@@ -105,7 +105,9 @@ const leagueProg = computed(() => {
   if (!run || !t) return ''
   const n = t.variants[t.champion ? run.variant : 0]?.length ?? 0
   const at = game.enemy?.trainer ? game.enemy.trainer.index + 1 : Math.min(run.mon + 1, n)
-  return `${run.gym != null ? '체육관' : `리그 ${run.trainer + 1}/5`} · ${t.title} ${t.name} ${at}/${n}`
+  // 체육관은 관장 직함에 이미 '체육관'이 들어 있음
+  const where = run.tower ? `배틀타워 ${run.trainer + 1}/${run.tower.trainers.length} · ` : run.gym != null ? '' : `리그 ${run.trainer + 1}/5 · `
+  return `${where}${t.title} ${t.name} ${at}/${n}`
 })
 
 // 보스 등장 연출: 새 보스가 나타난 순간에만 재생 (새로고침으로 불러온 보스전은 생략)
@@ -115,12 +117,20 @@ let introTimer: ReturnType<typeof setTimeout> | undefined
 watch(
   () => game.enemy,
   (e, old) => {
-    if (!e?.boss || e === old || game.bossIntroSkipped) return
+    if (!(e?.boss || e?.special) || e === old || game.bossIntroSkipped) return
     const tr = e.trainer
     if (tr && tr.index > 0) return
+    const run = game.league
+    const [band, sub] = run?.tower
+      ? ['BATTLE TOWER', `WIN STREAK ${game.towerRecord(run.region).streak}`]
+      : run?.gym != null
+        ? ['GYM LEADER', 'POKéMON GYM']
+        : [tr?.champion ? 'CHAMPION' : 'ELITE FOUR', 'POKéMON LEAGUE']
     bossIntro.value = tr
-      ? { key: Date.now(), name: `${tr.title} ${tr.name}`, level: 0, band: tr.champion ? 'CHAMPION' : 'ELITE FOUR', sub: 'POKéMON LEAGUE' }
-      : { key: Date.now(), name: `보스 ${species(e.species)?.ko ?? e.species}`, level: e.level, band: 'BOSS BATTLE', sub: 'WARNING' }
+      ? { key: Date.now(), name: `${tr.title} ${tr.name}`, level: 0, band, sub }
+      : e.special
+        ? { key: Date.now(), name: species(e.species)?.ko ?? e.species, level: e.level, band: e.special.roam ? 'ROAMING POKéMON' : 'SPECIAL ENCOUNTER', sub: 'A WILD POKéMON APPEARED' }
+        : { key: Date.now(), name: `보스 ${species(e.species)?.ko ?? e.species}`, level: e.level, band: 'BOSS BATTLE', sub: 'WARNING' }
     clearTimeout(introTimer)
     introTimer = setTimeout(() => (bossIntro.value = null), BOSS_INTRO_MS)
   },
@@ -241,7 +251,7 @@ const foeItem = computed(() => {
       <span v-if="cleared" class="clear">클리어</span>
       <span v-if="game.fieldWeather" class="weather-tag" :title="WEATHER_TIPS[game.fieldWeather]">{{ WEATHER_ICONS[game.fieldWeather] }} {{ WEATHER_LABELS[game.fieldWeather] }}</span>
       <span v-if="leagueProg" class="prog">{{ leagueProg }}</span>
-      <span v-else class="prog">{{ inBoss ? '보스전' : `보스까지 ${Math.min(progress.defeats, BOSS_DEFEATS)}/${BOSS_DEFEATS}` }}</span>
+      <span v-else class="prog">{{ inBoss ? '보스전' : game.enemy?.special ? (game.enemy.special.roam ? '떠돌이 포켓몬' : '특별 포켓몬') : `보스까지 ${Math.min(progress.defeats, BOSS_DEFEATS)}/${BOSS_DEFEATS}` }}</span>
     </div>
 
     <!-- 상대 -->
@@ -364,11 +374,13 @@ const foeItem = computed(() => {
     <div v-if="travelTarget" class="notice">→ {{ travelTarget.id }} {{ ro(travelTarget.name) }} 이동 중… {{ travelLeft }}초</div>
     <div v-else-if="mine && (!foe || foeFallen) && !game.faint" class="notice">
       {{
-        !stage?.encounters
-          ? '이 스테이지는 출현 정보가 준비 중입니다'
-          : game.stageEncounters(stage)
-            ? '야생 포켓몬을 찾는 중…'
-            : '파도타기를 아는 파티 포켓몬이나 이곳에서 쓸 수 있는 낚싯대가 필요합니다'
+        game.league
+          ? '다음 상대가 나옵니다…'
+          : !stage?.encounters
+            ? '이 스테이지는 출현 정보가 준비 중입니다'
+            : game.stageEncounters(stage)
+              ? '야생 포켓몬을 찾는 중…'
+              : '파도타기를 아는 파티 포켓몬이나 이곳에서 쓸 수 있는 낚싯대가 필요합니다'
       }}
     </div>
     <!-- 좌하단: 최근 전투 평균 보상 · 현재 스테이지 -->

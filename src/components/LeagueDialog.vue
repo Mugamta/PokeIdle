@@ -150,12 +150,19 @@ const hpOf = (i: number) => {
 }
 .versions button {
   flex: 1;
-  padding: 4px 8px;
+  padding: 6px 8px;
+  border: 1px solid #3a3a44;
   border-radius: 6px;
+  background: #2a2a33;
+  color: #c8c8d0;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
 }
 .versions button.on {
+  border-color: #ffcb05;
+  color: #ffcb05;
   font-weight: 700;
-  outline: 2px solid currentColor;
 }
 .badges {
   display: flex;

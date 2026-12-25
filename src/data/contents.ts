@@ -4,10 +4,14 @@
 // - need: 진행 방식. visit = 가기만 하면 됨, gimmick = 도구·조건·퍼즐이 필요, special = 별도 콘텐츠(시설·미니게임·배틀 등)
 // - gate: "그곳에 도착했다"고 볼 스테이지 이름 (stages.ts 의 이름 또는 나누기 전 이름). 가 본 적 있으면 열림
 // - ready: 게임에서 이용할 수 있음. 없으면 "준비 중"
+// - get: 이 콘텐츠에서 얻는 포켓몬 (전설·선물·화석·경품·교환). 출현 데이터가 있어 플레이할 수 있는 지방에서만 이용 가능
+//   레벨은 원작 기준 (PokeAPI 조우 데이터의 static·gift, 없는 것은 원작 공략 기준)
 // - 기술 가르침은 tutors.ts, 낚싯대·자전거·비전머신은 keyItemGifts.ts 에서 자동으로 만듦
 // 공식 한국어 표기·장소를 확인하지 못한 것에는 `// 확인필요`
 import { giftName, giftPlace, keyItemGiftsOf, type KeyItemGift } from './keyItemGifts'
 import { tutorCostText, tutorPlacesOf } from './tutors'
+import type { FieldMove } from './fieldGates'
+import { REGIONS } from './stages'
 
 export type ContentKind = 'gym' | 'event' | 'item' | 'gift' | 'fossil' | 'special' | 'legend' | 'tutor' | 'facility' | 'minigame'
 export const CONTENT_KIND_LABEL: Record<ContentKind, string> = {
@@ -28,6 +32,56 @@ export const CONTENT_KINDS = Object.keys(CONTENT_KIND_LABEL) as ContentKind[]
 export type ContentNeed = 'visit' | 'gimmick' | 'special'
 export const CONTENT_NEED_LABEL: Record<ContentNeed, string> = { visit: '방문', gimmick: '기믹', special: '특수' }
 
+/**
+ * 포켓몬을 얻는 방법
+ * - battle: 그곳에 가서 한 마리와 싸워 잡음 / roam: 열리면 그 지방 야생에서 가끔 나타남 (떠돌이)
+ * - gift: 바로 받음 / prize: 게임코너 경품 (코인, 몇 번이든) / trade: 파티의 포켓몬과 교환
+ * - fossil: 화석(도구)을 받음 / restore: 가진 화석을 포켓몬으로 복원
+ */
+export type GetHow = 'battle' | 'roam' | 'gift' | 'prize' | 'trade' | 'fossil' | 'restore'
+export interface ContentMon {
+  p: string
+  /** 레벨 (교환은 건네준 포켓몬의 레벨을 따르므로 0) */
+  lv: number
+  /** 경품 코인 */
+  coin?: number
+  /** 교환: 건네줄 포켓몬 */
+  give?: string
+  /** 화석: 도구 id */
+  item?: string
+}
+/** 도착 조건(gate) 말고 더 필요한 것 */
+export interface ContentCond {
+  /** 그 지방 포켓몬 리그 제패 */
+  league?: true
+  /** 그 지방에서 받은 배지 수 */
+  badges?: number
+  /** 지방도감 완성 (환상의 포켓몬 제외) */
+  dex?: true
+  /** 도감에 잡은 기록이 있어야 하는 포켓몬 */
+  caught?: string[]
+  /** 요일 (0 = 일요일) */
+  weekday?: number
+  night?: true
+  /** 파티 포켓몬 중 하나가 알아야 하는 비전 기술 */
+  move?: FieldMove
+}
+export interface ContentGet {
+  /** 저장에 쓰는 id (지방 안에서 겹치지 않음. 저장 데이터가 깨지므로 바꾸지 말 것) */
+  id: string
+  how: GetHow
+  mons: ContentMon[]
+  /** 하나만 고름. 나머지는 그 지방 리그를 제패한 뒤에 받을 수 있음 */
+  pick?: true
+  /** 무엇이 나올지 모름 (한 번만) */
+  random?: true
+  /** 몇 번이든 다시 나타남 */
+  repeat?: true
+  cond?: ContentCond
+  /** 가격 (원) */
+  money?: number
+}
+
 export interface Content {
   kind: ContentKind
   need: ContentNeed
@@ -39,6 +93,12 @@ export interface Content {
   ready?: boolean
   /** 중요한 도구 받는 곳 (그곳에 가면 받을 수 있음) */
   gift?: KeyItemGift
+  /** 얻는 포켓몬 */
+  get?: ContentGet
+  /** 배틀타워 (연승하면 BP) */
+  tower?: true
+  /** 지하통로 광석 캐기 */
+  dig?: true
 }
 
 const c = (kind: ContentKind, need: ContentNeed, name: string, place: string, gate: string, desc = ''): Content => ({
@@ -49,6 +109,21 @@ const c = (kind: ContentKind, need: ContentNeed, name: string, place: string, ga
   gate,
   desc,
 })
+/** 콘텐츠에 얻는 포켓몬을 붙임. mons = { 포켓몬: 레벨 } */
+const get = (ct: Content, id: string, how: GetHow, mons: Record<string, number> | ContentMon[], more: Partial<ContentGet> = {}): Content => ({
+  ...ct,
+  get: { id, how, mons: Array.isArray(mons) ? mons : Object.entries(mons).map(([p, lv]) => ({ p, lv })), ...more },
+})
+/** 화석: { 포켓몬: 도구 } */
+const fossils = (lv: number, items: Record<string, string>): ContentMon[] => Object.entries(items).map(([p, item]) => ({ p, lv, item }))
+/** 게임 내 교환: { 받는 포켓몬: 주는 포켓몬 } */
+const trades = (list: Record<string, string>): ContentMon[] => Object.entries(list).map(([p, give]) => ({ p, lv: 0, give }))
+/** 게임코너 경품: { 포켓몬: [레벨, 코인] } */
+const prizes = (list: Record<string, [number, number]>): ContentMon[] => Object.entries(list).map(([p, [lv, coin]]) => ({ p, lv, coin }))
+/** 배틀타워: 7연승 세트마다 BP */
+const tower = (ct: Content): Content => ({ ...ct, tower: true })
+/** 환상의 포켓몬: 원작은 배포 이벤트 전용이라, 대신 리그 제패 + 지방도감 완성 */
+const MYTH = { cond: { league: true, dex: true } } satisfies Partial<ContentGet>
 
 // ======================= 관동 =======================
 type KantoVer = 'rby' | 'frlg' | 'lgpe'
@@ -106,38 +181,83 @@ const KANTO_ITEMS = (v: KantoVer): Content[] =>
             ]
           : []),
       ]
+const KANTO_TRADES: Record<string, string> = {
+  'mr-mime': 'abra',
+  jynx: 'poliwhirl',
+  farfetchd: 'spearow',
+  seel: 'ponyta',
+  electrode: 'raichu',
+  tangela: 'venonat',
+  nidorina: 'nidorino',
+  'nidoran-f': 'nidoran-m',
+}
 const KANTO_GIFTS = (v: KantoVer): Content[] => [
-  c('gift', 'visit', '잉어킹 판매', '달맞이산 앞 포켓몬센터', '3번도로', '500원에 잉어킹'),
-  c('gift', 'visit', '이브이', '무지개맨션 옥상', '7번도로'),
-  c('gift', 'gimmick', '라프라스', '실프주식회사', '8번도로', '로켓단을 몰아낸 뒤'),
-  c('gift', 'gimmick', '홍수몬 / 시라소몬', '노랑시티 격투도장', '8번도로', '도장 사범을 이기면 둘 중 하나'),
-  c('gift', 'special', '게임코너 경품 포켓몬', '무지개시티 게임코너', '7번도로', '코인으로 교환'),
-  c('gift', 'gimmick', '게임 내 교환', '관동 각지', '2번도로'),
+  ...(v === 'frlg'
+    ? [get(c('gift', 'visit', '이상해씨 / 파이리 / 꼬부기', '태초마을 오박사', '1번도로'), 'starters', 'gift', { bulbasaur: 5, charmander: 5, squirtle: 5 }, { pick: true })]
+    : []),
+  get(c('gift', 'visit', '잉어킹 판매', '달맞이산 앞 포켓몬센터', '3번도로', '500원에 잉어킹'), 'magikarp', 'gift', { magikarp: 5 }, { money: 500 }),
+  get(c('gift', 'visit', '이브이', '무지개맨션 옥상', '7번도로'), 'eevee', 'gift', { eevee: 25 }),
+  get(c('gift', 'gimmick', '라프라스', '실프주식회사', '8번도로', '로켓단을 몰아낸 뒤'), 'lapras', 'gift', { lapras: v === 'frlg' ? 25 : 15 }),
+  get(
+    c('gift', 'gimmick', '홍수몬 / 시라소몬', '노랑시티 격투도장', '8번도로', '도장 사범을 이기면 둘 중 하나'),
+    'dojo',
+    'gift',
+    v === 'frlg' ? { hitmonchan: 25, hitmonlee: 25 } : { hitmonchan: 30, hitmonlee: 30 },
+    { pick: true },
+  ),
+  get(
+    c('gift', 'special', '게임코너 경품 포켓몬', '무지개시티 게임코너', '7번도로', '코인으로 교환'),
+    'game-corner',
+    'prize',
+    prizes({
+      abra: [9, 180],
+      clefairy: [8, 500],
+      ...(v === 'rby' ? { nidorina: [17, 1200], nidorino: [17, 1200] } : {}),
+      pinsir: [18, 2500],
+      dratini: [18, 2800],
+      scyther: [25, 5500],
+      porygon: [26, 9999],
+    }),
+  ),
+  get(
+    c('gift', 'gimmick', '게임 내 교환', '관동 각지', '2번도로', '파티의 포켓몬을 건네주고 교환'),
+    'trades',
+    'trade',
+    trades({ ...KANTO_TRADES, lickitung: v === 'frlg' ? 'golduck' : 'slowbro' }),
+  ),
   ...(v === 'rby'
     ? [
-        c('gift', 'gimmick', '이상해씨 (피카츄판)', '블루시티', '4번도로', '피카츄 친밀도 필요'),
-        c('gift', 'visit', '파이리 (피카츄판)', '24번도로', '24번도로'),
-        c('gift', 'gimmick', '꼬부기 (피카츄판)', '갈색시티', '6번도로', '배지 필요'),
+        get(c('gift', 'gimmick', '이상해씨 (피카츄판)', '블루시티', '4번도로', '피카츄 친밀도 필요'), 'bulbasaur', 'gift', { bulbasaur: 10 }),
+        get(c('gift', 'visit', '파이리 (피카츄판)', '24번도로', '24번도로'), 'charmander', 'gift', { charmander: 10 }),
+        get(c('gift', 'gimmick', '꼬부기 (피카츄판)', '갈색시티', '6번도로', '배지 필요'), 'squirtle', 'gift', { squirtle: 10 }, { cond: { badges: 3 } }),
       ]
     : []),
 ]
-const KANTO_FOSSILS: Content[] = [
-  c('fossil', 'gimmick', '조개화석 / 껍질화석', '달맞이산 안쪽', '달맞이산', '둘 중 하나 선택'),
-  c('fossil', 'gimmick', '비밀의호박', '회색시티 박물관 뒤편', '3번도로', '풀베기 필요'),
-  c('fossil', 'visit', '화석 복원', '홍련섬 포켓몬연구소', '포켓몬저택'),
-]
-const KANTO_SPECIAL: Content[] = [
-  c('special', 'gimmick', '잠만보 (12번도로)', '12번도로', '12번도로', '포켓몬 피리로 깨움'),
-  c('special', 'gimmick', '잠만보 (16번도로)', '16번도로', '16번도로', '포켓몬 피리로 깨움'),
-  c('special', 'visit', '찌리리공·붐볼 함정', '무인발전소', '무인발전소', '아이템인 척하는 포켓몬'),
+const KANTO_FOSSILS = (v: KantoVer): Content[] => {
+  const lv = v === 'rby' ? 30 : 5
+  return [
+    get(c('fossil', 'gimmick', '조개화석 / 껍질화석', '달맞이산 안쪽', '달맞이산', '둘 중 하나 선택'), 'moon-fossil', 'fossil', fossils(lv, { omanyte: 'helix-fossil', kabuto: 'dome-fossil' }), { pick: true }),
+    get(c('fossil', 'gimmick', '비밀의호박', '회색시티 박물관 뒤편', '3번도로', '풀베기 필요'), 'old-amber', 'fossil', fossils(lv, { aerodactyl: 'old-amber' })),
+    get(c('fossil', 'visit', '화석 복원', '홍련섬 포켓몬연구소', '포켓몬저택'), 'restore', 'restore', fossils(lv, { omanyte: 'helix-fossil', kabuto: 'dome-fossil', aerodactyl: 'old-amber' })),
+  ]
+}
+const KANTO_SPECIAL = (v: KantoVer): Content[] => [
+  get(c('special', 'gimmick', '잠만보 (12번도로)', '12번도로', '12번도로', '포켓몬 피리로 깨움'), 'snorlax-12', 'battle', { snorlax: 30 }),
+  get(c('special', 'gimmick', '잠만보 (16번도로)', '16번도로', '16번도로', '포켓몬 피리로 깨움'), 'snorlax-16', 'battle', { snorlax: 30 }),
+  get(
+    c('special', 'visit', '찌리리공·붐볼 함정', '무인발전소', '무인발전소', '아이템인 척하는 포켓몬'),
+    'voltorb-trap',
+    'battle',
+    v === 'frlg' ? { voltorb: 34, electrode: 34 } : { voltorb: 40, electrode: 43 },
+  ),
   c('special', 'gimmick', '포켓몬타워 유령 (텅구리 어미)', '포켓몬타워', '포켓몬타워', '실프스코프 필요'),
 ]
 const KANTO_LEGENDS = (moltres: string): Content[] => [
-  c('legend', 'gimmick', '프리져', '쌍둥이섬 깊은 곳', '쌍둥이섬', '괴력으로 바위를 떨어뜨려 물살을 막음'),
-  c('legend', 'visit', '썬더', '무인발전소 안쪽', '무인발전소'),
-  c('legend', 'visit', '파이어', moltres, moltres),
-  c('legend', 'special', '뮤츠', '블루시티동굴 가장 깊은 곳', '블루시티동굴', '엔딩 후'),
-  c('legend', 'special', '뮤', '이벤트', '챔피언로드', '배포 이벤트 전용'),
+  get(c('legend', 'gimmick', '프리져', '쌍둥이섬 깊은 곳', '쌍둥이섬', '괴력으로 바위를 떨어뜨려 물살을 막음'), 'articuno', 'battle', { articuno: 50 }),
+  get(c('legend', 'visit', '썬더', '무인발전소 안쪽', '무인발전소'), 'zapdos', 'battle', { zapdos: 50 }),
+  get(c('legend', 'visit', '파이어', moltres, moltres), 'moltres', 'battle', { moltres: 50 }),
+  get(c('legend', 'special', '뮤츠', '블루시티동굴 가장 깊은 곳', '블루시티동굴', '엔딩 후'), 'mewtwo', 'battle', { mewtwo: 70 }, { cond: { league: true } }),
+  get(c('legend', 'special', '뮤', '이벤트', '챔피언로드', '원작은 배포 이벤트 전용'), 'mew', 'gift', { mew: 5 }, MYTH),
 ]
 const KANTO_MINIGAMES = (v: KantoVer): Content[] => [
   ...(v !== 'lgpe' ? [c('minigame', 'special', '게임코너 (슬롯)', '무지개시티', '7번도로')] : []),
@@ -154,6 +274,15 @@ const SEVII: Content[] = [
   c('event', 'gimmick', '옥포그리 석실', '옥포그리 유적', '옥포그리 유적', '안농'),
   c('event', 'visit', '잃어버린 소녀', '돌아올 수 없는 동굴', '돌아올 수 없는 동굴'),
   c('event', 'visit', '열매숲 소녀', '열매숲', '열매숲'),
+  get(c('special', 'visit', '슬리퍼', '열매숲', '열매숲', '소녀를 데려간 포켓몬'), 'hypno', 'battle', { hypno: 30 }),
+  get(c('gift', 'visit', '토게피 알', '5섬 물의 미로', '물의 미로'), 'togepi-egg', 'gift', { togepi: 5 }),
+  get(
+    c('legend', 'special', '루기아 / 칠색조 / 데옥시스', '배꼽 바위 · 탄생의 섬', '챔피언로드', '원작은 배포 이벤트 전용'),
+    'event-islands',
+    'battle',
+    { lugia: 70, 'ho-oh': 70, 'deoxys-normal': 30 },
+    MYTH,
+  ),
   c('facility', 'special', '트레이너타워', '7섬', '계곡입구', '타임어택'),
 ]
 
@@ -208,51 +337,124 @@ const JOHTO_ITEMS = (v: JohtoVer): Content[] => [
   c('item', 'gimmick', 'GS볼', '이벤트', '너도밤나무숲', '세레비 이벤트'),
 ]
 const JOHTO_GIFTS = (v: JohtoVer): Content[] => [
-  c('gift', 'visit', '토게피 알', '도라지시티 포켓몬센터 (공박사 조수)', '31번도로'),
-  c('gift', 'visit', '이브이', '금빛시티 빌', '34번도로'),
-  c('gift', 'gimmick', '배루키', '절구산 가라테왕', '절구산', '가라테왕을 이기면'),
-  c('gift', 'visit', '단단지', '진청시티 마니아', '41번도로', '맡겼다가 돌려받는 포켓몬'), // 확인필요
-  c('gift', 'gimmick', '게임 내 교환', '성도 각지', '31번도로'),
-  ...(v !== 'hgss' ? [c('gift', 'special', '게임코너 경품 포켓몬', '금빛시티 게임코너', '35번도로', '코인으로 교환')] : []),
-  ...(v === 'c' ? [c('gift', 'visit', '이상한 알 (크리스탈)', '키우미집', '34번도로')] : []), // 확인필요
+  get(c('gift', 'visit', '치코리타 / 브케인 / 리아코', '연두마을 공박사', '29번도로'), 'starters', 'gift', { chikorita: 5, cyndaquil: 5, totodile: 5 }, { pick: true }),
+  get(c('gift', 'visit', '토게피 알', '도라지시티 포켓몬센터 (공박사 조수)', '31번도로'), 'togepi-egg', 'gift', { togepi: v === 'hgss' ? 1 : 5 }),
+  get(c('gift', 'visit', '이브이', '금빛시티 빌', '34번도로'), 'eevee', 'gift', { eevee: v === 'hgss' ? 5 : 20 }),
+  get(c('gift', 'gimmick', '배루키', '절구산 가라테왕', '절구산', '가라테왕을 이기면'), 'tyrogue', 'gift', { tyrogue: 10 }),
+  get(c('gift', 'visit', '단단지', '진청시티 마니아', '41번도로', '맡겼다가 돌려받는 포켓몬'), 'shuckle', 'gift', { shuckle: v === 'hgss' ? 20 : 15 }), // 확인필요
+  ...(v !== 'gs' ? [get(c('gift', 'gimmick', '미뇽', '용의 굴 장로', '용의 굴', '장로의 질문에 답한 뒤'), 'dratini', 'gift', { dratini: 15 })] : []),
+  get(
+    c('gift', 'gimmick', '게임 내 교환', '성도 각지', '31번도로', '파티의 포켓몬을 건네주고 교환'),
+    'trades',
+    'trade',
+    trades({
+      onix: 'bellsprout',
+      machop: v === 'c' ? 'abra' : 'drowzee',
+      voltorb: 'krabby',
+      ...(v === 'gs' ? { rhydon: 'dragonair', rapidash: 'gloom', aerodactyl: 'chansey' } : { dodrio: 'dragonair', xatu: 'haunter', magneton: 'dugtrio' }),
+      ...(v === 'c' ? { aerodactyl: 'chansey' } : {}),
+      ...(v === 'hgss' ? { rhyhorn: 'bonsly' } : {}),
+    }),
+  ),
+  ...(v !== 'hgss'
+    ? [
+        get(
+          c('gift', 'special', '게임코너 경품 포켓몬', '금빛시티 게임코너', '35번도로', '코인으로 교환'),
+          'game-corner',
+          'prize',
+          prizes(v === 'gs' ? { abra: [10, 200], ekans: [10, 700], sandshrew: [10, 700], dratini: [10, 2100] } : { abra: [5, 100], cubone: [15, 800], wobbuffet: [15, 1500] }),
+        ),
+        get(
+          c('gift', 'special', '게임코너 경품 포켓몬', '무지개시티 게임코너', '7번도로', '코인으로 교환 · 엔딩 후 관동'),
+          'game-corner-kanto',
+          'prize',
+          prizes(v === 'gs' ? { 'mr-mime': [15, 3333], eevee: [15, 6666], porygon: [15, 9999] } : { pikachu: [25, 2222], porygon: [15, 5555], larvitar: [40, 8888] }),
+        ),
+      ]
+    : []),
+  ...(v === 'c'
+    ? [
+        get(
+          c('gift', 'visit', '이상한 알 (크리스탈)', '키우미집', '34번도로', '무엇이 태어날지 모름'),
+          'odd-egg',
+          'gift',
+          { pichu: 5, cleffa: 5, igglybuff: 5, smoochum: 5, magby: 5, elekid: 5, tyrogue: 5 },
+          { random: true },
+        ),
+      ]
+    : []), // 확인필요
   ...(v === 'hgss'
     ? [
-        c('gift', 'gimmick', '관동 스타팅 포켓몬', '태초마을 오박사', '1번도로', '엔딩 후 · 배지 16개'),
-        c('gift', 'gimmick', '호연 스타팅 포켓몬', '노랑시티 (성호)', '5번도로', '엔딩 후'), // 확인필요
+        get(
+          c('gift', 'gimmick', '관동 스타팅 포켓몬', '태초마을 오박사', '1번도로', '엔딩 후 · 배지 16개'),
+          'kanto-starters',
+          'gift',
+          { bulbasaur: 5, charmander: 5, squirtle: 5 },
+          { pick: true, cond: { badges: 16 } },
+        ),
+        get(
+          c('gift', 'gimmick', '호연 스타팅 포켓몬', '노랑시티 (성호)', '5번도로', '엔딩 후'),
+          'hoenn-starters',
+          'gift',
+          { treecko: 5, torchic: 5, mudkip: 5 },
+          { pick: true, cond: { league: true } },
+        ), // 확인필요
         c('gift', 'special', '포켓워커 포켓몬', '포켓워커 코스', '29번도로'),
       ]
     : []),
 ]
 const JOHTO_SPECIAL: Content[] = [
-  c('special', 'gimmick', '꼬지모', '36번도로', '36번도로', '물뿌리개 필요'),
-  c('special', 'gimmick', '빨간 갸라도스', '분노의호수', '분노의호수'),
-  c('special', 'visit', '라프라스 (금요일)', '연결동굴 B2F', '연결동굴 B2F', '금요일에만'),
-  c('special', 'gimmick', '잠만보', '11번도로 디그다의 굴 앞', '11번도로', '라디오 포켓몬 피리 채널'),
-  c('special', 'visit', '찌리리공 함정', '로켓단 아지트', '42번도로'),
+  get(c('special', 'gimmick', '꼬지모', '36번도로', '36번도로', '물뿌리개 필요'), 'sudowoodo', 'battle', { sudowoodo: 20 }),
+  get(c('special', 'gimmick', '빨간 갸라도스', '분노의호수', '분노의호수'), 'red-gyarados', 'battle', { gyarados: 30 }),
+  get(c('special', 'visit', '라프라스 (금요일)', '연결동굴 B2F', '연결동굴 B2F', '금요일에만'), 'lapras', 'battle', { lapras: 20 }, { cond: { weekday: 5 } }),
+  get(c('special', 'gimmick', '잠만보', '11번도로 디그다의 굴 앞', '11번도로', '라디오 포켓몬 피리 채널'), 'snorlax', 'battle', { snorlax: 50 }),
+  get(c('special', 'visit', '찌리리공 함정', '로켓단 아지트', '42번도로'), 'voltorb-trap', 'battle', { voltorb: 23 }),
 ]
 const JOHTO_LEGENDS = (v: JohtoVer): Content[] => [
-  c('legend', 'special', '라이코·앤테이', '성도 각지 (배회)', '불탄탑', '불탄탑에서 깨어난 뒤 떠돌아다님'),
-  c(
-    'legend',
-    v === 'gs' ? 'special' : 'gimmick',
-    '스이쿤',
-    v === 'gs' ? '성도 각지 (배회)' : v === 'c' ? '방울탑' : '25번도로',
-    v === 'hgss' ? '25번도로' : '불탄탑',
-    v === 'c' ? '스이쿤 추적 끝에 방울탑' : v === 'hgss' ? '엔딩 후 미나키와 함께' : '불탄탑에서 깨어난 뒤 떠돌아다님',
+  get(c('legend', 'special', '라이코·앤테이', '성도 각지 (배회)', '불탄탑', '불탄탑에서 깨어난 뒤 떠돌아다님'), 'beasts', 'roam', { raikou: 40, entei: 40 }),
+  get(
+    c(
+      'legend',
+      v === 'gs' ? 'special' : 'gimmick',
+      '스이쿤',
+      v === 'gs' ? '성도 각지 (배회)' : v === 'c' ? '방울탑' : '25번도로',
+      v === 'gs' ? '불탄탑' : v === 'c' ? '방울탑' : '25번도로',
+      v === 'c' ? '스이쿤 추적 끝에 방울탑' : v === 'hgss' ? '엔딩 후 미나키와 함께' : '불탄탑에서 깨어난 뒤 떠돌아다님',
+    ),
+    'suicune',
+    v === 'gs' ? 'roam' : 'battle',
+    { suicune: 40 },
   ),
-  c('legend', 'gimmick', '루기아', '소용돌이섬 가장 깊은 곳', '소용돌이섬', '은빛날개 필요'),
-  c('legend', 'gimmick', '칠색조', '방울탑 꼭대기', '방울탑', '무지개날개 필요'),
-  c('legend', 'special', '세레비', '너도밤나무숲 사당', '너도밤나무숲', 'GS볼 이벤트'),
+  get(c('legend', 'gimmick', '루기아', '소용돌이섬 가장 깊은 곳', '소용돌이섬', '은빛날개 필요'), 'lugia', 'battle', { lugia: v === 'gs' ? 40 : v === 'c' ? 60 : 45 }),
+  get(c('legend', 'gimmick', '칠색조', '방울탑 꼭대기', '방울탑', '무지개날개 필요'), 'ho-oh', 'battle', { 'ho-oh': v === 'gs' ? 40 : v === 'c' ? 60 : 45 }),
+  get(c('legend', 'special', '세레비', '너도밤나무숲 사당', '너도밤나무숲', '원작은 GS볼 이벤트'), 'celebi', 'battle', { celebi: 30 }, MYTH),
   ...(v === 'hgss'
     ? [
-        c('legend', 'gimmick', '프리져', '쌍둥이섬', '20번도로'),
-        c('legend', 'visit', '썬더', '무인발전소 앞', '10번도로'),
-        c('legend', 'visit', '파이어', '은빛산', '은빛산'),
-        c('legend', 'special', '뮤츠', '블루시티동굴', '블루시티동굴', '배지 16개'),
-        c('legend', 'special', '라티아스 / 라티오스', '관동 각지 (배회)', '22번도로', '하트골드는 라티오스, 소울실버는 라티아스'),
-        c('legend', 'gimmick', '그란돈 / 가이오가', '숨겨진 탑', '47번도로', '하트골드는 쪽빛구슬로 가이오가, 소울실버는 주홍구슬로 그란돈'), // 확인필요
-        c('legend', 'gimmick', '레쿠쟈', '숨겨진 탑', '47번도로', '그란돈·가이오가를 데려가면'), // 확인필요
-        c('legend', 'special', '디아루가·펄기아·기라티나', '알프의 유적', '알프의 유적', '아르세우스 이벤트'),
+        get(c('legend', 'gimmick', '프리져', '쌍둥이섬', '쌍둥이섬'), 'articuno', 'battle', { articuno: 50 }),
+        get(c('legend', 'visit', '썬더', '무인발전소 앞', '10번도로'), 'zapdos', 'battle', { zapdos: 50 }),
+        get(c('legend', 'visit', '파이어', '은빛산', '은빛산'), 'moltres', 'battle', { moltres: 50 }),
+        get(c('legend', 'special', '뮤츠', '블루시티동굴', '블루시티동굴', '배지 16개'), 'mewtwo', 'battle', { mewtwo: 70 }, { cond: { badges: 16 } }),
+        get(
+          c('legend', 'special', '라티아스 / 라티오스', '관동 각지 (배회)', '22번도로', '하트골드는 라티오스, 소울실버는 라티아스'),
+          'eon-duo',
+          'roam',
+          { latias: 35, latios: 35 },
+        ),
+        get(
+          c('legend', 'gimmick', '그란돈 / 가이오가', '숨겨진 탑', '47번도로', '하트골드는 쪽빛구슬로 가이오가, 소울실버는 주홍구슬로 그란돈'),
+          'weather-duo',
+          'battle',
+          { groudon: 50, kyogre: 50 },
+          { cond: { badges: 16 } },
+        ), // 확인필요
+        get(c('legend', 'gimmick', '레쿠쟈', '숨겨진 탑', '47번도로', '그란돈·가이오가를 데려가면'), 'rayquaza', 'battle', { rayquaza: 50 }, { cond: { caught: ['groudon', 'kyogre'] } }), // 확인필요
+        get(
+          c('legend', 'special', '디아루가·펄기아·기라티나', '알프의 유적', '알프의 유적', '원작은 아르세우스 이벤트'),
+          'creation-trio',
+          'gift',
+          { dialga: 1, palkia: 1, 'giratina-altered': 1 },
+          { pick: true, cond: { caught: ['arceus'] } },
+        ),
       ]
     : []),
 ]
@@ -312,30 +514,70 @@ const HOENN_ITEMS: Content[] = [
   c('item', 'visit', '포켓내비', '금탄시티 데봉', '104번도로'), // 확인필요
 ]
 const HOENN_GIFTS = (v: HoennVer): Content[] => [
-  c('gift', 'visit', '나무지기 / 아차모 / 물짱이', '101번도로', '101번도로'),
-  c('gift', 'visit', '마자 알', '용암마을 할머니', '울퉁불퉁산길'),
-  c('gift', 'visit', '캐스퐁', '119번도로 날씨연구소', '119번도로', '연구소를 구한 뒤'),
-  c('gift', 'visit', '메탕', '루네시티 성호의 집', '126번수로', '엔딩 후'),
-  c('gift', 'gimmick', '게임 내 교환', '호연 각지', '104번도로'),
-  ...(v === 'e' ? [c('gift', 'gimmick', '성도 스타팅 포켓몬', '오다마키 박사 연구소', '101번도로', '엔딩 후 호연도감 완성')] : []),
+  get(c('gift', 'visit', '나무지기 / 아차모 / 물짱이', '101번도로', '101번도로'), 'starters', 'gift', { treecko: 5, torchic: 5, mudkip: 5 }, { pick: true }),
+  get(c('gift', 'visit', '마자 알', '용암마을 할머니', '울퉁불퉁산길'), 'wynaut-egg', 'gift', { wynaut: 5 }),
+  get(c('gift', 'visit', '캐스퐁', '119번도로 날씨연구소', '119번도로', '연구소를 구한 뒤'), 'castform', 'gift', { castform: 25 }),
+  get(c('gift', 'visit', '메탕', '루네시티 성호의 집', '126번수로', '엔딩 후'), 'beldum', 'gift', { beldum: 5 }, { cond: { league: true } }),
+  get(
+    c('gift', 'gimmick', '게임 내 교환', '호연 각지', '104번도로', '파티의 포켓몬을 건네주고 교환'),
+    'trades',
+    'trade',
+    trades(v === 'e' ? { seedot: 'ralts', plusle: 'volbeat', horsea: 'bagon', meowth: 'skitty' } : { makuhita: 'slakoth', skitty: 'pikachu', corsola: 'bellossom' }),
+  ),
+  ...(v === 'e'
+    ? [
+        get(
+          c('gift', 'gimmick', '성도 스타팅 포켓몬', '오다마키 박사 연구소', '101번도로', '엔딩 후 호연도감 완성'),
+          'johto-starters',
+          'gift',
+          { chikorita: 5, cyndaquil: 5, totodile: 5 },
+          { pick: true, ...MYTH },
+        ),
+      ]
+    : []),
 ]
 const HOENN_FOSSILS: Content[] = [
-  c('fossil', 'gimmick', '뿌리화석 / 발톱화석', '111번도로 사막', '111번도로', '고글 필요 · 둘 중 하나'),
-  c('fossil', 'visit', '화석 복원', '금탄시티 데봉', '104번도로'), // 확인필요
+  get(c('fossil', 'gimmick', '뿌리화석 / 발톱화석', '111번도로 사막', '111번도로', '고글 필요 · 둘 중 하나'), 'desert-fossil', 'fossil', fossils(20, { lileep: 'root-fossil', anorith: 'claw-fossil' }), { pick: true }),
+  get(c('fossil', 'visit', '화석 복원', '금탄시티 데봉', '104번도로'), 'restore', 'restore', fossils(20, { lileep: 'root-fossil', anorith: 'claw-fossil' })), // 확인필요
 ]
 const HOENN_SPECIAL: Content[] = [
-  c('special', 'gimmick', '켈리몬', '119·120번도로', '120번도로', '데봉스코프 필요'),
-  c('special', 'gimmick', '빈티나', '119번도로 물가의 정해진 칸', '119번도로', '정해진 칸에서만 낚임'),
-  c('special', 'visit', '찌리리공 함정', '뉴보라', '뉴보라'),
+  get(c('special', 'gimmick', '켈리몬', '119·120번도로', '120번도로', '데봉스코프 필요'), 'kecleon', 'battle', { kecleon: 30 }),
+  c('special', 'gimmick', '빈티나', '119번도로 물가의 정해진 칸', '119번도로', '119번도로 (수상)에서 낮은 확률로 나타남'),
+  get(
+    c('special', 'gimmick', '해초 숲의 포켓몬', '124·126번수로 해저', '124번수로', '해저의 해초 속에 숨어 있음'),
+    'seafloor',
+    'battle',
+    { clamperl: 30, relicanth: 30 },
+    { repeat: true, cond: { move: 'dive' } },
+  ),
+  get(c('special', 'visit', '찌리리공 함정', '뉴보라', '뉴보라'), 'voltorb-trap', 'battle', { voltorb: 25, electrode: 30 }),
 ]
 const HOENN_LEGENDS = (v: HoennVer): Content[] => [
-  c('legend', 'gimmick', v === 'rs' ? '그란돈 / 가이오가' : '그란돈·가이오가', v === 'rs' ? '각성의 사당' : '해저 동굴 · 각성의 사당', v === 'rs' ? '각성의 사당' : '해저 동굴'),
-  c('legend', 'gimmick', '레쿠쟈', '하늘기둥 꼭대기', '하늘기둥', '마하자전거로 금 간 바닥 통과'),
-  c('legend', 'gimmick', '레지락', '사막유적', '111번도로', '점자 수수께끼'),
-  c('legend', 'gimmick', '레지아이스', '작은 섬 옆굴', '105번수로', '점자 수수께끼'),
-  c('legend', 'gimmick', '레지스틸', '고대의 무덤', '120번도로', '점자 수수께끼'),
-  c('legend', 'special', '라티아스 / 라티오스', '호연 각지 (배회)', '챔피언로드', '엔딩 후'),
-  c('legend', 'special', '지라치 / 데옥시스', '이벤트', '챔피언로드', '배포 이벤트 전용'),
+  get(
+    c('legend', 'gimmick', v === 'rs' ? '그란돈 / 가이오가' : '그란돈·가이오가', v === 'rs' ? '각성의 사당' : '해저 동굴 · 각성의 사당', v === 'rs' ? '각성의 사당' : '해저 동굴', v === 'rs' ? '' : '엔딩 후'),
+    'weather-duo',
+    'battle',
+    v === 'rs' ? { groudon: 45, kyogre: 45 } : { groudon: 70, kyogre: 70 },
+    v === 'rs' ? {} : { cond: { league: true } },
+  ),
+  get(c('legend', 'gimmick', '레쿠쟈', '하늘기둥 꼭대기', '하늘기둥', '마하자전거로 금 간 바닥 통과'), 'rayquaza', 'battle', { rayquaza: 70 }),
+  get(c('legend', 'gimmick', '레지락', '사막유적', '111번도로', '점자 수수께끼'), 'regirock', 'battle', { regirock: 40 }, { cond: { caught: ['relicanth', 'wailord'] } }),
+  get(c('legend', 'gimmick', '레지아이스', '작은 섬 옆굴', '105번수로', '점자 수수께끼'), 'regice', 'battle', { regice: 40 }, { cond: { caught: ['relicanth', 'wailord'] } }),
+  get(c('legend', 'gimmick', '레지스틸', '고대의 무덤', '120번도로', '점자 수수께끼'), 'registeel', 'battle', { registeel: 40 }, { cond: { caught: ['relicanth', 'wailord'] } }),
+  get(c('legend', 'special', '라티아스 / 라티오스', '호연 각지 (배회)', '챔피언로드', '엔딩 후'), 'eon-duo', 'roam', { latias: 40, latios: 40 }, { cond: { league: true } }),
+  get(c('legend', 'special', '지라치', '이벤트', '챔피언로드', '원작은 배포 이벤트 전용'), 'jirachi', 'gift', { jirachi: 5 }, MYTH),
+  get(c('legend', 'special', '데옥시스', '탄생의 섬', '챔피언로드', '원작은 배포 이벤트 전용'), 'deoxys', 'battle', { 'deoxys-normal': 30 }, MYTH),
+  ...(v === 'e'
+    ? [
+        get(
+          c('legend', 'special', '뮤 / 루기아 / 칠색조', '머나먼고도 · 배꼽 바위', '챔피언로드', '원작은 배포 이벤트 전용'),
+          'event-islands',
+          'battle',
+          { mew: 30, lugia: 70, 'ho-oh': 70 },
+          MYTH,
+        ),
+      ]
+    : []),
 ]
 const HOENN_MINIGAMES = (v: HoennVer): Content[] => [
   c('minigame', 'special', '포켓몬 콘테스트', '호연 각지의 콘테스트 회장', '117번도로'), // 확인필요
@@ -344,7 +586,7 @@ const HOENN_MINIGAMES = (v: HoennVer): Content[] => [
   ...(v === 'e' ? [c('minigame', 'special', '트레이너 힐', '호연 각지', '챔피언로드')] : []), // 확인필요
 ]
 const FRONTIER_EM: Content[] = [
-  c('facility', 'special', '배틀타워', '배틀프런티어', '챔피언로드'),
+  tower(c('facility', 'special', '배틀타워', '배틀프런티어', '챔피언로드')),
   c('facility', 'special', '배틀돔', '배틀프런티어', '챔피언로드', '토너먼트'), // 확인필요
   c('facility', 'special', '배틀팰리스', '배틀프런티어', '챔피언로드', '포켓몬이 성격대로 스스로 싸움'), // 확인필요
   c('facility', 'special', '배틀아레나', '배틀프런티어', '챔피언로드', '3턴 판정승부'), // 확인필요
@@ -377,7 +619,7 @@ const SINNOH_STORY = (v: SinnohVer): Content[] => [
   c('event', 'gimmick', '창기둥', '천관산 정상', '천관산'),
   c('event', 'visit', '강철섬 동행', '강철섬', '강철섬', '겐과 동행'),
   c('event', 'gimmick', '숲의 양옥집', '숲의 양옥집', '숲의 양옥집', '밤의 텔레비전'),
-  c('event', 'special', v === 'bdsp' ? '그랜드 지하통로' : '지하통로', '신오 지하', '203번도로', '광석 캐기 · 비밀기지'),
+  { ...c('event', 'special', v === 'bdsp' ? '그랜드 지하통로' : '지하통로', '신오 지하', '203번도로', '광석 캐기 (조각·진화의돌·화석) · 비밀기지는 준비 중'), dig: true },
   ...(v === 'pt' ? [c('event', 'gimmick', '깨어진 세계', '천관산 아래', '천관산', '중력이 뒤틀린 퍼즐')] : []),
 ]
 const SINNOH_ITEMS: Content[] = [
@@ -386,16 +628,34 @@ const SINNOH_ITEMS: Content[] = [
   c('item', 'visit', '시크릿포션', '들판시티 근처', '210번도로', '고라파덕 무리 통과'), // 확인필요
   c('item', 'visit', '비전머신 바위오르기', '217번도로', '217번도로'), // 확인필요
 ]
-const SINNOH_GIFTS: Content[] = [
-  c('gift', 'visit', '모부기 / 불꽃숭이 / 팽도리', '201번도로', '201번도로'),
-  c('gift', 'visit', '토게피 알', '영원시티 (시로나)', '영원의숲'), // 확인필요
-  c('gift', 'visit', '이브이', '연고시티', '208번도로'), // 확인필요
-  c('gift', 'visit', '리오르 알', '강철섬 (겐)', '강철섬'),
-  c('gift', 'gimmick', '게임 내 교환', '신오 각지', '203번도로'),
+const SINNOH_GIFTS = (v: SinnohVer): Content[] => [
+  get(c('gift', 'visit', '모부기 / 불꽃숭이 / 팽도리', '201번도로', '201번도로'), 'starters', 'gift', { turtwig: 5, chimchar: 5, piplup: 5 }, { pick: true }),
+  get(c('gift', 'visit', '토게피 알', '영원시티 (시로나)', '영원의숲'), 'togepi-egg', 'gift', { togepi: 1 }), // 확인필요
+  get(c('gift', 'visit', '이브이', '연고시티', '208번도로'), 'eevee', 'gift', { eevee: v === 'pt' ? 20 : 5 }), // 확인필요
+  get(c('gift', 'visit', '리오르 알', '강철섬 (겐)', '강철섬'), 'riolu-egg', 'gift', { riolu: 1 }),
+  get(
+    c('gift', 'gimmick', '게임 내 교환', '신오 각지', '203번도로', '파티의 포켓몬을 건네주고 교환'),
+    'trades',
+    'trade',
+    trades({ abra: 'machop', chatot: 'buizel', haunter: 'medicham', magikarp: 'finneon' }),
+  ),
 ]
 const SINNOH_FOSSILS: Content[] = [
-  c('fossil', 'gimmick', '두개화석 / 방패화석', '지하통로', '203번도로', '버전에 따라 하나'),
-  c('fossil', 'visit', '화석 복원', '무쇠시티 탄광박물관', '무쇠게이트'),
+  get(c('fossil', 'gimmick', '두개의화석 / 방패의화석', '지하통로', '203번도로', '버전에 따라 하나'), 'underground-fossil', 'fossil', fossils(20, { cranidos: 'skull-fossil', shieldon: 'armor-fossil' }), { pick: true }),
+  get(
+    c('fossil', 'visit', '화석 복원', '무쇠시티 탄광박물관', '무쇠게이트'),
+    'restore',
+    'restore',
+    fossils(20, {
+      cranidos: 'skull-fossil',
+      shieldon: 'armor-fossil',
+      omanyte: 'helix-fossil',
+      kabuto: 'dome-fossil',
+      aerodactyl: 'old-amber',
+      lileep: 'root-fossil',
+      anorith: 'claw-fossil',
+    }),
+  ),
 ]
 const SINNOH_SPECIAL = (v: SinnohVer): Content[] => [
   c('special', 'gimmick', '꿀나무 포켓몬', '신오 각지의 꿀나무', '205번도로', '달콤한꿀을 바르고 기다림'),
@@ -409,25 +669,49 @@ const SINNOH_SPECIAL = (v: SinnohVer): Content[] => [
     : []),
 ]
 const SINNOH_LEGENDS = (v: SinnohVer): Content[] => [
-  c('legend', 'gimmick', v === 'pt' ? '기라티나' : '디아루가 / 펄기아', v === 'pt' ? '깨어진 세계' : '창기둥', '천관산'),
-  ...(v === 'pt' ? [c('legend', 'gimmick', '디아루가·펄기아', '창기둥', '천관산', '엔딩 후')] : []),
-  c('legend', 'visit', '유크시', '예지호수 동굴', '예지호수'),
-  c('legend', 'special', '엠라이트', '신오 각지 (배회)', '진실호수'),
-  c('legend', 'visit', '아그놈', '입지호수 동굴', '입지호수'),
-  c('legend', 'gimmick', '히드런', '하드마운틴 깊은 곳', '하드마운틴', '엔딩 후'),
-  c('legend', 'gimmick', '레지기가스', '선단신전', '선단신전', '레지락·레지아이스·레지스틸 필요'),
-  c('legend', 'special', '크레세리아', '만월섬 → 배회', '218번도로'), // 확인필요 (섬 이름)
-  c('legend', 'special', '다크라이', '신월섬', '218번도로', '배포 이벤트 전용'),
-  c('legend', 'special', '마나피 / 피오네', '이벤트', '챔피언로드'),
-  c('legend', 'special', '쉐이미', '꽃의 낙원', '챔피언로드', '배포 이벤트 전용'),
-  c('legend', 'special', '아르세우스', '창기둥 위', '천관산', '배포 이벤트 전용'),
-  c('legend', 'gimmick', '로토무', '숲의 양옥집', '숲의 양옥집', '밤에 텔레비전 조사'),
-  c('legend', 'gimmick', '기라티나 (귀혼동굴)', '귀혼동굴', '귀혼동굴', v === 'pt' ? '놓쳤을 때' : ''),
+  v === 'pt'
+    ? get(c('legend', 'gimmick', '기라티나', '깨어진 세계', '천관산'), 'giratina', 'battle', { 'giratina-altered': 47 })
+    : get(c('legend', 'gimmick', '디아루가 / 펄기아', '창기둥', '천관산'), 'time-space', 'battle', { dialga: 47, palkia: 47 }),
+  ...(v === 'pt'
+    ? [get(c('legend', 'gimmick', '디아루가·펄기아', '창기둥', '천관산', '엔딩 후'), 'time-space', 'battle', { dialga: 70, palkia: 70 }, { cond: { league: true } })]
+    : []),
+  get(c('legend', 'visit', '유크시', '예지호수 동굴', '예지호수'), 'uxie', 'battle', { uxie: 50 }),
+  get(c('legend', 'special', '엠라이트', '신오 각지 (배회)', '진실호수'), 'mesprit', 'roam', { mesprit: 50 }),
+  get(c('legend', 'visit', '아그놈', '입지호수 동굴', '입지호수'), 'azelf', 'battle', { azelf: 50 }),
+  get(c('legend', 'gimmick', '히드런', '하드마운틴 깊은 곳', '하드마운틴', '엔딩 후'), 'heatran', 'battle', { heatran: v === 'pt' ? 50 : 70 }, { cond: { league: true } }),
+  get(
+    c('legend', 'gimmick', '레지기가스', '선단신전', '선단신전', '레지락·레지아이스·레지스틸 필요'),
+    'regigigas',
+    'battle',
+    { regigigas: v === 'pt' ? 1 : 70 },
+    { cond: { caught: ['regirock', 'regice', 'registeel'] } },
+  ),
+  get(c('legend', 'special', '크레세리아', '만월섬 → 배회', '218번도로', '엔딩 후'), 'cresselia', 'roam', { cresselia: 50 }, { cond: { league: true } }), // 확인필요 (섬 이름)
+  get(c('legend', 'special', '다크라이', '신월섬', '218번도로', '원작은 배포 이벤트 전용'), 'darkrai', 'battle', { darkrai: v === 'pt' ? 50 : 40 }, MYTH),
+  get(c('legend', 'special', '마나피 / 피오네', '이벤트', '챔피언로드', '원작은 포켓몬 레인저의 알 · 마나피가 낳은 알'), 'manaphy', 'gift', { manaphy: 1, phione: 1 }, MYTH),
+  get(c('legend', 'special', '쉐이미', '꽃의 낙원', '챔피언로드', '원작은 배포 이벤트 전용'), 'shaymin', 'battle', { 'shaymin-land': 30 }, MYTH),
+  get(c('legend', 'special', '아르세우스', '창기둥 위', '천관산', '원작은 배포 이벤트 전용'), 'arceus', 'battle', { arceus: 80 }, {
+    cond: { league: true, dex: true, caught: ['dialga', 'palkia', 'giratina-altered'] },
+  }),
+  get(c('legend', 'gimmick', '로토무', '숲의 양옥집', '숲의 양옥집', '밤에 텔레비전 조사'), 'rotom', 'battle', { rotom: v === 'pt' ? 20 : 15 }, { cond: { night: true } }),
+  ...(v !== 'pt' ? [get(c('legend', 'gimmick', '기라티나', '귀혼동굴', '귀혼동굴'), 'giratina', 'battle', { 'giratina-altered': 70 })] : []),
   ...(v === 'pt'
     ? [
-        c('legend', 'gimmick', '레지락·레지아이스·레지스틸', '신오 각지의 유적', '선단신전', '레지기가스를 데려가면'), // 확인필요
-        c('legend', 'special', '전설의 새 세 마리 (배회)', '신오 각지', '챔피언로드', '엔딩 후 오박사'),
-        c('legend', 'gimmick', '라이코·앤테이·스이쿤', '신오 각지', '챔피언로드', '엔딩 후 미나키'), // 확인필요
+        get(
+          c('legend', 'gimmick', '레지락·레지아이스·레지스틸', '신오 각지의 유적', '선단신전', '레지기가스를 데려가면'),
+          'regi-trio',
+          'battle',
+          { regirock: 30, regice: 30, registeel: 30 },
+          { cond: { caught: ['regigigas'] } },
+        ), // 확인필요
+        get(
+          c('legend', 'special', '전설의 새 세 마리 (배회)', '신오 각지', '챔피언로드', '엔딩 후 오박사'),
+          'birds',
+          'roam',
+          { articuno: 60, zapdos: 60, moltres: 60 },
+          { cond: { league: true } },
+        ),
+        c('legend', 'gimmick', '라이코·앤테이·스이쿤', '신오 각지', '챔피언로드', '엔딩 후 미나키'), // 확인필요 (원작 플라티나에 있는지)
       ]
     : []),
   ...(v === 'bdsp' ? [c('legend', 'special', '전설 포켓몬 공원 (Ramanas Park)', '그랜드 지하통로', '챔피언로드', '엔딩 후 · 판으로 소환')] : []), // 확인필요 (공원 이름)
@@ -442,7 +726,7 @@ const SINNOH_MINIGAMES: Content[] = [
 
 // 하트골드·소울실버 / 플라티나 배틀프런티어
 const FRONTIER_GEN4 = (gate: string): Content[] => [
-  c('facility', 'special', '배틀타워', '배틀프런티어', gate),
+  tower(c('facility', 'special', '배틀타워', '배틀프런티어', gate)),
   c('facility', 'special', '배틀팩토리', '배틀프런티어', gate, '빌린 포켓몬으로 싸우고 교환'),
   c('facility', 'special', '배틀아케이드', '배틀프런티어', gate, '룰렛 효과 속 배틀'),
   c('facility', 'special', '배틀캐슬', '배틀프런티어', gate, '캐슬포인트로 회복·정보'),
@@ -467,8 +751,8 @@ const CONTENTS: Record<string, Content[]> = {
     ...KANTO_STORY('rby'),
     ...KANTO_ITEMS('rby'),
     ...KANTO_GIFTS('rby'),
-    ...KANTO_FOSSILS,
-    ...KANTO_SPECIAL,
+    ...KANTO_FOSSILS('rby'),
+    ...KANTO_SPECIAL('rby'),
     ...KANTO_LEGENDS('챔피언로드'),
     ...KANTO_MINIGAMES('rby'),
   ],
@@ -488,7 +772,7 @@ const CONTENTS: Record<string, Content[]> = {
     ...JOHTO_GIFTS('c'),
     ...JOHTO_SPECIAL,
     ...JOHTO_LEGENDS('c'),
-    c('facility', 'special', '배틀타워', '40번도로', '40번도로', '레벨 제한 안에서 7연승'),
+    tower(c('facility', 'special', '배틀타워', '40번도로', '40번도로', '레벨 제한 안에서 7연승')),
     ...JOHTO_MINIGAMES('c'),
   ],
   'hoenn-rs': [
@@ -499,7 +783,7 @@ const CONTENTS: Record<string, Content[]> = {
     ...HOENN_FOSSILS,
     ...HOENN_SPECIAL,
     ...HOENN_LEGENDS('rs'),
-    c('facility', 'special', '배틀타워', '배틀타워', '챔피언로드', '엔딩 후 연승'),
+    tower(c('facility', 'special', '배틀타워', '배틀타워', '챔피언로드', '엔딩 후 연승')),
     ...HOENN_MINIGAMES('rs'),
   ],
   'hoenn-e': [
@@ -518,8 +802,8 @@ const CONTENTS: Record<string, Content[]> = {
     ...KANTO_STORY('frlg'),
     ...KANTO_ITEMS('frlg'),
     ...KANTO_GIFTS('frlg'),
-    ...KANTO_FOSSILS,
-    ...KANTO_SPECIAL,
+    ...KANTO_FOSSILS('frlg'),
+    ...KANTO_SPECIAL('frlg'),
     ...KANTO_LEGENDS('횃불산'),
     ...SEVII,
     ...KANTO_MINIGAMES('frlg'),
@@ -528,18 +812,18 @@ const CONTENTS: Record<string, Content[]> = {
     ...SINNOH_GYMS,
     ...SINNOH_STORY('dp'),
     ...SINNOH_ITEMS,
-    ...SINNOH_GIFTS,
+    ...SINNOH_GIFTS('dp'),
     ...SINNOH_FOSSILS,
     ...SINNOH_SPECIAL('dp'),
     ...SINNOH_LEGENDS('dp'),
-    c('facility', 'special', '배틀타워', '배틀에리어', '225번도로', '엔딩 후 연승'), // 확인필요 (Fight Area)
+    tower(c('facility', 'special', '배틀타워', '배틀에리어', '225번도로', '엔딩 후 연승')), // 확인필요 (Fight Area)
     ...SINNOH_MINIGAMES,
   ],
   'sinnoh-pt': [
     ...SINNOH_GYMS,
     ...SINNOH_STORY('pt'),
     ...SINNOH_ITEMS,
-    ...SINNOH_GIFTS,
+    ...SINNOH_GIFTS('pt'),
     ...SINNOH_FOSSILS,
     ...SINNOH_SPECIAL('pt'),
     ...SINNOH_LEGENDS('pt'),
@@ -632,8 +916,8 @@ const CONTENTS: Record<string, Content[]> = {
     ...KANTO_STORY('lgpe'),
     ...KANTO_ITEMS('lgpe'),
     ...KANTO_GIFTS('lgpe'),
-    ...KANTO_FOSSILS,
-    ...KANTO_SPECIAL,
+    ...KANTO_FOSSILS('lgpe'),
+    ...KANTO_SPECIAL('lgpe'),
     ...KANTO_LEGENDS('챔피언로드'),
     ...KANTO_MINIGAMES('lgpe'),
   ],
@@ -642,7 +926,7 @@ const CONTENTS: Record<string, Content[]> = {
     c('event', 'gimmick', '블랙나이트 스토리', '가라르 각지', '10번도로'),
     c('event', 'special', '갑옷의 외딴섬', '갑옷의 외딴섬', '10번도로'),
     c('event', 'special', '왕관의 설원', '왕관의 설원', '10번도로'),
-    c('facility', 'special', '배틀타워', '슛시티', '10번도로'), // 확인필요
+    tower(c('facility', 'special', '배틀타워', '슛시티', '10번도로')), // 확인필요
     c('minigame', 'special', '맥스레이드배틀', '와일드에리어', '화창한 초원'),
     c('minigame', 'special', '포켓몬 캠프', '가라르 각지', '1번도로'),
     c('legend', 'gimmick', '자시안 / 자마젠타', '마력이 짙은 숲', '10번도로'), // 확인필요
@@ -653,11 +937,11 @@ const CONTENTS: Record<string, Content[]> = {
     ...SINNOH_GYMS,
     ...SINNOH_STORY('bdsp'),
     ...SINNOH_ITEMS,
-    ...SINNOH_GIFTS,
+    ...SINNOH_GIFTS('bdsp'),
     ...SINNOH_FOSSILS,
     ...SINNOH_SPECIAL('bdsp'),
     ...SINNOH_LEGENDS('bdsp'),
-    c('facility', 'special', '배틀타워', '배틀에리어', '225번도로'), // 확인필요
+    tower(c('facility', 'special', '배틀타워', '배틀에리어', '225번도로')), // 확인필요
     ...SINNOH_MINIGAMES,
   ]),
   'paldea-sv': [
@@ -681,8 +965,25 @@ const CONTENTS: Record<string, Content[]> = {
   ],
 }
 
+const cache = new Map<string, Content[]>()
+
 /** 지방의 콘텐츠 (CONTENT_KINDS 순) */
 export function contentsOf(regionKey: string): Content[] {
+  let list = cache.get(regionKey)
+  if (!list) cache.set(regionKey, (list = buildContents(regionKey)))
+  return list
+}
+
+/** 포켓몬을 얻는 콘텐츠 찾기 (id = ContentGet.id) */
+export const contentGet = (regionKey: string, id: string): Content | undefined => contentsOf(regionKey).find((ct) => ct.get?.id === id)
+
+/** 얻은 기록의 key (난이도별 진행도 obtained 에 저장) */
+export const obtainKey = (regionKey: string, id: string, mon: string) => `${regionKey}:${id}:${mon}`
+
+function buildContents(regionKey: string): Content[] {
+  // 출현 데이터가 있어 플레이할 수 있는 지방에서만 포켓몬·배틀타워·지하통로를 이용할 수 있음
+  const playable = !!REGIONS.find((r) => r.key === regionKey)?.stages.some((s) => !!s.encounters)
+  const base = (CONTENTS[regionKey] ?? []).map((ct) => (playable && (ct.get || ct.tower || ct.dig) ? { ...ct, ready: true } : ct))
   const tutors: Content[] = tutorPlacesOf(regionKey).map((t) => ({
     kind: 'tutor',
     need: 'visit',
@@ -706,7 +1007,7 @@ export function contentsOf(regionKey: string): Content[] {
     ready: true,
     gift: g,
   }))
-  return [...(CONTENTS[regionKey] ?? []), ...gifts, ...tutors].sort((a, b) => CONTENT_KINDS.indexOf(a.kind) - CONTENT_KINDS.indexOf(b.kind))
+  return [...base, ...gifts, ...tutors].sort((a, b) => CONTENT_KINDS.indexOf(a.kind) - CONTENT_KINDS.indexOf(b.kind))
 }
 
 /** 데이터가 있는 지방 key (테스트용) */
