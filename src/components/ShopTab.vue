@@ -429,7 +429,7 @@ const slotNeed = SLOT_DEFEATS[SLOT_DEFEATS.length - 1]!
           type="button"
           class="buy"
           :disabled="!!game.faint || !!game.league || !game.party.length"
-          :title="game.league ? '리그 도전 중에는 상점에 갈 수 없습니다' : `현재 배틀을 그만두고 가장 가까운 마을의 프렌들리숍에 갑니다 (${TOWN_TRIP_MS / 1000}초)`"
+          :title="game.league ? '도전 중에는 상점에 갈 수 없습니다' : `현재 배틀을 그만두고 가장 가까운 마을의 프렌들리숍에 갑니다 (${TOWN_TRIP_MS / 1000}초)`"
           @click="game.goShop()"
         >
           🛒 가까운 상점

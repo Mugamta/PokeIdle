@@ -10,7 +10,7 @@ import { dexData, loadLearnMethods } from '../src/data/dex'
 import { pickAutoBall, rankAutoBalls } from '../src/data/shop'
 import { useBattleLogStore } from '../src/stores/battleLog'
 import { REGIONS } from '../src/data/stages'
-import { findTown, MISSING_TOWNS, townsOf } from '../src/data/towns'
+import { findTown, MISSING_TOWNS, TOWN_RENAMES, townsOf } from '../src/data/towns'
 import { isPostgameStage, leagueOf, leagueRequiredStages } from '../src/data/league'
 import { badgeId, gymsOf, requiredGyms } from '../src/data/gyms'
 import { KEY_ITEM_GIFTS } from '../src/data/keyItemGifts'
@@ -278,6 +278,21 @@ describe('상점', () => {
     expect(game.townVisit).toBeNull()
     expect(game.currentStageId).toBe(back)
     expect(game.buyItem('potion')).toBe(false)
+  })
+
+  test('이름이 바뀐 마을에 있는 채로 저장한 데이터는 지금 이름으로 이어짐', () => {
+    const names = REGIONS.flatMap((r) => townsOf(r).map((t) => t.name))
+    for (const [old, now] of Object.entries(TOWN_RENAMES)) {
+      expect(names, old).not.toContain(old)
+      expect(names, now).toContain(now)
+    }
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter(starter())
+    const region = REGIONS.find((r) => r.key === 'hoenn-rs')!
+    game.townVisit = { region: region.id, town: '금탄시티', arriveAt: 0, total: 0, arrived: true, returnTo: region.stages[0]!.id, fly: false, auto: false, room: 'out' }
+    game.validate()
+    expect(game.townVisit?.town).toBe('금탄도시')
   })
 
   test('원격 구매는 프렌들리숍 안에서 사고, 사면 어디서나 삼', () => {

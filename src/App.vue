@@ -15,10 +15,12 @@ import TabBar from './components/TabBar.vue'
 import TownView from './components/TownView.vue'
 import ToastHost from './components/ToastHost.vue'
 import { activeTab, TABS } from './components/tabs'
+import { toast } from './components/toast'
 import { installAudio, playMusic } from './core/audio'
 import { startGameLoop } from './core/gameLoop'
 import { load, save } from './core/save'
 import { loadBattle } from './data/battle'
+import { contentQuest } from './data/contents'
 import { loadDex, loadLearnsets } from './data/dex'
 import { loadEvolutions } from './data/evolutions'
 import { loadFrontier } from './data/frontier'
@@ -41,6 +43,18 @@ watch(
   () => !!game.league,
   (on) => {
     if (on) activeTab.value = 'battle'
+  },
+)
+// 이벤트 승부에서 이기면 알림 (보상·이야기는 기록 탭과 이벤트 창에)
+watch(
+  () => {
+    const run = game.league
+    return run?.story != null ? { region: run.region, id: run.story, done: game.questDone(run.region, run.story), difficulty: game.difficulty } : null
+  },
+  (now, old) => {
+    // 이미 해결한 이벤트의 재도전, 도전 중에 난이도를 바꾼 경우는 제외
+    if (now || !old || old.done || old.difficulty !== game.difficulty || !game.questDone(old.region, old.id)) return
+    toast(`「${contentQuest(old.region, old.id)?.name}」 해결!`)
   },
 )
 

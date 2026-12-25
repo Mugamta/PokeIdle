@@ -68,23 +68,23 @@ const SEVII_POST = [
 const johto = ({ hgss = false } = {}) => [
   ...jr(29, 46, 30, 31),
   ['어둠의 동굴', 'dark-cave'],
-  ['모다피의탑', 'sprout-tower'], // 확인필요
+  ['모다피의 탑', 'sprout-tower'],
   ...jr(32),
   ['알프의 유적', 'ruins-of-alph'],
   ['연결동굴', 'union-cave'],
   ...jr(33),
-  ['야돈의우물', 'slowpoke-well'], // 확인필요
+  ['야돈우물', 'slowpoke-well'],
   ['너도밤나무숲', 'ilex-forest'],
   ...jr(34, 35),
   ['자연공원', 'national-park'],
   ...jr(36, 37),
   ['불탄탑', 'burned-tower'],
   ...jr(38, 39, 40, 41),
-  ['소용돌이섬', 'whirl-islands'], // 확인필요
+  ['소용돌이섬', 'whirl-islands'],
   ...jr(42),
-  ['절구산', 'mt-mortar'], // 확인필요
+  ['절구산', 'mt-mortar'],
   ...jr(43),
-  ['분노의호수', 'lake-of-rage'], // 확인필요
+  ['분노의 호수', 'lake-of-rage'],
   ...jr(44),
   ['얼음샛길', 'ice-path'],
   ['용의 굴', 'dragons-den'],

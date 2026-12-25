@@ -1,22 +1,22 @@
 // 콘텐츠의 포켓몬(전설·선물·화석·교환·경품)·배틀타워·지하통로: 데이터 검사 + 스토어 동작
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
-import { battler, loadAllData } from './helpers'
+import { battler, gameIn, loadAllData, member } from './helpers'
 import { maxHpOf } from '../src/core/battle'
 import { PHASE_MS } from '../src/core/dayNight'
-import { CONTENT_REGIONS, contentGet, contentsOf, obtainKey } from '../src/data/contents'
+import { CONTENT_REGIONS, contentGet, contentsOf, obtainKey, questKey, type ContentCond } from '../src/data/contents'
 import { dexData } from '../src/data/dex'
 import { ENCOUNTERS } from '../src/data/encounters'
 import { evolutions } from '../src/data/evolutions'
 import { gymRewardItem, gymRewardMove } from '../src/data/gymRewards'
-import { badgeId, gymListOptions, gymsOf } from '../src/data/gyms'
+import { gymListOptions, gymsOf } from '../src/data/gyms'
 import { regionPlayable } from '../src/data/league'
 import { regionalDexOf } from '../src/data/regionalDex'
 import { priceOf } from '../src/data/shop'
 import { COIN_PACKS, DIG_COUNT, DIG_TABLE, DIG_WAIT_MS, MYTHICALS, ROAM_RATE, SPECIAL_WAIT_MS } from '../src/data/special'
 import { findStage, REGIONS } from '../src/data/stages'
 import { buildTowerSet, TOWER_MONS, TOWER_TRAINERS, towerBp, towerSpecies } from '../src/data/tower'
-import { PARTY_MAX, useGameStore, type PartyMember } from '../src/stores/game'
+import { PARTY_MAX, useGameStore } from '../src/stores/game'
 
 beforeAll(loadAllData)
 
@@ -36,15 +36,6 @@ const playable = REGIONS.filter((r) => regionPlayable(r))
 const gets = () => playable.flatMap((r) => contentsOf(r.key).flatMap((ct) => (ct.get ? [{ region: r, ct, g: ct.get }] : [])))
 const speciesIds = () => new Set(dexData.value!.index.map((p) => p.id))
 
-const member = (species = 'charizard', level = 100, moves = ['flamethrower', 'slash']): PartyMember => ({
-  species,
-  level,
-  nature: 'hardy',
-  ivs: [31, 31, 31, 31, 31, 31],
-  evs: [0, 0, 0, 0, 0, 0],
-  moves,
-})
-
 function run(game: ReturnType<typeof useGameStore>, ms: number, step = 100, stop?: () => boolean) {
   for (let t = 0; t < ms; t += step) {
     now += step
@@ -54,23 +45,6 @@ function run(game: ReturnType<typeof useGameStore>, ms: number, step = 100, stop
   }
 }
 
-/** 지방의 모든 스테이지에 가 본 상태의 게임 */
-function gameIn(key: string, opts: { league?: boolean; badges?: boolean } = {}) {
-  const game = useGameStore()
-  game.validate()
-  game.chooseStarter(member())
-  const i = REGIONS.findIndex((r) => r.key === key)
-  for (const r of REGIONS.slice(0, i + 1)) {
-    if (!game.unlockedRegions.includes(r.id)) game.unlockedRegions.push(r.id)
-    if (r.key !== key || opts.league) game.leagueCleared.push(r.key)
-    if (opts.badges && r.key === key) for (const g of gymsOf(r)) game.badges.push(badgeId(r, g))
-    for (const s of r.stages) game.clearedStages.push(s.id)
-  }
-  game.currentStageId = REGIONS[i]!.stages[0]!.id
-  // 비전 기술이 있어야 지나가는 곳까지 갈 수 있게
-  game.party[0]!.moves = ['flamethrower', 'cut', 'surf', 'strength', 'rock-smash', 'waterfall', 'whirlpool', 'dive']
-  return game
-}
 /** 상대의 HP를 1로 만들고 마스터볼을 던짐 */
 function catchNow(game: ReturnType<typeof useGameStore>) {
   game.items['master-ball'] = 1
@@ -100,10 +74,10 @@ describe('콘텐츠의 포켓몬 데이터', () => {
     expect(problems).toEqual([])
   })
 
-  test('출현 데이터가 없는 지방의 포켓몬 콘텐츠는 아직 이용할 수 없음', () => {
+  test('출현 데이터가 없는 지방의 포켓몬·이벤트 콘텐츠는 아직 이용할 수 없음', () => {
     for (const key of CONTENT_REGIONS) {
       const region = REGIONS.find((r) => r.key === key)!
-      for (const ct of contentsOf(key)) if (ct.get || ct.tower || ct.dig) expect(!!ct.ready, `${key} ${ct.name}`).toBe(regionPlayable(region))
+      for (const ct of contentsOf(key)) if (ct.get || ct.quest || ct.from || ct.wild || ct.tower || ct.dig) expect(!!ct.ready, `${key} ${ct.name}`).toBe(regionPlayable(region))
     }
   })
 
@@ -111,7 +85,7 @@ describe('콘텐츠의 포켓몬 데이터', () => {
     for (const { region, g } of gets()) if (g.cond?.badges) expect(g.cond.badges, `${region.key} ${g.id}`).toBeLessThanOrEqual(gymsOf(region).length)
   })
 
-  test('1~4세대 포켓몬은 모두 얻을 방법이 있고, 조건(잡아야 하는 포켓몬·지방도감)이 서로 막히지 않음', () => {
+  test('1~4세대 포켓몬은 모두 얻을 방법이 있고, 조건(잡아야 하는 포켓몬·먼저 할 이벤트·지방도감)이 서로 막히지 않음', () => {
     const got = new Set<string>()
     for (const r of playable)
       for (const s of Object.values(ENCOUNTERS[r.key]!.stages)) {
@@ -120,20 +94,27 @@ describe('콘텐츠의 포켓몬 데이터', () => {
       }
     const byNum = new Map(dexData.value!.index.map((p) => [p.num, p.id]))
     const dexLeft = (key: string) => regionalDexOf(key).map((n) => byNum.get(n)!).filter((p) => p && !MYTHICALS.has(p) && !got.has(p))
-    // 더 늘지 않을 때까지: 진화 + 조건을 만족한 콘텐츠
-    for (let size = -1; size !== got.size; ) {
-      size = got.size
+    // 더 늘지 않을 때까지: 진화 + 조건을 만족한 콘텐츠·이벤트 (배지·리그·요일은 언젠가 만족한다고 봄)
+    const done = new Set<string>()
+    const quests = playable.flatMap((r) => contentsOf(r.key).flatMap((ct) => (ct.quest ? [{ region: r, q: ct.quest }] : [])))
+    const met = (key: string, cond?: ContentCond) =>
+      !cond?.caught?.some((p) => !got.has(p)) && !cond?.quest?.some((q) => !done.has(questKey(key, q))) && !(cond?.dex && dexLeft(key).length)
+    for (let size = -1; size !== got.size + done.size; ) {
+      size = got.size + done.size
+      for (const { region, q } of quests) if (met(region.key, q.cond)) done.add(questKey(region.key, q.id))
       for (const p of [...got]) {
         for (const e of evolutions.value![p] ?? []) got.add(e.to)
         if (p === 'nincada') got.add('shedinja')
       }
       for (const { region, g } of gets()) {
-        if (g.cond?.caught?.some((p) => !got.has(p)) || (g.cond?.dex && dexLeft(region.key).length)) continue
+        if (!met(region.key, g.cond)) continue
         for (const m of g.mons) if (!m.give || got.has(m.give)) got.add(m.p)
       }
     }
     const missing = dexData.value!.index.filter((p) => p.gen <= 4 && !got.has(p.id)).map((p) => p.id)
     expect(missing).toEqual([])
+    expect(quests.filter(({ region, q }) => !done.has(questKey(region.key, q.id))).map(({ region, q }) => `${region.key} ${q.id}`)).toEqual([])
+    expect(gets().filter(({ region, g }) => !met(region.key, g.cond)).map(({ region, g }) => `${region.key} ${g.id}`)).toEqual([])
     for (const { region, g } of gets()) if (g.cond?.dex) expect(dexLeft(region.key), region.key).toEqual([])
   })
 
@@ -294,8 +275,11 @@ describe('특별 포켓몬 도전', () => {
 })
 
 describe('떠돌이 포켓몬', () => {
-  test('불탄탑에 가 본 뒤 성도 야생에서 낮은 확률로 나타나고, 잡으면 다시 나타나지 않음', () => {
+  test('불탄탑 사건 뒤 성도 야생에서 낮은 확률로 나타나고, 잡으면 다시 나타나지 않음', () => {
     const game = gameIn('johto-gs')
+    expect(game.roamers('johto-gs')).toEqual([])
+    expect(game.monLockReason('johto-gs', 'beasts', 'raikou')).toContain('불탄탑')
+    game.obtained.push(questKey('johto-gs', 'burned-tower'))
     expect(game.roamers('johto-gs').map((r) => r.mon.p).sort()).toEqual(['entei', 'raikou', 'suicune'])
     vi.spyOn(Math, 'random').mockReturnValue(ROAM_RATE / 2)
     const here = game.currentStageId

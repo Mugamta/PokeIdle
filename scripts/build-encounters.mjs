@@ -10,6 +10,7 @@
 //   · 버전: 같은 지방으로 묶은 버전들 ("1번도로 (적·청)", "1번도로 (피카츄)"). 버전 그룹(기술 배치)이 다르면 출현표가 같아도 나눔
 //   이름 = 장소 [층] (구역, 방법, 수상, 버전). 나누지 않은 스테이지는 장소 이름 그대로
 // - base = 이전 저장 데이터(stageOrder 3)의 스테이지 이름 (저장 데이터 변환·기술가르침 조건용)
+//   한국어 표기를 바로잡아 장소 이름을 바꾸면 src/data/legacyStages.ts 의 LEGACY_RENAMES 에 옛 이름을 적을 것
 // - alt: 같은 장소·방법에서 나뉜 스테이지 중 출현 포켓몬 구성이 같은(레벨·출현율만 다른) 것끼리 같은 값 → 하나만 클리어하면 됨
 // - 낮/밤 출현표를 따로 만듦. 원작 아침+낮 → 낮, 밤 → 밤. 시간 구분 없는 게임(FRLG)은 낮=밤
 // - vg: 출현 데이터를 가져온 게임의 버전 그룹 (야생 포켓몬 기술 배치 기준), versions: PokeAPI 버전
@@ -44,6 +45,8 @@ const LAND_METHODS = { walk: null, headbutt: '박치기', 'rock-smash': '바위�
 // 수상 조우 방법별 가중치 (전체 출현표용)
 const WATER_WEIGHTS = { surf: 0.4, 'old-rod': 0.2, 'good-rod': 0.2, 'super-rod': 0.2 }
 const SPECIAL_METHODS = new Set(['static', 'pokeflute', 'squirt-bottle', 'honey-tree', 'feebas-tile-fishing', 'devon-scope', 'seaweed'])
+// 콘텐츠 목록(src/data/contents.ts)에서 한 마리씩 싸우는 고정 심볼: 출현표에는 넣지 않음
+const CONTENT_METHODS = new Set(['static', 'pokeflute', 'squirt-bottle', 'devon-scope', 'seaweed'])
 const EXCLUDED_METHODS = new Set(['gift', 'gift-egg', 'npc-trade'])
 // 같은 방법으로 묶어서 계산 (하트골드·소울실버 박치기 나무 높이별 구분)
 const METHOD_ALIAS = { 'headbutt-low': 'headbutt', 'headbutt-normal': 'headbutt', 'headbutt-high': 'headbutt' }
@@ -58,9 +61,9 @@ const LEGACY_SPLITS = {
     { name: '연결동굴', areas: ['union-cave-1f', 'union-cave-b1f'] },
     { name: '연결동굴 B2F', areas: ['union-cave-b2f'] },
   ],
-  야돈의우물: [
-    { name: '야돈의우물', areas: ['slowpoke-well-1f'] },
-    { name: '야돈의우물 B1F', areas: ['slowpoke-well-b1f'] },
+  야돈우물: [
+    { name: '야돈우물', areas: ['slowpoke-well-1f'] },
+    { name: '야돈우물 B1F', areas: ['slowpoke-well-b1f'] },
   ],
   절구산: [
     { name: '절구산', areas: ['mt-mortar-1f', 'mt-mortar-b1f', 'mt-mortar-lower-cave'] },
@@ -172,26 +175,32 @@ function finalize(normal, specials) {
   return out
 }
 
-/** withStatic = 고정 심볼류(SPECIAL_METHODS)도 특수 출현으로 넣음 (풀숲 스테이지) */
+/** withStatic = 정해진 칸에만 나오는 것(SPECIAL_METHODS)도 특수 출현으로 넣음 (풀숲 스테이지). 고정 심볼은 콘텐츠에서 다루므로 뺌 */
 function buildStage(rows, weights, withStatic = false) {
   const normals = { day: buildTable(rows, weights, 'day'), night: buildTable(rows, weights, 'night') }
   if (!Object.keys(normals.day.rate).length && !Object.keys(normals.night.rate).length) return null
   // 특수: 낮/밤 어느 일반 상황에서도 적용되지 않은 행 + 고정 심볼류 (육지 스테이지에만)
   const usedAny = new Set([...normals.day.used, ...normals.night.used])
   const specials = {}
+  const statics = {}
   for (const r of rows) {
     const isSpecialMethod = SPECIAL_METHODS.has(r.method)
     if (isSpecialMethod ? !withStatic : weights[r.method] == null || usedAny.has(r)) continue
     if (raw.species[r.pokemon].legendary) continue
-    const lv = (specials[r.pokemon] ??= [r.min, r.max])
+    const lv = ((CONTENT_METHODS.has(r.method) ? statics : specials)[r.pokemon] ??= [r.min, r.max])
     lv[0] = Math.min(lv[0], r.min)
     lv[1] = Math.max(lv[1], r.max)
   }
   // 낮/밤 어느 쪽에서든 일반 출현하는 포켓몬은 특수에서 제외
-  for (const p of [...Object.keys(normals.day.rate), ...Object.keys(normals.night.rate)]) delete specials[p]
+  for (const p of [...Object.keys(normals.day.rate), ...Object.keys(normals.night.rate)]) {
+    delete specials[p]
+    delete statics[p]
+  }
+  // 고정 심볼이 있는 구역은 계속 따로 나눔 (스테이지 번호가 저장 데이터에 쓰이므로 구역 구분이 바뀌면 안 됨). 출력할 때 지움
+  const own = Object.keys(statics).length ? { statics } : {}
   const tables = { day: finalize(normals.day, specials), night: finalize(normals.night, specials) }
-  if (JSON.stringify(tables.day) === JSON.stringify(tables.night)) return { all: tables.day }
-  return tables
+  if (JSON.stringify(tables.day) === JSON.stringify(tables.night)) return { all: tables.day, ...own }
+  return { ...tables, ...own }
 }
 
 // 구역 slug 의 장소 slug 뒤 부분 → 표기. 층(1F, B1F...)은 장소 이름 뒤에, 나머지는 괄호 안에
@@ -343,7 +352,8 @@ for (const group of GROUPS) {
         const b = typeof base === 'function' ? base(v.areas) : base
         const sp = speciesOf(v.set)
         const alt = bySpecies[sp].length > 1 ? `${place}|${kind}|${method ?? ''}#${Object.keys(bySpecies).indexOf(sp)}` : undefined
-        stages[name] = { ...v.set, ...(b !== name && { base: b }), ...(alt && { alt }) }
+        const { statics: _, ...set } = v.set
+        stages[name] = { ...set, ...(b !== name && { base: b }), ...(alt && { alt }) }
         order.push(name)
       }
     }
@@ -351,7 +361,7 @@ for (const group of GROUPS) {
     const before = order.length
     for (const [label, variants] of landVariants) emit(variants, { kind: 'land', method: label, base: legacyBase })
     // 육지가 없는 장소(바닷길 등)는 장소 자리에, 있으면 육지 뒤에
-    emit(waterVariants, { kind: 'water', method: null, base: hasLand ? `${place} (수상)` : place })
+    emit(waterVariants, { kind: 'water', method: null, base: `${place}${hasLand ? ' (수상)' : ''}` })
     if (order.length === before) console.warn(`${group.key}: 일반 출현 없음 → 제외: ${place}`)
   }
   for (const s of Object.values(stages))

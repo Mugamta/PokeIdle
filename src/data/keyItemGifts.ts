@@ -79,17 +79,23 @@ const KANTO: KeyItemGift[] = [
   hm('surf', { stage: '사파리존' }, '비밀의 집', '사파리존'),
   hm('strength', { town: '연분홍시티' }, '사파리존 원장', '사파리존', '원작: 사파리존에서 찾은 금이빨을 전해 줌'),
 ]
+// 파이어레드·리프그린: 일곱섬에서 받는 비전머신 두 개가 더 있음
+const KANTO_FRLG: KeyItemGift[] = [
+  ...KANTO,
+  hm('rock-smash', { stage: '저녁 노을 길' }, '온천의 남자', '저녁 노을 길'),
+  hm('waterfall', { stage: '얼음폭포 동굴' }, '얼음폭포 동굴 바닥', '얼음폭포 동굴'),
+]
 const JOHTO = (hgss: boolean): KeyItemGift[] => [
   { item: 'old-rod', stage: '32번도로', npc: '포켓몬센터의 낚시꾼', gate: '32번도로' },
   { item: 'bicycle', town: '금빛시티', npc: '자전거가게', gate: '34번도로' },
   { item: 'good-rod', town: '담청시티', npc: '낚시꾼의 집', gate: '39번도로' },
   { item: 'super-rod', stage: '12번도로', npc: '낚시꾼의 집', gate: '12번도로' },
   hm('cut', { stage: '너도밤나무숲' }, '숯가마 주인', '너도밤나무숲', '원작: 달아난 파오리를 찾아 줌'),
-  ...(hgss ? [hm('rock-smash', { stage: '36번도로' }, '길가의 남자', '36번도로')] : []),
+  hm('rock-smash', { stage: '36번도로' }, '길가의 남자', '36번도로', hgss ? undefined : '원작: 나무를 막던 꼬지모를 비킨 뒤 기술머신08로 받음 · 이 게임에서는 비전머신으로 받음'),
   hm('surf', { town: '인주시티' }, '가무연장', '불탄탑', '원작: 인주 체육관 관장 유빈을 이긴 뒤'),
   hm('fly', { town: '진청시티' }, '체육관 관장 사도의 아내', '41번도로', '원작: 진청 체육관 관장 사도를 이긴 뒤'),
   hm('strength', { town: '담청시티' }, '식당의 선원', '39번도로'),
-  hm('whirlpool', { town: '황토마을' }, '로켓단 아지트의 목호', '분노의호수', '원작: 분노의호수 사건 뒤 로켓단 아지트를 함께 해치움 · 이 게임에서는 기술머신36으로 받음'),
+  hm('whirlpool', { town: '황토마을' }, '로켓단 아지트의 목호', '분노의 호수', '원작: 분노의 호수 사건 뒤 로켓단 아지트를 함께 해치움 · 이 게임에서는 기술머신36으로 받음'),
   hm('waterfall', { stage: '얼음샛길' }, '얼음샛길 바닥', '얼음샛길'),
 ]
 const HOENN: KeyItemGift[] = [
@@ -97,10 +103,10 @@ const HOENN: KeyItemGift[] = [
   { item: 'bicycle', town: '보라시티', npc: '자전거가게', gate: '110번도로', note: '원작: 마하자전거·곡예자전거 중 하나' },
   { item: 'good-rod', stage: '118번도로', npc: '낚시꾼', gate: '118번도로' },
   { item: 'super-rod', town: '이끼시티', npc: '낚시꾼의 집', gate: '124번수로' },
-  hm('cut', { town: '금탄시티' }, '풀베기 아저씨의 집', '116번도로'),
+  hm('cut', { town: '금탄도시' }, '풀베기 아저씨의 집', '116번도로'),
   hm('rock-smash', { town: '보라시티' }, '바위깨기 아저씨의 집', '110번도로'),
   hm('strength', { stage: '금잔터널' }, '재회한 연인', '117번도로', '원작: 바위깨기로 터널을 뚫은 뒤'),
-  hm('surf', { town: '등화시티' }, '민진의 아버지', '울퉁불퉁산길', '원작: 등화 체육관 관장(아버지)을 이긴 뒤'),
+  hm('surf', { town: '등화도시' }, '민진의 아버지', '울퉁불퉁산길', '원작: 등화 체육관 관장(아버지)을 이긴 뒤'),
   hm('fly', { stage: '119번도로' }, '라이벌', '119번도로'),
   hm('dive', { town: '이끼시티' }, '성호', '124번수로', '원작: 이끼 체육관을 이긴 뒤'),
   hm('waterfall', { town: '루네시티' }, '윤진', '해저 동굴', '원작: 하늘기둥 사건 뒤'),
@@ -111,7 +117,7 @@ const SINNOH = (ver: 'dp' | 'pt' | 'bdsp'): KeyItemGift[] => [
   ver === 'bdsp'
     ? { item: 'good-rod', stage: '209번도로', npc: '낚시꾼', gate: '209번도로' }
     : { item: 'good-rod', town: '연고시티', npc: '낚시꾼', gate: '209번도로' },
-  { item: 'super-rod', town: '배틀에리어', npc: '낚시꾼', gate: '225번도로' },
+  { item: 'super-rod', town: '파이트에리어', npc: '낚시꾼', gate: '225번도로' },
   // 브릴리언트 다이아몬드·샤이닝 펄은 비전머신 대신 포켓치 앱(비전 기술)이라 없음
   ...(ver === 'bdsp'
     ? []
@@ -119,10 +125,10 @@ const SINNOH = (ver: 'dp' | 'pt' | 'bdsp'): KeyItemGift[] => [
         hm('rock-smash', { stage: '무쇠게이트' }, '등산가', '무쇠게이트'),
         hm('cut', { town: '영원시티' }, '난천', '영원의숲', '원작: 영원 체육관을 이긴 뒤'),
         ver === 'pt'
-          ? hm('strength', { stage: '강철섬' }, '맥', '강철섬')
+          ? hm('strength', { stage: '강철섬' }, '현이', '강철섬')
           : hm('strength', { stage: '로스트타워' }, '꼭대기의 할머니', '로스트타워'),
         hm('fly', { town: '장막시티' }, '갤럭시단 창고', '215번도로', '원작: 갤럭시단 창고에서 찾음'),
-        hm('surf', { town: '신수마을' }, '난천의 할머니', '210번도로', '원작: 신수유적 갤럭시단 사건 뒤'),
+        hm('surf', { town: '봉신마을' }, '난천의 할머니', '210번도로', '원작: 봉신마을 유적의 갤럭시단을 물리친 뒤'),
         hm('waterfall', { town: '물가시티' }, '체육관 관장 규리', '222번도로', '원작: 물가 체육관을 이긴 뒤'),
       ]),
 ]
@@ -132,7 +138,7 @@ const bike = (town: string, gate: string, note?: string): KeyItemGift => ({ item
 
 export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'kanto-rby': KANTO,
-  'kanto-frlg': KANTO,
+  'kanto-frlg': KANTO_FRLG,
   'johto-gs': JOHTO(false),
   'johto-c': JOHTO(false),
   'johto-hgss': JOHTO(true),

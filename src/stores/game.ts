@@ -72,7 +72,7 @@ import {
 import { calcStats } from '../data/natures'
 import { encountersAt, encountersWith, ROD_IDS, type EncounterSet, type RodId, type WaterMethod } from '../data/encounters'
 import { nearestTown } from '../data/mapGraph'
-import { findTown, HOME_TOWNS, townsOf, type Town } from '../data/towns'
+import { findTown, HOME_TOWNS, TOWN_RENAMES, townsOf, type Town } from '../data/towns'
 import { FIELD_MOVE_KO, fieldGateOf, machineMovesOf, type FieldMove } from '../data/fieldGates'
 import { GIFT_MACHINES, giftName, giftPlace, isRodGift, KEY_ITEM_KO, type KeyItemGift } from '../data/keyItemGifts'
 import { NATURES } from '../data/natures'
@@ -170,10 +170,11 @@ import { eraSpeciesStats, LATEST_GEN, oldIvs, setEra, STAT_EXP_MAX, statExpEvs, 
 import { isPostgameStage, leagueOf, leagueRequiredStages, leaguesOf, leagueStage, regionPlayable, requiredLeagueRegion, trainerLabel, type LeagueMon, type LeagueTrainer } from '../data/league'
 import { useBattleLogStore } from './battleLog'
 import { badgeId, gymContent, gymListId, gymName, gymsOf, requiredGyms, type Gym } from '../data/gyms'
-import { contentGet, contentsOf, obtainKey, type Content, type ContentMon } from '../data/contents'
+import { contentGet, contentQuest, contentsOf, obtainKey, questKey, type Content, type ContentCond, type ContentMon } from '../data/contents'
 import { COIN_PACKS, DIG_COUNT, DIG_WAIT_MS, MYTHICALS, ROAM_RATE, rollDig, SPECIAL_WAIT_MS } from '../data/special'
 import { buildTowerSet, TOWER_MIN_LEVEL, TOWER_TRAINERS, towerBp } from '../data/tower'
 import { gymRewardItem } from '../data/gymRewards'
+import { questRewards, RIVAL_VARIANT, storyTrainers } from '../data/story'
 import { regionalDexOf } from '../data/regionalDex'
 import GENDER_RATES from '../data/genderRates.json'
 
@@ -692,23 +693,34 @@ export interface LeagueRun {
   trainer: number
   /** 그 트레이너의 몇 번째 포켓몬과 싸울 차례인지 */
   mon: number
-  /** 챔피언 엔트리 번호 (스타팅에 따라 바뀌는 챔피언) */
+  /** 스타팅에 따라 바뀌는 상대(챔피언·라이벌)의 엔트리 번호 */
   variant: number
   /** 체육관 관장전이면 그 체육관 번호 (gymsOf(지방, id) 의 순서). 이때 id = 버전별 체육관 목록 */
   gym?: number
-  /** 관장전·배틀타워: 도전 전에 있던 스테이지 (이기면 돌아감) */
+  /** 스토리 이벤트의 승부면 그 이벤트 id (contents.ts ContentQuest.id) */
+  story?: string
+  /** 관장전·배틀타워·이벤트: 도전 전에 있던 스테이지 (이기면 돌아감) */
   from?: string
   /** 배틀타워: 이번 세트의 트레이너 (뽑아 둔 것). repeat = 이기면 다음 세트에 이어서 도전 */
   tower?: { trainers: LeagueTrainer[]; repeat: boolean }
 }
 
-/** 도전(리그 연전·관장전·배틀타워)에서 상대하는 트레이너 목록 */
-export function runTrainersOf(run: Pick<LeagueRun, 'region' | 'id' | 'gym' | 'tower'>): LeagueTrainer[] | undefined {
+/** 도전(리그 연전·관장전·배틀타워·이벤트 승부)에서 상대하는 트레이너 목록 */
+export function runTrainersOf(run: Pick<LeagueRun, 'region' | 'id' | 'gym' | 'tower' | 'story'>): LeagueTrainer[] | undefined {
   if (run.tower) return Array.isArray(run.tower.trainers) ? run.tower.trainers : undefined
+  if (run.story != null) return contentQuest(run.region, run.story) && storyTrainers(run.region, run.story)
   if (run.gym == null) return leagueOf({ key: run.region }, run.id)
   const gym = gymsOf({ key: run.region }, run.id)[run.gym]
   return gym ? [gym] : undefined
 }
+
+/** 도전의 이름 (안내 글에 씀) */
+export const runLabel = (run: Pick<LeagueRun, 'gym' | 'tower' | 'story'>): string =>
+  run.tower ? '배틀타워' : run.story != null ? '이벤트 승부' : run.gym != null ? '체육관' : '리그'
+
+/** 도전 중인 트레이너의 엔트리 (스타팅에 따라 바뀌는 챔피언·라이벌이면 고른 것) */
+export const runTeam = (run: Pick<LeagueRun, 'variant' | 'story'>, t: LeagueTrainer): LeagueMon[] =>
+  t.variants[t.champion || run.story != null ? run.variant : 0] ?? t.variants[0]!
 
 export interface StageProgress {
   /** 이 스테이지에서 조우한 포켓몬 */
@@ -1438,9 +1450,14 @@ export const useGameStore = defineStore('game', {
       const g = contentGet(regionKey, id)?.get
       return !!g && s.obtained.includes(obtainKey(regionKey, id, g.random ? '*' : p))
     },
-    /** 콘텐츠에서 얻을 것을 모두 얻었는지 */
+    /** 이벤트를 해결했는지 / 중요한 도구를 받았는지 (지금 난이도) */
+    questDone: (s) => (regionKey: string, id: string): boolean => s.obtained.includes(questKey(regionKey, id)),
+    /** 콘텐츠에서 얻을 것을 모두 얻었는지 (이벤트·중요한 도구는 해결했는지) */
     contentDone(): (regionKey: string, ct: Content) => boolean {
-      return (regionKey, ct) => !!ct.get && ct.get.mons.every((m) => this.monObtained(regionKey, ct.get!.id, m.p))
+      return (regionKey, ct) => {
+        const quest = ct.quest?.id ?? ct.from
+        return quest ? this.questDone(regionKey, quest) : !!ct.get && ct.get.mons.every((m) => this.monObtained(regionKey, ct.get!.id, m.p))
+      }
     },
     /** 이 지방 배틀타워의 지금 난이도 연승 기록 */
     towerRecord: (s) => (regionKey: string): TowerRecord => s.towers[`${s.difficulty}:${regionKey}`] ?? { streak: 0, best: 0 },
@@ -1587,6 +1604,7 @@ export const useGameStore = defineStore('game', {
       if (this.townVisit && (!findStage(this.townVisit.returnTo) || this.faint)) this.townVisit = null
       if (this.townVisit) {
         if (!['out', 'center', 'mart'].includes(this.townVisit.room)) this.townVisit.room = 'out'
+        this.townVisit.town = TOWN_RENAMES[this.townVisit.town] ?? this.townVisit.town
         if (typeof this.townVisit.region !== 'number') this.townVisit.region = findStage(this.townVisit.returnTo)!.region.id
       }
       // 마을 추가 전 저장 데이터의 상점 방문 상태
@@ -3445,20 +3463,25 @@ export const useGameStore = defineStore('game', {
       const region = REGIONS.find((r) => r.key === regionKey)
       const ct = contentGet(regionKey, id)
       if (!region || !ct?.get || !ct.ready) return '아직 이용할 수 없습니다'
-      return this.placeLockReason(region, ct) || this.condLockReason(region, ct)
+      return this.placeLockReason(region, ct) || this.condLockReason(region, ct.get.cond)
     },
     /** 콘텐츠가 있는 곳에 (지금 난이도에서) 아직 도착하지 못했으면 그 이유 */
     placeLockReason(region: Region, ct: Content): string {
       if (!this.canEnter(region) || this.regionLocked(region)) return '앞 지방의 포켓몬 리그를 제패해야 합니다'
       return stageVisitedIn([this.allProgress[0]!], region.key, ct.gate) ? '' : `${ct.gate}에 도착하면 열립니다`
     },
-    condLockReason(region: Region, ct: Content): string {
-      const c = ct.get?.cond
+    condLockReason(region: Region, c: ContentCond | undefined): string {
       if (!c) return ''
       const ko = (id: string) => speciesOf(id)?.ko ?? id
       if (c.league && !this.leagueCleared.includes(region.key)) return '이 지방의 포켓몬 리그를 제패해야 합니다'
       const badges = this.badges.filter((b) => b.startsWith(`${region.key}:`)).length
       if (c.badges && badges < c.badges) return `이 지방의 배지 ${c.badges}개가 필요합니다 (지금 ${badges}개)`
+      const before = (c.quest ?? []).find((q) => !this.questDone(region.key, q))
+      if (before) {
+        const ct = contentQuest(region.key, before)
+        const name = ct?.name ?? before
+        return `「${name}」${josa(name, '을', '를').slice(name.length)} 먼저 ${ct?.kind === 'item' ? '받아야' : '해결해야'} 합니다`
+      }
       const need = (c.caught ?? []).filter((p) => !this.caught.includes(p))
       if (need.length) return `${josa(need.map(ko).join('·'), '을', '를')} 먼저 잡아야 합니다`
       if (c.dex) {
@@ -3470,6 +3493,82 @@ export const useGameStore = defineStore('game', {
       if (c.night && phaseAt(Date.now()) !== 'night') return '밤에만 나타납니다'
       return ''
     },
+    // ---------- 스토리 이벤트·중요한 도구 ----------
+    /** 이벤트를 지금 할 수 없는 이유 (할 수 있으면 '') */
+    questLockReason(regionKey: string, id: string): string {
+      const region = REGIONS.find((r) => r.key === regionKey)
+      const ct = contentQuest(regionKey, id)
+      if (!region || !ct?.ready) return '아직 이용할 수 없습니다'
+      return this.placeLockReason(region, ct) || this.condLockReason(region, ct.quest.cond)
+    },
+    /** 싸우지 않는 이벤트를 해결하거나 도구를 받음. 성공 여부 반환 */
+    doQuest(regionKey: string, id: string): boolean {
+      const ct = contentQuest(regionKey, id)
+      if (!ct || ct.quest.battle || this.faint || !dexData.value || this.questDone(regionKey, id) || this.questLockReason(regionKey, id)) return false
+      this.finishQuest(regionKey, id)
+      return true
+    },
+    /** 이벤트 해결: 기록을 남기고 보상을 받음 (처음 한 번) */
+    finishQuest(regionKey: string, id: string) {
+      const { quest, name, kind } = contentQuest(regionKey, id)!
+      const log = useBattleLogStore()
+      if (this.questDone(regionKey, id)) {
+        log.push(`「${name}」 승부에서 다시 이겼다!`, 'good')
+        return
+      }
+      this.obtained.push(questKey(regionKey, id))
+      log.push(quest.text, 'good')
+      for (const [item, n] of questRewards(quest)) {
+        this.addToBag(item, n)
+        const it = dexData.value!.items[item]!
+        const move = it.move ? ` (${dexData.value!.movesById[it.move]?.ko ?? it.move})` : ''
+        log.push(`${it.ko}${move}${n > 1 ? ` ${n}개` : ''} 획득!`, 'good')
+      }
+      sfx(kind === 'item' ? 'learn' : 'clear', turnSfxDelay + 0.5)
+    },
+    /**
+     * 라이벌 엔트리 번호: 그 지방에서 받은 스타팅에게 유리한 타입.
+     * 받은 스타팅이 없으면 게임을 시작할 때 고른 포켓몬(도감에 처음 등록된 포켓몬) 기준
+     */
+    storyVariant(regionKey: string, id: string): number {
+      const t = storyTrainers(regionKey, id)?.find((x) => x.variants.length > 1)
+      if (!t) return 0
+      const prefix = `${regionKey}:starters:`
+      const mine = this.obtained.find((k) => k.startsWith(prefix))?.slice(prefix.length) ?? this.caught[0] ?? this.party[0]?.species
+      const variant = speciesOf(mine ?? '')?.types.map((ty) => RIVAL_VARIANT[ty]).find((v) => v != null)
+      return variant ?? pickVariant(t, mine)
+    },
+    /** 이벤트의 트레이너와 승부: 그곳으로 가서 차례로 상대함 (체육관과 같은 구조: 회복 없음, 지면 포켓몬센터로) */
+    startStory(regionKey: string, id: string): boolean {
+      const region = REGIONS.find((r) => r.key === regionKey)
+      const ct = contentQuest(regionKey, id)
+      const trainers = storyTrainers(regionKey, id)
+      if (!region || !ct?.quest.battle || !trainers || this.league || this.faint || !this.party.length || !battleReady()) return false
+      if (this.questLockReason(regionKey, id)) return false
+      // 비전 기술 없이도 갈 수 있음 (도착한 적이 있는 스테이지를 전투 배경으로만 씀)
+      const stage = this.specialStage(regionKey, ct.gate) ?? region.stages.find((s) => s.name === ct.gate || s.base === ct.gate)!
+      const variant = this.storyVariant(regionKey, id)
+      this.leaveSpecial()
+      const from = this.townVisit?.returnTo ?? this.currentStageId
+      this.townVisit = null
+      this.shopNeeds = []
+      this.travel = null
+      this.arrive(stage.id)
+      this.playerStages = {}
+      this.league = { region: regionKey, trainer: 0, mon: 0, variant, story: id, from }
+      const log = useBattleLogStore()
+      log.divider()
+      log.push(`「${ct.name}」 ${trainers.length > 1 ? `트레이너 ${trainers.length}명과 연달아 ` : ''}승부!`, 'good')
+      this.nextEncounterAt = Date.now() + this.searchMs
+      return true
+    },
+    /** 이벤트 승부에서 이김: 해결 기록·보상 후 원래 자리로 */
+    onStoryWon(run: LeagueRun) {
+      this.league = null
+      this.finishQuest(run.region, run.story!)
+      if (run.from && run.from !== this.currentStageId && findStage(run.from)) this.arrive(run.from)
+    },
+
     /** 콘텐츠의 이 포켓몬을 지금 얻을 수 없는 이유 (얻을 수 있으면 '') */
     monLockReason(regionKey: string, id: string, p: string): string {
       const ct = contentGet(regionKey, id)
@@ -4616,7 +4715,7 @@ export const useGameStore = defineStore('game', {
         this.league = null
         return
       }
-      const team = t.variants[t.champion ? run.variant : 0] ?? t.variants[0]!
+      const team = runTeam(run, t)
       const m = team[run.mon]
       if (!m) return
       this.startBattle(applyDifficulty(makeLeagueMon(t, m, run.mon, team.length), this.difficulty))
@@ -4627,7 +4726,7 @@ export const useGameStore = defineStore('game', {
       const t = this.leagueTrainer
       if (!run || !t) return
       const log = useBattleLogStore()
-      const team = t.variants[t.champion ? run.variant : 0] ?? t.variants[0]!
+      const team = runTeam(run, t)
       run.mon++
       if (run.mon < team.length) return
       log.push(`${trainerLabel(t)}에게 승리했다!`, 'good')
@@ -4642,6 +4741,7 @@ export const useGameStore = defineStore('game', {
         return
       }
       if (run.tower) this.onTowerWon(run)
+      else if (run.story != null) this.onStoryWon(run)
       else if (run.gym != null) this.onGymWon(run)
       else this.onLeagueWon(run.region)
     },
@@ -4681,7 +4781,11 @@ export const useGameStore = defineStore('game', {
         useBattleLogStore().push(`배틀타워 도전이 끝났다. ${r.streak}연승에서 연승 기록이 끊겼다.`, 'bad')
         return
       }
-      const name = run.gym != null ? '체육관' : '리그'
+      if (run.story != null) {
+        useBattleLogStore().push(`「${contentQuest(run.region, run.story)?.name ?? '이벤트'}」 승부를 그만두었다. 처음부터 다시 도전할 수 있다.`, 'bad')
+        return
+      }
+      const name = runLabel(run)
       const msg =
         why === 'leave'
           ? `${josa(name, '을', '를')} 떠났다. 도전 기록이 초기화되었다.`

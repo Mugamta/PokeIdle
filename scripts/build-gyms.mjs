@@ -63,11 +63,11 @@ const HGSS = [
 ]
 
 const hoenn = (ids) => [
-  ['roxanne', ids[0], '금탄시티', '스톤배지'],
+  ['roxanne', ids[0], '금탄도시', '스톤배지'],
   ['brawly', ids[1], '무로마을', '너클배지'],
   ['wattson', ids[2], '보라시티', '다이나모배지'],
   ['flannery', ids[3], '용암마을', '히트배지'],
-  ['norman', ids[4], '등화시티', '밸런스배지'],
+  ['norman', ids[4], '등화도시', '밸런스배지'],
   ['winona', ids[5], '검방울시티', '페더배지'],
   ['tate-and-liza', ids[6], '이끼시티', '마인드배지'],
   [ids[7] === 'WALLACE' ? 'wallace' : 'juan', ids[7], '루네시티', '레인배지'],
@@ -79,7 +79,7 @@ const SINNOH_GYM = {
   maylene: ['장막시티', '코블배지'],
   wake: ['들판시티', '펜배지'],
   fantina: ['연고시티', '렐릭배지'],
-  byron: ['운하시티', '마인배지', { alias: '미오시티' }],
+  byron: ['운하시티', '마인배지'],
   candice: ['선단시티', '아이시클배지'],
   volkner: ['물가시티', '비콘배지'],
 }

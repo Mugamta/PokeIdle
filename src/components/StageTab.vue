@@ -3,21 +3,21 @@ import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { FIELD_ENCOUNTER_KO, findStage, REGIONS, stageWeather, type Region, type Stage } from '../data/stages'
 import { townsOf, type Town } from '../data/towns'
 import { FIELD_MOVE_KO } from '../data/fieldGates'
-import { TOWN_TRIP_MS } from '../stores/game'
 import { DIFFICULTIES, WEATHER_LABELS, type Difficulty } from '../core/battle'
-import { useGameStore } from '../stores/game'
+import { runLabel, TOWN_TRIP_MS, useGameStore } from '../stores/game'
 import { useStageViewStore } from '../stores/stageView'
 import StageDetail from './StageDetail.vue'
 import LeagueDialog from './LeagueDialog.vue'
 import GymDialog from './GymDialog.vue'
 import ContentDialog from './ContentDialog.vue'
 import TowerDialog from './TowerDialog.vue'
+import StoryDialog from './StoryDialog.vue'
 import { GET_LABEL } from '../data/special'
 import { dexData } from '../data/dex'
 import { toast } from './toast'
 import { badgeId, gymIndexOfContent, gymsOf, requiredGyms } from '../data/gyms'
 import PokeSprite from './PokeSprite.vue'
-import { CONTENT_KIND_LABEL, CONTENT_KINDS, CONTENT_NEED_LABEL, contentsOf, type Content } from '../data/contents'
+import { CONTENT_KIND_LABEL, CONTENT_KINDS, CONTENT_NEED_LABEL, contentQuest, contentsOf, type Content } from '../data/contents'
 
 const view = useStageViewStore()
 const game = useGameStore()
@@ -26,8 +26,24 @@ const game = useGameStore()
 const contents = computed(() => contentsOf(view.region.key))
 /** 종류별로 묶음 (CONTENT_KINDS 순) */
 const contentGroups = computed(() =>
-  CONTENT_KINDS.map((kind) => ({ kind, items: contents.value.filter((ct) => ct.kind === kind) })).filter((g) => g.items.length),
+  CONTENT_KINDS.map((kind) => {
+    const items = contents.value.filter((ct) => ct.kind === kind)
+    // 완료 기록이 남는 항목만 셈 (경품·복원·몇 번이든 나오는 것, 안내용 제외)
+    const marks = items.map(contentMark).filter((m) => m != null)
+    return { kind, items, done: marks.filter(Boolean).length, all: marks.length }
+  }).filter((g) => g.items.length),
 )
+/** 콘텐츠를 끝냈는지 (끝이 없거나 아직 준비 중인 항목은 null) */
+function contentMark(ct: Content): boolean | null {
+  const region = view.region
+  const gym = gymIdx(region, ct)
+  if (gym >= 0) return hasGymBadge(region, gym)
+  if (ct.gift) return game.hasKeyItem(ct.gift.item)
+  if (!ct.ready) return null
+  if (ct.quest || ct.from) return game.contentDone(region.key, ct)
+  if (!ct.get || ct.get.repeat || ct.get.how === 'prize' || ct.get.how === 'restore') return null
+  return game.contentDone(region.key, ct)
+}
 const contentOpen = (ct: Content) => game.stageVisited(view.region.key, ct.gate)
 const showStages = ref(false)
 
@@ -60,7 +76,7 @@ const townLeft = computed(() => (game.townVisit ? Math.max(0, Math.ceil((game.to
 const inTown = (town: Town) =>
   game.townVisit?.region === view.region.id && game.townVisit.town === town.name && game.townVisit.arrived
 function goTown(town: Town) {
-  if (game.league && !confirm('리그 도전 중입니다. 마을에 가면 도전 기록이 초기화됩니다. 갈까요?')) return
+  if (game.league && !confirm(`${runLabel(game.league)} 도전 중입니다. 마을에 가면 도전 기록이 초기화됩니다. 갈까요?`)) return
   game.goTown(view.region.id, town.name)
 }
 
@@ -73,7 +89,7 @@ function conquered(region: Region) {
 const diffInfo = computed(() => DIFFICULTIES.find((d) => d.id === game.difficulty)!)
 function pickDifficulty(d: Difficulty) {
   if (d === game.difficulty || game.faint) return
-  if (game.league && !confirm('리그 도전 중입니다. 난이도를 바꾸면 도전 기록이 초기화됩니다. 바꿀까요?')) return
+  if (game.league && !confirm(`${runLabel(game.league)} 도전 중입니다. 난이도를 바꾸면 도전 기록이 초기화됩니다. 바꿀까요?`)) return
   if (!game.setDifficulty(d)) return
   showStages.value = false
   view.selectRegion(findStage(game.currentStageId)?.region.id ?? 1)
@@ -120,6 +136,19 @@ const gymFor = ref<{ region: Region; index: number } | null>(null)
 /** 콘텐츠의 포켓몬(전설·선물 등) 창 / 배틀타워 창 */
 const monsFor = ref<{ region: Region; id: string } | null>(null)
 const towerFor = ref<Region | null>(null)
+/** 스토리 이벤트·중요한 도구 창 */
+const storyFor = ref<{ region: Region; id: string } | null>(null)
+/** 이벤트·도구 항목의 상태 (해결했는지, 할 수 없는 이유) */
+function questState(ct: Content): { done: boolean; lock: string; act: string } {
+  const key = view.region.key
+  const q = ct.quest!
+  const done = game.questDone(key, q.id)
+  return {
+    done,
+    lock: done ? '' : (now.value, game.questLockReason(key, q.id)),
+    act: q.battle ? (done ? '재도전' : '도전') : done ? '보기' : ct.kind === 'item' ? '받기' : '진행',
+  }
+}
 /** 콘텐츠 항목의 상태 (얻는 포켓몬이 있는 것) */
 function getState(ct: Content): { done: boolean; lock: string; roaming: boolean } {
   const key = view.region.key
@@ -278,7 +307,7 @@ watch(
       <template v-for="g in contentGroups" :key="g.kind">
         <h4 class="content-kind">
           <span class="tag" :class="`kind-${g.kind}`">{{ CONTENT_KIND_LABEL[g.kind] }}</span>
-          <small class="muted">{{ g.items.length }}</small>
+          <small class="muted" :title="g.all ? '완료한 것 / 완료할 수 있는 것 (경품·안내·준비 중 제외)' : undefined">{{ g.all ? `완료 ${g.done}/${g.all}` : g.items.length }}</small>
         </h4>
         <ul class="list">
           <li v-for="(ct, i) in g.items" :key="i" class="item content" :class="{ locked: !contentOpen(ct) }">
@@ -293,6 +322,16 @@ watch(
                 <span v-if="hasGymBadge(view.region, gymIdx(view.region, ct))" class="tag owned">배지</span>
                 <button type="button" class="get" @click="gymFor = { region: view.region, index: gymIdx(view.region, ct) }">도전</button>
               </template>
+              <template v-if="ct.ready && ct.quest && contentOpen(ct)">
+                <span v-if="questState(ct).done" class="tag owned">{{ ct.kind === 'item' ? '받음' : '완료' }}</span>
+                <span v-else-if="questState(ct).lock" class="tag lock" :title="questState(ct).lock">🔒</span>
+                <button type="button" class="get" :class="{ dim: !!questState(ct).lock || questState(ct).done }" @click="storyFor = { region: view.region, id: ct.quest.id }">{{ questState(ct).act }}</button>
+              </template>
+              <template v-if="ct.ready && ct.from && contentOpen(ct)">
+                <span v-if="game.contentDone(view.region.key, ct)" class="tag owned">받음</span>
+                <span v-else class="tag lock" :title="`「${contentQuest(view.region.key, ct.from)?.name}」에서 받습니다`">🔒 이벤트</span>
+              </template>
+              <span v-if="ct.ready && ct.wild && contentOpen(ct)" class="tag wild" title="스테이지에서 야생 포켓몬으로 나타납니다">야생</span>
               <template v-if="ct.ready && ct.get && contentOpen(ct)">
                 <span v-if="getState(ct).done" class="tag owned">{{ GET_LABEL[ct.get.how].done }}</span>
                 <template v-else>
@@ -378,6 +417,7 @@ watch(
   <LeagueDialog v-if="leagueFor" :region="leagueFor" @close="leagueFor = null" />
   <ContentDialog v-if="monsFor" :region="monsFor.region" :id="monsFor.id" @close="monsFor = null" />
   <TowerDialog v-if="towerFor" :region="towerFor" @close="towerFor = null" />
+  <StoryDialog v-if="storyFor" :region="storyFor.region" :id="storyFor.id" @close="storyFor = null" />
   <GymDialog v-if="gymFor" :region="gymFor.region" :index="gymFor.index" @close="gymFor = null" />
 </template>
 
@@ -808,6 +848,10 @@ watch(
 .tag.kind-legend {
   background: #4a2f6b;
   color: #e0c8ff;
+}
+.tag.wild {
+  background: #3a4a2a;
+  color: #d8ecb0;
 }
 .tag.soon {
   background: #3a3a44;

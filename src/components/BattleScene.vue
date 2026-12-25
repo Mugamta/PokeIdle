@@ -11,7 +11,7 @@ import { WEATHER_LABELS } from '../core/battle'
 import { boostStats, expAtLevel, isConsumableItem, moveData, ro } from '../core/battle'
 import { formOf } from '../core/gimmicks'
 import { useBattleLogStore } from '../stores/battleLog'
-import { BOSS_DEFEATS, BOSS_INTRO_MS, maxPpOf, ppOf, statEvs, useGameStore } from '../stores/game'
+import { BOSS_DEFEATS, BOSS_INTRO_MS, maxPpOf, ppOf, runTeam, runTrainersOf, statEvs, useGameStore } from '../stores/game'
 import HpBar from './HpBar.vue'
 import ItemIcon from './ItemIcon.vue'
 import PokemonCenter from './PokemonCenter.vue'
@@ -103,12 +103,21 @@ const leagueProg = computed(() => {
   const run = game.league
   const t = game.leagueTrainer
   if (!run || !t) return ''
-  const n = t.variants[t.champion ? run.variant : 0]?.length ?? 0
+  const n = runTeam(run, t).length
   const at = game.enemy?.trainer ? game.enemy.trainer.index + 1 : Math.min(run.mon + 1, n)
   // 체육관은 관장 직함에 이미 '체육관'이 들어 있음
-  const where = run.tower ? `배틀타워 ${run.trainer + 1}/${run.tower.trainers.length} · ` : run.gym != null ? '' : `리그 ${run.trainer + 1}/5 · `
+  const all = runTrainersOf(run)?.length ?? 1
+  const where =
+    run.gym != null || (run.story != null && all === 1) ? '' : `${run.tower ? '배틀타워' : run.story != null ? '이벤트' : '리그'} ${run.trainer + 1}/${all} · `
   return `${where}${t.title} ${t.name} ${at}/${n}`
 })
+
+/** 이벤트 승부의 등장 연출 문구 (라이벌·악의 조직·그 밖의 트레이너) */
+function storyBand(title: string): string {
+  if (title === '라이벌') return 'RIVAL'
+  const team = Object.entries({ 로켓단: 'TEAM ROCKET', 마그마단: 'TEAM MAGMA', 아쿠아단: 'TEAM AQUA', 갤럭시단: 'TEAM GALACTIC' }).find(([ko]) => title.startsWith(ko))
+  return team?.[1] ?? 'CHALLENGER'
+}
 
 // 보스 등장 연출: 새 보스가 나타난 순간에만 재생 (새로고침으로 불러온 보스전은 생략)
 // 트레이너는 첫 포켓몬을 내보낼 때만 (트레이너 이름으로)
@@ -125,7 +134,9 @@ watch(
       ? ['BATTLE TOWER', `WIN STREAK ${game.towerRecord(run.region).streak}`]
       : run?.gym != null
         ? ['GYM LEADER', 'POKéMON GYM']
-        : [tr?.champion ? 'CHAMPION' : 'ELITE FOUR', 'POKéMON LEAGUE']
+        : run?.story != null
+          ? [storyBand(tr?.title ?? ''), 'TRAINER BATTLE']
+          : [tr?.champion ? 'CHAMPION' : 'ELITE FOUR', 'POKéMON LEAGUE']
     bossIntro.value = tr
       ? { key: Date.now(), name: `${tr.title} ${tr.name}`, level: 0, band, sub }
       : e.special

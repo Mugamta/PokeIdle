@@ -1,0 +1,289 @@
+// 스토리 이벤트(라이벌·악의 조직 등)에서 싸우는 트레이너 → src/data/story.json
+// 사용: node scripts/build-story.mjs (public/data/trainers/*.json 을 먼저 만들어 둘 것: build-trainers.mjs)
+//
+// 지방(작품) key → 이벤트 id (src/data/contents.ts 의 ContentQuest.id 중 battle 인 것) → 싸우는 순서대로 트레이너
+// - 회복 없이 이어서 싸우므로 조직의 조무래기는 원작의 일부만 넣음 (그곳에 실제로 있는 트레이너)
+// - 라이벌처럼 플레이어의 스타팅에 따라 엔트리가 바뀌면 [물, 풀, 불꽃] 순서 (라이벌이 가진 스타팅의 타입 = 플레이어가 불꽃, 물, 풀)
+// - 합친 지방(적·청·피카츄)은 적·청 엔트리. 다이아몬드·펄 조무래기의 위치는 Bulbapedia 의 장소별 트레이너 표로 확인
+import { readFile, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url))
+const SRC = path.join(ROOT, '..', 'public', 'data', 'trainers')
+const OUT = path.join(ROOT, '..', 'src', 'data', 'story.json')
+
+/** 트레이너 한 명: 직함, 이름(없으면 원작 데이터의 한국어 이름), 트레이너 id (스타팅에 따라 바뀌면 3개) */
+const t = (title, name, ...ids) => ({ title, name, ids })
+/** 조직의 조무래기 여러 명 */
+const grunts = (team, ...ids) => ids.map((id) => t(team, '조무래기', id))
+/** 데이터에 없는 상대 (엔트리를 직접 적음) */
+const custom = (title, name, team) => ({ title, name, team })
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
+
+// ---------- 관동 ----------
+const RBY = (() => {
+  const rival = (prefix, from) => [t('라이벌', '그린', ...range(from, from + 2).map((n) => `${prefix}_${n}`))]
+  const rocket = (...ns) => grunts('로켓단', ...ns.map((n) => `ROCKET_${n}`))
+  return {
+    'rival-1': rival('RIVAL1', 1),
+    'rival-2': rival('RIVAL1', 4),
+    'mt-moon': rocket(1, 2, 3, 4),
+    'rival-3': rival('RIVAL1', 7),
+    'nugget-bridge': [
+      t('금구슬다리', '곤충채집 소년', 'BUG_CATCHER_9'),
+      t('금구슬다리', '짧은 치마', 'LASS_8'),
+      t('금구슬다리', '반바지 꼬마', 'YOUNGSTER_4'),
+      t('금구슬다리', '짧은 치마', 'LASS_7'),
+      t('금구슬다리', '캠프 보이', 'JR_TRAINER_M_3'),
+      ...rocket(6),
+    ],
+    'cerulean-thief': rocket(5),
+    'ss-anne': rival('RIVAL2', 1),
+    'rocket-hideout': [...rocket(7, 16, 17), t('로켓단 보스', '비주기', 'GIOVANNI_1')],
+    'rival-5': rival('RIVAL2', 4),
+    'marowak-ghost': [custom('포켓몬타워', '유령', [{ species: 'marowak', level: 30, iv: 15 }])],
+    'pokemon-tower': rocket(19, 20, 21),
+    'rival-6': rival('RIVAL2', 7),
+    silph: [...rocket(40, 41), t('로켓단 보스', '비주기', 'GIOVANNI_2')],
+    'fighting-dojo': [...[2, 3, 4, 5].map((n) => t('격투도장', '태권왕', `BLACKBELT_${n}`)), t('격투도장', '사범', 'BLACKBELT_1')],
+    'rival-7': rival('RIVAL2', 10),
+  }
+})()
+
+const FRLG = (() => {
+  const rival = (at) => [t('라이벌', '그린', ...['SQUIRTLE', 'BULBASAUR', 'CHARMANDER'].map((s) => `RIVAL_${at}_${s}`))]
+  const rocket = (...ns) => grunts('로켓단', ...ns.map((n) => (n === 1 ? 'TEAM_ROCKET_GRUNT' : `TEAM_ROCKET_GRUNT_${n}`)))
+  const dojo = (id, name = '태권왕') => t('격투도장', name, `BLACK_BELT_${id}`)
+  return {
+    'rival-1': rival('OAKS_LAB'),
+    'rival-2': rival('ROUTE22_EARLY'),
+    'mt-moon': rocket(1, 2, 3, 4),
+    'rival-3': rival('CERULEAN'),
+    'nugget-bridge': [
+      t('금구슬다리', '곤충채집 소년', 'BUG_CATCHER_CALE'),
+      t('금구슬다리', '짧은 치마', 'LASS_ALI'),
+      t('금구슬다리', '반바지 꼬마', 'YOUNGSTER_TIMMY'),
+      t('금구슬다리', '짧은 치마', 'LASS_RELI'),
+      t('금구슬다리', '캠프 보이', 'CAMPER_ETHAN'),
+      ...rocket(6),
+    ],
+    'cerulean-thief': rocket(5),
+    'ss-anne': rival('SS_ANNE'),
+    'rocket-hideout': [...rocket(7, 16, 17), t('로켓단 보스', '비주기', 'BOSS_GIOVANNI')],
+    'rival-5': rival('POKEMON_TOWER'),
+    'marowak-ghost': [custom('포켓몬타워', '유령', [{ species: 'marowak', level: 30, iv: 0 }])],
+    'pokemon-tower': rocket(19, 20, 21),
+    'rival-6': rival('SILPH'),
+    silph: [...rocket(40, 41), t('로켓단 보스', '비주기', 'BOSS_GIOVANNI_2')],
+    'fighting-dojo': [dojo('MIKE'), dojo('HIDEKI'), dojo('AARON'), dojo('HITOSHI'), dojo('KOICHI', '사범')],
+    'rival-7': rival('ROUTE22_LATE'),
+    ruby: rocket(43, 44),
+    icefall: rocket(45),
+    sapphire: [...rocket(42), t('로켓단', '간부', 'TEAM_ROCKET_ADMIN'), ...rocket(47, 48), t('로켓단', '간부', 'TEAM_ROCKET_ADMIN_2')],
+  }
+})()
+
+// ---------- 성도 ----------
+const GSC = (crystal) => {
+  const STARTERS = ['TOTODILE', 'CHIKORITA', 'CYNDAQUIL']
+  const rival = (prefix) => [t('라이벌', '실버', ...STARTERS.map((s) => `${prefix}_${s}`))]
+  const rocket = (...ids) => grunts('로켓단', ...ids.map((id) => (typeof id === 'number' ? `GRUNTM_GRUNTM_${id}` : id)))
+  const exec = (id) => t('로켓단', '간부', id)
+  return {
+    'rival-1': rival('RIVAL1_RIVAL1_1'),
+    'sprout-tower': [t('장로', '청성', 'SAGE_LI')],
+    'slowpoke-well': rocket(29, 2, 'GRUNTF_GRUNTF_1', 1),
+    'rival-2': rival('RIVAL1_RIVAL1_2'),
+    'rival-3': rival('RIVAL1_RIVAL1_3'),
+    'kimono-girls': kimono('KIMONO_GIRL'),
+    ...(crystal && { eusine: [t('포켓몬 트레이너', '수호', 'MYSTICALMAN_EUSINE')] }),
+    'rocket-base': [...rocket(16, 20, 'GRUNTF_GRUNTF_5'), exec('EXECUTIVEM_EXECUTIVEM_4'), exec('EXECUTIVEF_EXECUTIVEF_2')],
+    'rival-4': rival('RIVAL1_RIVAL1_4'),
+    'radio-tower': [...rocket(3), exec('EXECUTIVEM_EXECUTIVEM_3'), exec('EXECUTIVEM_EXECUTIVEM_2'), exec('EXECUTIVEF_EXECUTIVEF_1'), exec('EXECUTIVEM_EXECUTIVEM_1')],
+    'karate-king': [t('태권왕', '노현', 'BLACKBELT_T_KIYO')],
+    'rival-5': rival('RIVAL1_RIVAL1_5'),
+    'power-plant': rocket(31),
+    'rival-6': rival('RIVAL2_RIVAL2_1'),
+    'rival-7': rival('RIVAL2_RIVAL2_2'),
+    red: [t('포켓몬 트레이너', '레드', 'RED_RED1')],
+  }
+}
+/** 전통무용수 (원작에서 싸우는 순서) */
+const kimono = (prefix) =>
+  [['NAOKO', '난주'], ['SAYO', '예솔'], ['ZUKI', '태희'], ['KUNI', '수정'], ['MIKI', '옥희']].map(([id, name]) => t('전통무용수', name, `${prefix}_${id}`))
+
+const HGSS = (() => {
+  // [리아코, 치코리타, 브케인 계열] 순서의 번호 (1 = 번호 없음)
+  const rival = (...ns) => [t('라이벌', '실버', ...ns.map((n) => (n === 1 ? 'RIVAL_SILVER' : `RIVAL_SILVER_${n}`)))]
+  const rocket = (...ns) => grunts('로켓단', ...ns.map((n) => (typeof n === 'number' ? (n === 1 ? 'TEAM_ROCKET_GRUNT' : `TEAM_ROCKET_GRUNT_${n}`) : n)))
+  const exec = (id) => t('로켓단 간부', undefined, id)
+  return {
+    'rival-1': rival(3, 6, 2),
+    'sprout-tower': [t('장로', '청성', 'ELDER_LI')],
+    'slowpoke-well': [...rocket(2, 1, 'TEAM_ROCKET_F_GRUNT'), exec('EXECUTIVE_PROTON_PROTON')],
+    'rival-2': rival(10, 1, 7),
+    'rival-3': rival(11, 4, 8),
+    'kimono-girls': kimono('KIMONO_GIRL'),
+    eusine: [t('포켓몬 트레이너', '수호', 'MYSTERY_MAN_EUSINE')],
+    'rocket-base': [...rocket(15, 20, 'TEAM_ROCKET_F_GRUNT_5'), exec('EXECUTIVE_PETREL_PETREL_2'), exec('EXECUTIVE_ARIANA_ARIANA_2')],
+    'rival-4': rival(12, 17, 18),
+    'radio-tower': [...rocket(3), exec('EXECUTIVE_PETREL_PETREL'), exec('EXECUTIVE_PROTON_PROTON_2'), exec('EXECUTIVE_ARIANA_ARIANA'), exec('EXECUTIVE_ARCHER_ARCHER')],
+    'karate-king': [t('태권왕', '노현', 'BLACK_BELT_KIYO')],
+    'rival-5': rival(13, 5, 9),
+    'power-plant': rocket(24),
+    'rival-6': rival(16, 14, 15),
+    'rival-7': rival(21, 19, 20),
+    red: [t('포켓몬 트레이너', '레드', 'PKMN_TRAINER_RED_RED')],
+    giovanni: [t('로켓단 보스', '비주기', 'ROCKET_BOSS_GIOVANNI')],
+  }
+})()
+
+// ---------- 호연 ----------
+// 라이벌: 물짱이·나무지기·아차모 계열 = 플레이어가 아차모(TORCHIC), 물짱이(MUDKIP), 나무지기(TREECKO)
+const PLAYER_HOENN = ['TORCHIC', 'MUDKIP', 'TREECKO']
+const aqua = (...ids) => grunts('아쿠아단', ...ids)
+const magma = (...ids) => grunts('마그마단', ...ids)
+const boss = (id) => t(undefined, undefined, id)
+// 루비·사파이어: 마그마단은 루비, 아쿠아단은 사파이어의 엔트리
+const RS = (() => {
+  const rival = (n) => [t('라이벌', '봄이', `MAY_${n + 6}`, `MAY_${n}`, `MAY_${n + 3}`)]
+  const g = (...ns) => ns.map((n) => `GRUNT_${n}`)
+  return {
+    'rival-1': rival(1),
+    'petalburg-woods': [...magma(...g(36)), ...aqua(...g(9))],
+    rusturf: [...magma(...g(42)), ...aqua(...g(15))],
+    museum: [...magma(...g(46, 47)), ...aqua(...g(19, 20))],
+    'rival-3': rival(2),
+    'wally-1': [boss('WALLY_2')],
+    'chimney-magma': [...magma(...g(40)), boss('TABITHA_2'), boss('MAXIE_3')],
+    'chimney-aqua': [...aqua(...g(13)), boss('MATT_2'), boss('ARCHIE_3')],
+    'weather-institute': [...magma(...g(43)), boss('COURTNEY_1'), ...aqua(...g(16)), boss('SHELLY_1')],
+    'rival-4': rival(3),
+    'rival-5': [t('라이벌', '봄이', ...PLAYER_HOENN.map((s) => `MAY_LILYCOVE_${s}`))],
+    hideout: [...magma(...g(30)), boss('TABITHA_1'), ...aqua(...g(3)), boss('MATT_1')],
+    'seafloor-magma': [...magma(...g(34)), boss('COURTNEY_2'), boss('MAXIE_2')],
+    'seafloor-aqua': [...aqua(...g(7)), boss('SHELLY_2'), boss('ARCHIE_2')],
+    'wally-2': [boss('WALLY_1')],
+  }
+})()
+const EMERALD = (() => {
+  const rival = (at) => [t('라이벌', '봄이', ...PLAYER_HOENN.map((s) => `MAY_${at}_${s}`))]
+  const g = (at, ...ns) => ns.map((n) => `GRUNT_${at}${n ? `_${n}` : ''}`)
+  return {
+    'rival-1': rival('ROUTE_103'),
+    'petalburg-woods': aqua(...g('PETALBURG_WOODS', 0)),
+    'rival-2': rival('RUSTBORO'),
+    rusturf: aqua(...g('RUSTURF_TUNNEL', 0)),
+    museum: aqua(...g('MUSEUM', 1, 2)),
+    'rival-3': rival('ROUTE_110'),
+    'wally-1': [boss('WALLY_MAUVILLE')],
+    'mt-chimney': [...magma(...g('MT_CHIMNEY', 1, 2)), boss('TABITHA_MT_CHIMNEY'), boss('MAXIE_MT_CHIMNEY')],
+    'weather-institute': [...aqua(...g('WEATHER_INST', 1, 4, 3)), boss('SHELLY_WEATHER_INSTITUTE')],
+    'rival-4': rival('ROUTE_119'),
+    'rival-5': rival('LILYCOVE'),
+    'mt-pyre': aqua(...g('MT_PYRE', 1, 2, 3, 4)),
+    'magma-hideout': [...magma(...g('MAGMA_HIDEOUT', 4, 16)), boss('TABITHA_MAGMA_HIDEOUT'), boss('MAXIE_MAGMA_HIDEOUT')],
+    'aqua-hideout': [...aqua(...g('AQUA_HIDEOUT', 1, 7, 8)), boss('MATT')],
+    'space-center': [...magma(...g('SPACE_CENTER', 2, 7)), boss('TABITHA_MOSSDEEP'), boss('MAXIE_MOSSDEEP')],
+    seafloor: [...aqua(...g('SEAFLOOR_CAVERN', 2, 5)), boss('SHELLY_SEAFLOOR_CAVERN'), boss('ARCHIE')],
+    'wally-2': [boss('WALLY_VR_1')],
+    steven: [boss('STEVEN')],
+  }
+})()
+
+// ---------- 신오 ----------
+const galactic = (...ids) => grunts('갤럭시단', ...ids)
+const DP = (() => {
+  // 라이벌: 팽도리·모부기·불꽃숭이 계열
+  const rival = (n) => [t('라이벌', '용식', ...[n + 2, n, n + 1].map((k) => `PKMN_TRAINER_BARRY_CEDRIC${k === 1 ? '' : `_${k}`}`))]
+  const m = (...ns) => galactic(...ns.map((n) => `GALACTIC_GRUNT${n === 1 ? '' : `_${n}`}`))
+  const f = (...ns) => galactic(...ns.map((n) => `GALACTIC_F_GRUNT${n === 1 ? '' : `_${n}`}`))
+  return {
+    'rival-203': rival(1),
+    windworks: [...m(35, 3, 4), boss('COMMANDER_MARS_MARS')],
+    'eterna-building': [...m(5), ...f(1, 2), boss('COMMANDER_JUPITER_JUPITER')],
+    'rival-209': rival(4),
+    warehouse: m(37, 38),
+    'rival-pastoria': rival(7),
+    celestic: m(11),
+    'rival-canalave': rival(10),
+    'iron-island': m(31, 32),
+    lakes: [...m(12), boss('COMMANDER_SATURN_SATURN'), ...f(6), boss('COMMANDER_MARS_MARS_2')],
+    'galactic-hq': [...m(22, 23), boss('GALACTIC_BOSS_CYRUS'), boss('COMMANDER_SATURN_SATURN_2')],
+    'spear-pillar': [boss('COMMANDER_MARS_MARS_3'), boss('COMMANDER_JUPITER_JUPITER_2'), boss('GALACTIC_BOSS_CYRUS_2')],
+    'rival-league': rival(13),
+    'rival-fight': rival(19),
+  }
+})()
+const PT = (() => {
+  const rival = (at) => [t('라이벌', '용식', ...['CHIMCHAR', 'PIPLUP', 'TURTWIG'].map((s) => `RIVAL_${at}_${s}`))]
+  const g = (...ids) => galactic(...ids.map((id) => `GALACTIC_GRUNT_${id}`))
+  return {
+    'rival-201': rival('ROUTE_201'),
+    'rival-203': rival('ROUTE_203'),
+    windworks: [...g('VALLEY_WINDWORKS_1', 'VALLEY_WINDWORKS_2', 'VALLEY_WINDWORKS_3'), boss('COMMANDER_MARS_VALLEY_WINDWORKS')],
+    'eterna-building': [...g('TEAM_GALACTIC_ETERNA_BUILDING_1F_1', 'TEAM_GALACTIC_ETERNA_BUILDING_3F'), boss('COMMANDER_JUPITER_TEAM_GALACTIC_ETERNA_BUILDING')],
+    'rival-209': rival('ROUTE_209'),
+    warehouse: g('VEILSTONE_CITY_1', 'VEILSTONE_CITY_2'),
+    'rival-pastoria': rival('PASTORIA_CITY'),
+    celestic: [...g('CELESTIC_TOWN'), boss('GALACTIC_BOSS_CYRUS_CELESTIC_TOWN_RUINS')],
+    'rival-canalave': rival('CANALAVE_CITY'),
+    'iron-island': g('IRON_ISLAND_1', 'IRON_ISLAND_2'),
+    lakes: [...g('LAKE_VALOR_3'), boss('COMMANDER_SATURN_VALOR_CAVERN'), ...g('LAKE_VERITY_4'), boss('COMMANDER_MARS_LAKE_VERITY')],
+    'galactic-hq': [...g('GALACTIC_HQ_1F', 'GALACTIC_HQ_3F_3'), boss('GALACTIC_BOSS_CYRUS_GALACTIC_HQ'), boss('COMMANDER_SATURN_GALACTIC_HQ')],
+    'spear-pillar': [...g('SPEAR_PILLAR_1', 'SPEAR_PILLAR_2'), boss('COMMANDER_MARS_SPEAR_PILLAR'), boss('COMMANDER_JUPITER_SPEAR_PILLAR')],
+    'distortion-world': [boss('GALACTIC_BOSS_CYRUS_DISTORTION_WORLD')],
+    'rival-league': rival('POKEMON_LEAGUE'),
+    'rival-fight': rival('FIGHT_AREA'),
+    'stark-mountain': [boss('COMMANDER_MARS_STARK_MOUNTAIN'), boss('COMMANDER_JUPITER_STARK_MOUNTAIN')],
+  }
+})()
+
+const STORY = {
+  'kanto-rby': ['red-blue', RBY],
+  'johto-gs': ['gold-silver', GSC(false)],
+  'johto-c': ['crystal', GSC(true)],
+  'hoenn-rs': ['ruby-sapphire', RS],
+  'hoenn-e': ['emerald', EMERALD],
+  'kanto-frlg': ['firered-leafgreen', FRLG],
+  'sinnoh-dp': ['diamond-pearl', DP],
+  'sinnoh-pt': ['platinum', PT],
+  'johto-hgss': ['heartgold-soulsilver', HGSS],
+}
+
+/** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-gyms.mjs 와 같음) */
+const ivOf = (tr, m) => (m.iv != null ? m.iv : tr.dv ? Math.min(31, Math.round((tr.dv.reduce((a, b) => a + b, 0) / tr.dv.length) * 2)) : 0)
+function mon(tr, m) {
+  const out = { species: m.species, level: m.level, iv: ivOf(tr, m) }
+  if (m.moves?.length) out.moves = m.moves
+  if (m.item) out.item = m.item
+  if (typeof m.abilitySlot === 'number') out.abilitySlot = m.abilitySlot
+  return out
+}
+
+const out = {}
+let count = 0
+for (const [key, [file, events]] of Object.entries(STORY)) {
+  const byId = new Map(JSON.parse(await readFile(path.join(SRC, `${file}.json`), 'utf8')).trainers.map((x) => [x.id, x]))
+  out[key] = {}
+  for (const [id, list] of Object.entries(events)) {
+    out[key][id] = list.map((x, i) => {
+      count++
+      if (x.team) return { id: `${id}-${i}`, name: x.name, title: x.title, champion: false, variants: [x.team] }
+      const trs = x.ids.map((tid) => {
+        const tr = byId.get(tid)
+        if (!tr) throw new Error(`${key} ${id}: ${tid} 없음`)
+        return tr
+      })
+      const name = x.name ?? trs[0].nameKo
+      const title = x.title ?? trs[0].classKo
+      if (!name || !title) throw new Error(`${key} ${id}: ${trs[0].id} 이름 없음 (${trs[0].name}, ${trs[0].class})`)
+      return { id: `${id}-${i}`, name, title, champion: false, variants: trs.map((tr) => tr.team.map((m) => mon(tr, m))) }
+    })
+  }
+}
+// 줄 바꿈: 이벤트마다 한 줄
+const lines = Object.entries(out).map(([key, events]) => ` ${JSON.stringify(key)}: {\n${Object.entries(events).map(([id, l]) => `  ${JSON.stringify(id)}: ${JSON.stringify(l)}`).join(',\n')}\n }`)
+await writeFile(OUT, `{\n${lines.join(',\n')}\n}\n`)
+console.log(`story.json: ${Object.keys(out).length}개 지방, 이벤트 ${Object.values(out).reduce((n, e) => n + Object.keys(e).length, 0)}개, 트레이너 ${count}명`)

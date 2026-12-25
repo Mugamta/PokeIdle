@@ -2409,7 +2409,7 @@
    "name": "원규",
    "title": "체육관 관장",
    "champion": false,
-   "town": "금탄시티",
+   "town": "금탄도시",
    "badge": "스톤배지",
    "variants": [
     [
@@ -2567,7 +2567,7 @@
    "name": "종길",
    "title": "체육관 관장",
    "champion": false,
-   "town": "등화시티",
+   "town": "등화도시",
    "badge": "밸런스배지",
    "variants": [
     [
@@ -2771,7 +2771,7 @@
    "name": "원규",
    "title": "체육관 관장",
    "champion": false,
-   "town": "금탄시티",
+   "town": "금탄도시",
    "badge": "스톤배지",
    "variants": [
     [
@@ -2977,7 +2977,7 @@
    "name": "종길",
    "title": "체육관 관장",
    "champion": false,
-   "town": "등화시티",
+   "town": "등화도시",
    "badge": "밸런스배지",
    "variants": [
     [
@@ -3851,7 +3851,6 @@
    "champion": false,
    "town": "운하시티",
    "badge": "마인배지",
-   "alias": "미오시티",
    "variants": [
     [
      {
@@ -4238,7 +4237,6 @@
    "champion": false,
    "town": "운하시티",
    "badge": "마인배지",
-   "alias": "미오시티",
    "variants": [
     [
      {

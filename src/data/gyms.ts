@@ -34,7 +34,7 @@ export const badgeId = (region: Pick<Region, 'key'>, gym: Pick<Gym, 'id' | 'post
 export const requiredGyms = (region: Pick<Region, 'key'>): Gym[] => gymsOf(region).filter((g) => !g.postgame)
 
 /** 체육관 표시 이름 (예: '회색 체육관') */
-export const gymName = (g: Pick<Gym, 'town'>): string => `${g.town.replace(/(시티|마을|타운)$/, '')} 체육관`
+export const gymName = (g: Pick<Gym, 'town'>): string => `${g.town.replace(/(시티|도시|마을|타운)$/, '')} 체육관`
 
 /** 콘텐츠 목록에서 이 체육관 항목 (도착 조건 gate 를 씀) */
 export const gymContent = (region: Pick<Region, 'key'>, g: Pick<Gym, 'town' | 'alias'>): Content | undefined =>

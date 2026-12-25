@@ -275,6 +275,10 @@ export const LEGACY_V4: Record<string, string[]> = {
 
 /** 이전 저장 데이터의 스테이지 이름 중 나중에 바뀐 것: 옛 이름 → 지금 이름 (일곱섬 영문 → 포켓몬스터 스페셜 번역, 호연 → ORAS 표기, 2026-11-22) */
 export const LEGACY_RENAMES: Record<string, string> = {
+  모다피의탑: '모다피의 탑',
+  야돈의우물: '야돈우물',
+  '야돈의우물 B1F': '야돈우물 B1F',
+  분노의호수: '분노의 호수',
   'Kindle Road': '저녁 노을 길',
   'Treasure Beach': '보물만',
   'Mt. Ember': '횃불산',
