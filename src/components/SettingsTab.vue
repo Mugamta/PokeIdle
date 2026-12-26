@@ -270,6 +270,13 @@ const credits = computed(() => {
           <dd>기술·특성·도구 설명문 (© Nintendo / Game Freak / The Pokémon Company).</dd>
           <dt><a href="https://github.com/pret" target="_blank" rel="noopener">pret</a></dt>
           <dd>1~4세대 본편 트레이너 데이터 (디스어셈블리·디컴파일 프로젝트).</dd>
+          <dt><a href="https://www.serebii.net/" target="_blank" rel="noopener">Serebii.net</a></dt>
+          <dd>5세대 본편 트레이너의 엔트리, 전설의 포켓몬·기술가르침 조건.</dd>
+          <dt>
+            <a href="https://www.wikidex.net/" target="_blank" rel="noopener">WikiDex</a> ·
+            <a href="https://pokemon.fandom.com/ko/" target="_blank" rel="noopener">포켓몬 위키</a>
+          </dt>
+          <dd>한국어 지명·인명 표기 (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a>).</dd>
           <dt><a href="https://www.smogon.com/stats/" target="_blank" rel="noopener">Smogon 사용률 통계</a></dt>
           <dd>Pokémon Showdown 배틀의 기술·도구·성격 사용률.</dd>
         </dl>

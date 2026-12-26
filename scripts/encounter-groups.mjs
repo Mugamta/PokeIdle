@@ -5,7 +5,8 @@
 // - stages: 스토리 진행 순서. [스테이지 이름, PokeAPI location slug(들)]
 //   한국어 이름이 없는 장소(한국 미발매 작품 전용 장소)는 영문판 이름 그대로
 //   `// 확인필요` = 공식 한국어 표기 확인 안 됨
-// - 출현 데이터(PokeAPI)가 있는 1~4세대 작품만 여기서 정의. 나머지 지방은 src/data/stages.ts 에서 이름만 나열
+// - 출현 데이터를 넣은 1~5세대 작품만 여기서 정의. 나머지 지방은 src/data/stages.ts 에서 이름만 나열
+//   (PokeAPI에는 6세대 이후 데이터도 일부 있음: docs/TODO.md 참고)
 
 const r = (n) => [`${n}번도로`, n >= 19 && n <= 21 ? `kanto-sea-route-${n}` : `kanto-route-${n}`]
 const kr = (...ns) => ns.map(r)
@@ -196,9 +197,124 @@ const sinnoh = ({ platinum = false } = {}) => [
   ['송별의 샘', 'sendoff-spring'],
 ]
 
+// ---------- 하나 ----------
+// 한국어 지명: WikiDex 목록 + 포켓몬 위키(ko.fandom) 문서 제목
+const UNOVA_SEA = { 17: 'unova-route-17', 21: 'unova-route-21' }
+const ur = (...ns) => ns.map((n) => [`${n}번${UNOVA_SEA[n] ? '수로' : '도로'}`, `unova-route-${n}`])
+
+const UNOVA_BW = [
+  ...ur(1, 2),
+  ['성신시티', 'striaton-city'],
+  ['꿈터', 'dreamyard'],
+  ...ur(3),
+  ['지하수맥굴', 'wellspring-cave'],
+  ['바람개비숲', 'pinwheel-forest'],
+  ...ur(4),
+  ['리조트데저트', 'desert-resort'],
+  ['고대의 성', 'relic-castle'],
+  ...ur(16),
+  ['미혹의 숲', 'lostlorn-forest'],
+  ...ur(5),
+  ['물풍경도개교', 'driftveil-drawbridge'],
+  ['물풍경시티', 'driftveil-city'],
+  ['냉동컨테이너', 'cold-storage'],
+  ...ur(6),
+  ['전기돌동굴', 'chargestone-cave'],
+  ...ur(7),
+  ['타워오브해븐', 'celestial-tower'],
+  ['태엽산', 'twist-mountain'],
+  ['설화시티', 'icirrus-city'],
+  ['용나선탑', 'dragonspiral-tower'],
+  ['궐수의 동굴', 'mistralton-cave'],
+  ['길잡이의 공간', 'guidance-chamber'],
+  ...ur(17, 18),
+  ['P2래버러토리', 'p2-laboratory'], // 확인필요 (한국어 표기)
+  ...ur(8),
+  ['설화의 습지초원', 'moor-of-icirrus'],
+  ...ur(9),
+  ['수행의 바위동굴', 'challengers-cave'],
+  ...ur(10),
+  ['시련의 석굴', 'trial-chamber'],
+  ['챔피언로드', 'unova-victory-road'],
+]
+const UNOVA_BW_POST = [
+  ...ur(11),
+  ['빌리지브리지', 'village-bridge'],
+  ...ur(12, 13),
+  ['자이언트홀', 'giant-chasm'],
+  ['물결마을', 'undella-town'],
+  ['물결만', 'undella-bay'],
+  ...ur(14),
+  ['풍요의 사당', 'abundant-shrine'],
+  ...ur(15),
+  ['원더브리지', 'marvelous-bridge'],
+]
+const UNOVA_B2W2 = [
+  ['부채시티', 'aspertia-city'],
+  ...ur(19, 20),
+  ['산가지목장', 'floccesy-ranch'],
+  ['모란만시티', 'virbank-city'],
+  ['모란만콤비나트', 'virbank-complex'],
+  ['구름시티', 'castelia-city'],
+  ['구름하수도', 'castelia-sewers'],
+  ...ur(4),
+  ['리조트데저트', 'desert-resort'],
+  ['고대의 성', 'relic-castle'],
+  ...ur(16),
+  ['미혹의 숲', 'lostlorn-forest'],
+  ...ur(5),
+  ['물풍경도개교', 'driftveil-drawbridge'],
+  ['고대샛길', 'relic-passage'],
+  ...ur(6),
+  ['궐수의 동굴', 'mistralton-cave'],
+  ['길잡이의 공간', 'guidance-chamber'],
+  ['전기돌동굴', 'chargestone-cave'],
+  ...ur(7),
+  ['타워오브해븐', 'celestial-tower'],
+  ['리버스마운틴', 'reversal-mountain'],
+  ['스트레인저 하우스', 'strange-house'],
+  ['물결마을', 'undella-town'],
+  ['물결만', 'undella-bay'],
+  ...ur(14),
+  ['풍요의 사당', 'abundant-shrine'],
+  ...ur(13, 12),
+  ['빌리지브리지', 'village-bridge'],
+  ...ur(11, 9),
+  ['기하시티', 'humilau-city'],
+  ...ur(21),
+  ['해변동혈', 'seaside-cave'],
+  ...ur(22),
+  ['자이언트홀', 'giant-chasm'],
+  ...ur(23),
+  ['챔피언로드', ['unova-victory-road-2', 'unova-victory-road']],
+]
+const UNOVA_B2W2_POST = [
+  ...ur(15),
+  ['원더브리지', 'marvelous-bridge'],
+  ['바람개비숲', 'pinwheel-forest'],
+  ...ur(3),
+  ['지하수맥굴', 'wellspring-cave'],
+  ['성신시티', 'striaton-city'],
+  ['꿈터', 'dreamyard'],
+  ...ur(2, 1, 17, 18),
+  ['P2래버러토리', 'p2-laboratory'], // 확인필요 (한국어 표기)
+  ['야콘로드', 'clay-tunnel'],
+  ['땅밑유적', 'underground-ruins'],
+  ['바위산의 방', 'rocky-mountain-room'],
+  ['쇠철의 방', 'iron-room'],
+  ['빙산의 방', 'glacier-room'],
+  ['태엽산', 'twist-mountain'],
+  ['설화시티', 'icirrus-city'],
+  ...ur(8),
+  ['설화의 습지초원', 'moor-of-icirrus'],
+  ['용나선탑', 'dragonspiral-tower'],
+  ['자연보호구역', 'nature-sanctuary'],
+]
+
 /**
  * key: 지방 key (src/data/stages.ts 와 같아야 함)
  * versions: PokeAPI version (출현표를 섞을 버전), vg: 야생 포켓몬 기술 배치 기준 버전 그룹
+ * byLevel: 짙은 풀숲·엔딩 후 레벨인 구역을 레벨이 맞는 자리로 옮김 (5세대)
  */
 export const GROUPS = [
   { key: 'kanto-rby', versions: ['red', 'blue', 'yellow'], vg: 'red-blue', stages: [...KANTO_MAIN, CERULEAN_CAVE] },
@@ -213,4 +329,6 @@ export const GROUPS = [
   { key: 'sinnoh-dp', versions: ['diamond', 'pearl'], vg: 'diamond-pearl', stages: sinnoh() },
   { key: 'sinnoh-pt', versions: ['platinum'], vg: 'platinum', stages: sinnoh({ platinum: true }) },
   { key: 'johto-hgss', versions: ['heartgold', 'soulsilver'], vg: 'heartgold-soulsilver', stages: johto({ hgss: true }) },
+  { key: 'unova-bw', versions: ['black', 'white'], vg: 'black-white', byLevel: true, stages: [...UNOVA_BW, ...UNOVA_BW_POST] },
+  { key: 'unova-b2w2', versions: ['black-2', 'white-2'], vg: 'black-2-white-2', byLevel: true, stages: [...UNOVA_B2W2, ...UNOVA_B2W2_POST] },
 ]

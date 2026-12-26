@@ -134,6 +134,24 @@ describe('세대 규칙', () => {
     expect(m.evs![3]).toBe(m.evs![4])
   })
 
+  test('1·2세대에는 성격·특성 도구(민트·특성캡슐)를 쓸 수 없고 줄지도 않음, 3세대부터 씀', () => {
+    const game = useGameStore()
+    game.validate()
+    game.chooseStarter({ species: 'pidgey', level: 50, nature: 'hardy', ivs: [31, 31, 31, 31, 31, 31], evs: [0, 0, 0, 0, 0, 0], moves: ['tackle'] })
+    game.items = { 'adamant-mint': 1, 'ability-capsule': 1 }
+    expect(game.eraGen).toBe(1)
+    setEra(game.eraGen)
+    expect(game.useTrainItem(0, 'adamant-mint')).toBe(0)
+    expect(game.useTrainItem(0, 'ability-capsule')).toBe(0)
+    expect(game.items).toMatchObject({ 'adamant-mint': 1, 'ability-capsule': 1 })
+    game.leagueCleared.push('kanto-rby', 'johto-gs', 'johto-c')
+    expect(game.eraGen).toBe(3)
+    setEra(game.eraGen)
+    expect(game.useTrainItem(0, 'adamant-mint')).toBe(1)
+    expect(game.useTrainItem(0, 'ability-capsule')).toBe(1)
+    expect(game.party[0]!.nature).toBe('adamant')
+  })
+
   test('진행 세대 = 리그를 제패하지 않은 가장 이른 세대', () => {
     const game = useGameStore()
     game.validate()
@@ -146,6 +164,10 @@ describe('세대 규칙', () => {
     expect(game.eraGen).toBe(3)
     game.leagueCleared.push('hoenn-rs', 'hoenn-e', 'kanto-frlg', 'sinnoh-dp', 'sinnoh-pt', 'johto-hgss')
     expect(game.eraGen).toBe(5)
+    game.leagueCleared.push('unova-bw')
+    expect(game.eraGen).toBe(5)
+    game.leagueCleared.push('unova-b2w2')
+    expect(game.eraGen).toBe(6)
   })
 
   test('세대 변화 안내: 1→2세대에 규칙·기술 변화가 있음', () => {

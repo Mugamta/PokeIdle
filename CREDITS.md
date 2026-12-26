@@ -648,6 +648,8 @@ PokéAPI code is licensed under the BSD 3-Clause License. The underlying game da
 
 **Descriptions:** Move, ability, and item description texts (English / Japanese / Korean) are the official in-game texts from the main series games, © Nintendo / Game Freak / The Pokémon Company.
 
-**Trainer data:** Mainline trainer parties (Gen 1–4) are taken from the [pret](https://github.com/pret) disassembly / decompilation projects. The underlying game data is © Nintendo / Game Freak / The Pokémon Company.
+**Trainer data:** Mainline trainer parties (Gen 1–4) are taken from the [pret](https://github.com/pret) disassembly / decompilation projects. Gen 5 trainer parties and event/legendary details were compiled from [Serebii.net](https://www.serebii.net/). The underlying game data is © Nintendo / Game Freak / The Pokémon Company.
+
+**Korean place and character names:** [WikiDex](https://www.wikidex.net/) and the [Korean Pokémon Wiki](https://pokemon.fandom.com/ko/) ([CC BY-SA](https://creativecommons.org/licenses/by-sa/3.0/)).
 
 **Usage statistics:** Move, item, and nature usage data (`public/data/usage/`) is derived from the monthly [Smogon usage statistics](https://www.smogon.com/stats/) of Pokémon Showdown battles.

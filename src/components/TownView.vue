@@ -3,9 +3,11 @@
 // 가는 중 → 마을 바깥(건물 배치) → 포켓몬센터(집) 안: 간호순(엄마)에게 말을 걸면 회복 / 프렌들리숍 안: 사고팔기·원격 구매
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ro } from '../core/battle'
-import { contentsOf } from '../data/contents'
+import { contentsInTown, contentsOf, type Content } from '../data/contents'
 import { gymIndexAt } from '../data/gyms'
+import ContentDialog from './ContentDialog.vue'
 import GymDialog from './GymDialog.vue'
+import StoryDialog from './StoryDialog.vue'
 import { giftName, keyItemGiftsOf, type KeyItemGift } from '../data/keyItemGifts'
 import { REMOTE_SHOP_PERK } from '../data/shop'
 import { findStage, REGIONS } from '../data/stages'
@@ -40,6 +42,22 @@ const hasGym = computed(
 )
 /** 체육관 도전 창을 열었는지 */
 const gymOpen = ref(false)
+/** 이 마을의 이벤트·도구·포켓몬 (할 수 있는 것 → 잠긴 것 → 끝낸 것) */
+const todos = computed(() => {
+  const r = region.value
+  if (!r) return []
+  // 1초마다 다시 봄 (요일·밤낮 조건)
+  void second.value
+  return contentsInTown(r.key, props.visit.town)
+    .map((ct) => {
+      const done = game.contentDone(r.key, ct)
+      const lock = done ? '' : ct.quest ? game.questLockReason(r.key, ct.quest.id) : game.contentLockReason(r.key, ct.get!.id)
+      return { ct, done, lock, order: done ? 2 : lock ? 1 : 0 }
+    })
+    .sort((a, b) => a.order - b.order)
+})
+const second = computed(() => Math.floor(now.value / 1000))
+const todoOpen = ref<Content | null>(null)
 /** 이 마을에서 중요한 도구(낚싯대·자전거)·비전머신을 주는 곳들 (원작 위치) */
 const gifts = computed(() => (region.value ? keyItemGiftsOf(region.value.key).filter((g) => g.town === props.visit.town) : []))
 /** 이야기 중인 곳 */
@@ -245,6 +263,13 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
           <button type="button" class="btn primary" @click="receiveGift">{{ isBike ? '🚲' : isHm ? '💿' : '🎣' }} {{ giftName(gift) }} 받기</button>
         </div>
       </div>
+      <ul v-if="todos.length" class="todos" aria-label="이 마을에서 할 수 있는 일">
+        <li v-for="t in todos" :key="t.ct.name">
+          <button type="button" class="todo" :class="{ done: t.done, locked: !!t.lock }" :title="t.lock || t.ct.desc" @click="todoOpen = t.ct">
+            {{ t.done ? '✓' : t.lock ? '🔒' : '❗' }} {{ t.ct.name }}
+          </button>
+        </li>
+      </ul>
       <p class="hint">건물을 눌러 들어갈 수 있습니다.</p>
     </template>
 
@@ -361,7 +386,11 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
         <p class="perk-desc">{{ REMOTE_SHOP_PERK.desc }}</p>
       </div>
     </template>
-    <GymDialog v-if="gymOpen && region && gymIndex >= 0" :region="region" :index="gymIndex" @close="gymOpen = false" />
+    <div class="dialogs">
+      <GymDialog v-if="gymOpen && region && gymIndex >= 0" :region="region" :index="gymIndex" @close="gymOpen = false" />
+      <StoryDialog v-if="region && todoOpen?.quest" :region="region" :id="todoOpen.quest.id" @close="todoOpen = null" />
+      <ContentDialog v-else-if="region && todoOpen?.get" :region="region" :id="todoOpen.get.id" @close="todoOpen = null" />
+    </div>
   </div>
 </template>
 
@@ -373,7 +402,7 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 6px;
   padding: 10px 12px;
   background: rgba(20, 20, 26, 0.95);
@@ -427,6 +456,45 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
   paint-order: stroke;
   stroke: #fff;
   stroke-width: 2.5px;
+}
+
+/* 마을 화면의 가운데 정렬이 창 안까지 이어지지 않게 */
+.dialogs {
+  display: contents;
+  text-align: left;
+}
+
+/* 이 마을의 할 일: 많으면 이 안에서 스크롤 */
+.todos {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+  gap: 4px;
+  width: 100%;
+  max-width: 420px;
+  max-height: 62px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.todo {
+  padding: 4px 8px;
+  border: 1px solid #ffcb05;
+  border-radius: 6px;
+  background: rgba(255, 203, 5, 0.14);
+  color: #ffe58a;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.todo.locked,
+.todo.done {
+  border-color: #4a4a56;
+  background: rgba(255, 255, 255, 0.05);
+  color: #a8a8b4;
 }
 
 .npc {

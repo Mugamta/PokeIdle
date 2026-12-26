@@ -32,10 +32,16 @@ for (const g of GROUPS)
       g.versions.forEach((v) => wanted.get(slug).add(v))
     }
 
+/** 여러 개를 동시에 (서버에 부담을 주지 않게 8개까지) */
+async function each(list, fn, n = 8) {
+  const it = list[Symbol.iterator]()
+  await Promise.all(Array.from({ length: n }, async () => { for (const x of it) await fn(x) }))
+}
+
 await mkdir(CACHE, { recursive: true })
-const locations = {}
+const found = {}
 const species = new Set()
-for (const [loc, versions] of wanted) {
+await each([...wanted], async ([loc, versions]) => {
   const location = await get(`location/${loc}`)
   const rows = []
   for (const a of location.areas) {
@@ -60,13 +66,15 @@ for (const [loc, versions] of wanted) {
     }
   }
   if (!rows.length) console.warn(`\n출현 데이터 없음: ${loc}`)
-  locations[loc] = rows
+  found[loc] = rows
   process.stdout.write('.')
-}
+})
+// 파일 순서는 정의 순서대로
+const locations = Object.fromEntries([...wanted.keys()].map((loc) => [loc, found[loc]]))
 
 // 포켓몬 한국어 이름 / 도감번호 / 전설·환상 여부
 const speciesInfo = {}
-for (const name of species) {
+await each([...species], async (name) => {
   const pk = await get(`pokemon/${name}`)
   const sp = await get(pk.species.url)
   speciesInfo[name] = {
@@ -75,7 +83,7 @@ for (const name of species) {
     legendary: sp.is_legendary || sp.is_mythical,
     captureRate: sp.capture_rate,
   }
-}
+})
 
 await writeFile(path.join(ROOT, '.cache', 'encounters-raw.json'), JSON.stringify({ locations, species: speciesInfo }))
 console.log('\nlocations', Object.keys(locations).length, 'species', species.size)

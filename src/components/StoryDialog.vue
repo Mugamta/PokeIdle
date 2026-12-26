@@ -30,7 +30,7 @@ const battle = computed(() => !!ct.value?.quest.battle)
 const foes = computed(() => {
   if (!battle.value) return []
   const variant = game.storyVariant(props.region.key, props.id)
-  return (storyTrainers(props.region.key, props.id) ?? []).map((t) => ({ t, team: runTeam({ variant, story: props.id }, t) }))
+  return (storyTrainers(props.region.key, props.id) ?? []).map((t) => ({ t, team: runTeam({ variant }, t) }))
 })
 const rewards = computed(() => (ct.value ? questRewards(ct.value.quest) : []))
 /** 해결하면 함께 얻는 도구 (목록의 중요한 도구 항목) */

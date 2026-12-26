@@ -16,6 +16,9 @@
 // - vg: 출현 데이터를 가져온 게임의 버전 그룹 (야생 포켓몬 기술 배치 기준), versions: PokeAPI 버전
 // - 특수 조건(대량발생, 라디오, 요일, 벌레잡기대회, 도감 완성 후, 고정 심볼 등)으로만 나오는
 //   일반 포켓몬은 출현율 0.1% 고정 (고정 심볼류는 풀숲 스테이지에). 전설/환상, 선물/교환 포켓몬은 제외
+// - 5세대: 짙은 풀숲은 별도 육지 스테이지 "OO (짙은 풀숲)". 흔들리는 풀숲·흙먼지·다리 그림자·거품은 같은 곳의 출현표에 5%(SPOT_RATE)로 섞음
+//   사계절 출현표는 네 계절을 평균 냄. 은혈(숨겨진 굴)은 특수 출현 0.1%
+//   짙은 풀숲과 엔딩 후 레벨인 층은 레벨이 맞는 육지 스테이지 뒤로 옮김 (group.byLevel)
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,12 +28,15 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const raw = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-raw.json'), 'utf8'))
 
 const SPECIAL_RATE = 0.1
+/** 5세대 흔들리는 풀숲 등이 나올 비중 */
+const SPOT_RATE = 0.05
 
 // 버전 표기 (스테이지 이름 뒤에 붙임)
 const VERSION_KO = {
   red: '적', blue: '청', yellow: '피카츄', gold: '금', silver: '은', crystal: '크리스탈',
   ruby: '루비', sapphire: '사파이어', emerald: '에메랄드', firered: '파이어레드', leafgreen: '리프그린',
   diamond: '디아루가', pearl: '펄기아', platinum: '플라티나', heartgold: '하트골드', soulsilver: '소울실버',
+  black: '블랙', white: '화이트', 'black-2': '블랙2', 'white-2': '화이트2',
 }
 
 // 버전 → 버전 그룹 (야생 포켓몬 기술 배치)
@@ -38,18 +44,23 @@ const VERSION_VG = {
   red: 'red-blue', blue: 'red-blue', yellow: 'yellow', gold: 'gold-silver', silver: 'gold-silver', crystal: 'crystal',
   ruby: 'ruby-sapphire', sapphire: 'ruby-sapphire', emerald: 'emerald', firered: 'firered-leafgreen', leafgreen: 'firered-leafgreen',
   diamond: 'diamond-pearl', pearl: 'diamond-pearl', platinum: 'platinum', heartgold: 'heartgold-soulsilver', soulsilver: 'heartgold-soulsilver',
+  black: 'black-white', white: 'black-white', 'black-2': 'black-2-white-2', 'white-2': 'black-2-white-2',
 }
 
 // 육지 조우 방법 (각각 별도 스테이지) → 이름에 붙는 표기
-const LAND_METHODS = { walk: null, headbutt: '박치기', 'rock-smash': '바위깨기' }
+const LAND_METHODS = { walk: null, 'dark-grass': '짙은 풀숲', headbutt: '박치기', 'rock-smash': '바위깨기' }
 // 수상 조우 방법별 가중치 (전체 출현표용)
 const WATER_WEIGHTS = { surf: 0.4, 'old-rod': 0.2, 'good-rod': 0.2, 'super-rod': 0.2 }
-const SPECIAL_METHODS = new Set(['static', 'pokeflute', 'squirt-bottle', 'honey-tree', 'feebas-tile-fishing', 'devon-scope', 'seaweed'])
+const SPECIAL_METHODS = new Set(['static', 'pokeflute', 'squirt-bottle', 'honey-tree', 'feebas-tile-fishing', 'devon-scope', 'seaweed', 'hidden-grotto'])
 // 콘텐츠 목록(src/data/contents.ts)에서 한 마리씩 싸우는 고정 심볼: 출현표에는 넣지 않음
 const CONTENT_METHODS = new Set(['static', 'pokeflute', 'squirt-bottle', 'devon-scope', 'seaweed'])
 const EXCLUDED_METHODS = new Set(['gift', 'gift-egg', 'npc-trade'])
 // 같은 방법으로 묶어서 계산 (하트골드·소울실버 박치기 나무 높이별 구분)
+// 도감에 따로 없는 모습 → 도감의 포켓몬 (배쓰나이 청색근의 모습)
+const SPECIES_ALIAS = { 'basculin-blue-striped': 'basculin-red-striped' }
 const METHOD_ALIAS = { 'headbutt-low': 'headbutt', 'headbutt-normal': 'headbutt', 'headbutt-high': 'headbutt' }
+// 5세대: 가끔 생기는 자리(흔들리는 풀숲 등) → 그 자리가 생기는 곳의 조우 방법
+const SPOT_METHODS = { 'grass-spots': 'walk', 'cave-spots': 'walk', 'bridge-spots': 'walk', 'surf-spots': 'surf', 'super-rod-spots': 'super-rod' }
 
 // 이전(stageOrder 3)에 장소와 다른 이름의 스테이지로 나눴던 구역. base 계산용. 키 = 장소 이름
 const LEGACY_SPLITS = {
@@ -88,6 +99,7 @@ const dimOf = (c) =>
   : c.startsWith('johto-safari-blocks-') ? 'safari-blocks'
   : c.startsWith('great-marsh-daily-') ? 'marsh-daily'
   : c.startsWith('backlot-') ? 'backlot'
+  : c.startsWith('season-') ? 'season'
   : c
 
 // 일반(비특수) 상황에서 각 조건 차원이 가질 수 있는 값. 여러 개면 평균
@@ -104,6 +116,7 @@ function normalOptions(dim, phase) {
     case 'safari-blocks': return ['johto-safari-blocks-inactive']
     case 'marsh-daily': return ['great-marsh-daily-slot-none']
     case 'backlot': return ['backlot-not-mentioned']
+    case 'season': return ['season-spring', 'season-summer', 'season-autumn', 'season-winter']
     default: return [null] // weekday 등: 일반 상황에서는 해당 조건이 성립하지 않음
   }
 }
@@ -138,6 +151,25 @@ function groupShares(rows, phase) {
   return { shares, levels, used }
 }
 
+/** 보통 출현 + 가끔 생기는 자리(spot) 출현을 섞음. 한쪽만 있으면 그것만 */
+function withSpots(rows, phase) {
+  const spots = rows.filter((r) => r.spot)
+  if (!spots.length) return groupShares(rows, phase)
+  const a = groupShares(rows.filter((r) => !r.spot), phase)
+  const b = groupShares(spots, phase)
+  if (!Object.keys(a.shares).length) return b
+  if (!Object.keys(b.shares).length) return a
+  const out = { shares: {}, levels: {}, used: new Set([...a.used, ...b.used]) }
+  for (const [g, w] of [[a, 1 - SPOT_RATE], [b, SPOT_RATE]])
+    for (const [p, s] of Object.entries(g.shares)) {
+      out.shares[p] = (out.shares[p] ?? 0) + s * w
+      const lv = (out.levels[p] ??= [...g.levels[p]])
+      lv[0] = Math.min(lv[0], g.levels[p][0])
+      lv[1] = Math.max(lv[1], g.levels[p][1])
+    }
+  return out
+}
+
 function buildTable(rows, weights, phase) {
   const byMethod = {}
   for (const r of rows) if (weights[r.method] != null) (byMethod[r.method] ??= []).push(r)
@@ -151,7 +183,7 @@ function buildTable(rows, weights, phase) {
     // 버전·구역별 그룹 평균
     const groups = {}
     for (const r of byMethod[m]) (groups[`${r.version}|${r.area}`] ??= []).push(r)
-    const gs = Object.values(groups).map((g) => groupShares(g, phase)).filter((g) => Object.keys(g.shares).length)
+    const gs = Object.values(groups).map((g) => withSpots(g, phase)).filter((g) => Object.keys(g.shares).length)
     for (const g of gs) {
       g.used.forEach((r) => used.add(r))
       for (const [p, s] of Object.entries(g.shares)) {
@@ -169,7 +201,7 @@ function finalize(normal, specials) {
   const specialList = Object.entries(specials).filter(([p]) => !(p in normal.rate))
   const scale = 100 - SPECIAL_RATE * specialList.length
   const out = Object.entries(normal.rate)
-    .map(([p, r]) => ({ p, min: normal.levels[p][0], max: normal.levels[p][1], rate: Math.round(r * scale * 10) / 10 }))
+    .map(([p, r]) => ({ p, min: normal.levels[p][0], max: normal.levels[p][1], rate: Math.max(0.1, Math.round(r * scale * 10) / 10) }))
     .sort((a, b) => b.rate - a.rate)
   for (const [p, lv] of specialList) out.push({ p, min: lv[0], max: lv[1], rate: SPECIAL_RATE, special: true })
   return out
@@ -227,11 +259,20 @@ const AREA_KO = {
   'after-pillar-3': '셋째 기둥 뒤', 'cave-gate': '동굴 입구', 'inside-cave': '동굴 안', peak: '정상',
   desert: '사막', plains: '평원', meadow: '초원', forest: '숲', swamp: '늪', marshland: '습지', mountain: '산',
   'rocky-beach': '바위 해변', wasteland: '황무지', savannah: '사바나', wetland: '습원',
+  // 하나지방 (구역 이름은 공식 표기가 아니라 위치를 설명한 것)
+  a: '위쪽', b: '아래쪽', c: '깊은 곳', d: '깊은 방', 'victory-road-gate': '게이트 앞', 'forest-cave': '숲속 동굴',
+  'castelia-sewers-entrance': '구름하수도 쪽', 'relic-castle-entrance': '고대의 성 쪽', 'pwt-entrance': '물풍경시티 쪽',
+  inner: '안쪽', outer: '바깥쪽', 'unknown-area-38': '안쪽 방',
+  '1f-unknown-room': '1F', '4f-middle-room': '위층',
+  ...Object.fromEntries([[53, 53, '1F'], [54, 61, '중간층'], [62, 66, '위층']].flatMap(([a, b, l]) => Array.from({ length: b - a + 1 }, (_, i) => [`unova-victory-road|unknown-area-${a + i}`, l]))),
+  ...Object.fromEntries([48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60].map((n) => [`reversal-mountain|unknown-area-${n}`, n === 48 ? '바깥' : n === 50 || n === 56 ? '깊은 곳' : '안'])),
+  ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`unova-victory-road-2|unknown-area-${71 + i}`, `${i + 1}구역`])),
   'mt-moon-square': '달맞이산 광장', '1f-top': '1F 위쪽', mountainside: '산기슭',
 }
 function areaLabel(slug, area) {
   if (area === slug) return ''
   const suf = area.startsWith(slug + '-') ? area.slice(slug.length + 1) : area
+  if (`${slug}|${suf}` in AREA_KO) return AREA_KO[`${slug}|${suf}`]
   if (suf in AREA_KO) return AREA_KO[suf]
   let m
   if ((m = suf.match(/^(b?)(\d+)f(?:-([a-z]))?$/))) return `${m[1].toUpperCase()}${m[2]}F${m[3] ? '-' + m[3].toUpperCase() : ''}`
@@ -292,6 +333,36 @@ function variantsOf(group, rows, make) {
   return out
 }
 
+/**
+ * 레벨이 맞지 않는 육지 스테이지를 뒤로 옮김 (group.byLevel): 짙은 풀숲, 다음 장소보다 레벨이 5 넘게 높은 구역(엔딩 후에 가는 층).
+ * 옮기는 곳 = 최고·평균 레벨이 비슷한 첫 육지 스테이지의 장소가 끝난 뒤, 없으면 맨 뒤 (레벨 순). 챔피언로드는 그대로 둠 (리그 직전)
+ */
+function orderByLevel(order, stages) {
+  const level = (name) => {
+    const s = stages[name]
+    const list = [s.all, s.day, s.night].flatMap((t) => t ?? []).filter((e) => !e.special)
+    const sum = list.reduce((a, e) => a + e.rate, 0) || 1
+    return { max: Math.max(...list.map((e) => e.max)), avg: list.reduce((a, e) => a + e.rate * e.max, 0) / sum }
+  }
+  const items = order.map((name) => ({ name, place: stages[name].place, land: stages[name].kind === 'land', ...level(name) }))
+  const late = new Set()
+  items.forEach((x, i) => {
+    if (!x.land || x.place === '챔피언로드') return
+    const next = items.find((y, k) => k > i && y.land && y.place !== x.place)
+    if (/짙은 풀숲/.test(x.name) || (next && x.max > next.max + 5)) late.add(x)
+  })
+  const after = new Map()
+  for (const x of late) {
+    const i = items.indexOf(x)
+    let at = items.findIndex((y, k) => k > i && y.land && !late.has(y) && y.max >= x.max && y.avg >= x.avg - 1)
+    if (at >= 0) at = items.findLastIndex((y, k) => k >= at && y.place === items[at].place && items.slice(at, k).every((z) => z.place === y.place))
+    if (late.has(items[at])) at = items.findLastIndex((y, k) => k < at && !late.has(y))
+    after.set(items[at] ?? null, [...(after.get(items[at] ?? null) ?? []), x])
+  }
+  const byLv = (list) => (list ?? []).sort((a, b) => a.max - b.max)
+  return [...items.filter((x) => !late.has(x)).flatMap((x) => [x, ...byLv(after.get(x))]), ...byLv(after.get(null))].map((x) => x.name)
+}
+
 const outDir = path.join(ROOT, '..', 'src', 'data', 'encounters')
 await mkdir(outDir, { recursive: true })
 for (const group of GROUPS) {
@@ -302,7 +373,13 @@ for (const group of GROUPS) {
     const slugList = [slugs].flat()
     const rows = slugList.flatMap((slug) => raw.locations[slug] ?? [])
       .filter((r) => group.versions.includes(r.version) && !EXCLUDED_METHODS.has(r.method))
-      .map((r) => (METHOD_ALIAS[r.method] ? { ...r, method: METHOD_ALIAS[r.method] } : r))
+      // 하나지방의 고정 심볼은 모두 콘텐츠 목록에 있음 (구역을 나누는 기준으로도 쓰지 않음)
+      .filter((r) => !(group.byLevel && r.method === 'static'))
+      .map((r) => (SPECIES_ALIAS[r.pokemon] ? { ...r, pokemon: SPECIES_ALIAS[r.pokemon] } : r))
+      .map((r) => (METHOD_ALIAS[r.method] ? { ...r, method: METHOD_ALIAS[r.method] } : SPOT_METHODS[r.method] ? { ...r, method: SPOT_METHODS[r.method], spot: true } : r))
+    // 은혈은 그 장소의 첫 풀숲 구역에 넣음
+    const mainArea = rows.find((r) => r.method === 'walk')?.area
+    for (const r of rows) if (r.method === 'hidden-grotto' && mainArea) r.area = mainArea
     const slugOf = (area) => slugList.find((s) => area === s || area.startsWith(s + '-')) ?? slugList[0]
     const legacyBase = (areas) => LEGACY_SPLITS[place]?.find((p) => areas.some((a) => p.areas.includes(a)))?.name ?? place
     const vgOf = (versions) => VERSION_VG[versions[0]] ?? group.vg
@@ -335,7 +412,7 @@ for (const group of GROUPS) {
       const bySpecies = {}
       for (const v of variants) (bySpecies[speciesOf(v.set)] ??= []).push(v)
       for (const v of variants) {
-        const labels = multiArea ? v.areas.map((a) => areaLabel(slugOf(a), a)).filter(Boolean) : []
+        const labels = multiArea ? [...new Set(v.areas.map((a) => areaLabel(slugOf(a), a)))].filter(Boolean) : []
         const floor = labels.length && labels.every(isFloor) ? labels.join('·') : ''
         const tags = [
           ...(labels.length && !floor ? [joinLabels(labels)] : []),
@@ -364,6 +441,7 @@ for (const group of GROUPS) {
     emit(waterVariants, { kind: 'water', method: null, base: `${place}${hasLand ? ' (수상)' : ''}` })
     if (order.length === before) console.warn(`${group.key}: 일반 출현 없음 → 제외: ${place}`)
   }
+  if (group.byLevel) order.splice(0, order.length, ...orderByLevel(order, stages))
   for (const s of Object.values(stages))
     for (const t of [s.all, s.day, s.night]) t?.forEach((e) => usedSpecies.add(e.p))
   const species = {}

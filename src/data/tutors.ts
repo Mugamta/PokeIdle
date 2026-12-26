@@ -47,6 +47,26 @@ const EM_FRONTIER: Record<string, number> = {
   'mud-slap': 24, swift: 24, 'icy-wind': 24, endure: 48, 'psych-up': 48, 'ice-punch': 48, 'thunder-punch': 48, 'fire-punch': 48,
 }
 
+// 블랙2·화이트2 조각 가르침: 마을마다 받는 조각이 다름. 출처: serebii.net (B2W2 Move Tutors)
+const B2W2_RED: Record<string, number> = {
+  covet: 2, 'bug-bite': 2, 'drill-run': 4, bounce: 4, 'signal-beam': 4, 'iron-head': 4, 'super-fang': 6, uproar: 6, 'seed-bomb': 6,
+  'dual-chop': 6, 'low-kick': 8, 'gunk-shot': 8, 'thunder-punch': 10, 'fire-punch': 10, 'ice-punch': 10,
+}
+const B2W2_BLUE: Record<string, number> = {
+  'last-resort': 2, 'iron-defense': 2, 'magnet-rise': 4, 'magic-coat': 4, block: 6, 'hyper-voice': 6, electroweb: 6, 'icy-wind': 6, 'iron-tail': 6,
+  'aqua-tail': 8, 'earth-power': 8, 'zen-headbutt': 8, 'foul-play': 8, superpower: 10, gravity: 10, 'dragon-pulse': 10, 'dark-pulse': 10,
+}
+const B2W2_YELLOW: Record<string, number> = {
+  bind: 2, snore: 2, 'heal-bell': 4, 'knock-off': 4, synthesis: 6, roost: 6, 'sky-attack': 8, 'role-play': 8, 'heat-wave': 10,
+  'giga-drain': 10, 'drain-punch': 10, 'pain-split': 10, tailwind: 10,
+}
+const B2W2_GREEN: Record<string, number> = {
+  'worry-seed': 6, 'gastro-acid': 6, 'helping-hand': 8, 'after-you': 8, 'magic-room': 8, 'wonder-room': 8, spite: 8, recycle: 10, trick: 10,
+  'stealth-rock': 10, outrage: 10, endeavor: 10, 'sleep-talk': 10, 'skill-swap': 10, snatch: 10,
+}
+const shardTutor = (region: string, place: string, gate: string, color: ShardColor, list: Record<string, number>) =>
+  Object.fromEntries(Object.entries(list).map(([id, n]) => [id, { region, place, gate, cost: { shards: { [color]: n } } }]))
+
 const VG: Record<number, VgTutors> = {
   // 크리스탈: 금빛시티 게임코너 (불꽃·번개·냉동 기술)
   4: { default: { region: 'johto-c', place: '금빛시티 게임코너', gate: '35번도로', cost: { coin: 4000 } } },
@@ -87,11 +107,28 @@ const VG: Record<number, VgTutors> = {
     moves: each([...ULTIMATE, 'draco-meteor'], { region: 'johto-hgss', place: '검은먹시티', gate: '45번도로', cost: FREE }),
   },
   // 블랙·화이트: 맹세 기술·궁극 기술·용성군 무료
-  11: { default: { region: 'unova-bw', place: '하나지방 기술 가르침', gate: '6번도로', cost: FREE } }, // 확인필요 (장소)
-  // 블랙2·화이트2: 조각 가르침 (물풍경시티 등)
+  11: {
+    default: { region: 'unova-bw', place: '물풍경시티', gate: '6번도로', cost: FREE },
+    moves: {
+      ...each(ULTIMATE, { region: 'unova-bw', place: '13번도로', gate: '13번도로', cost: FREE }),
+      'draco-meteor': { region: 'unova-bw', place: '쌍용시티', gate: '10번도로', cost: FREE },
+      'secret-sword': { region: 'unova-bw', place: '설화의 습지초원', gate: '설화의 습지초원', cost: FREE },
+      'relic-song': { region: 'unova-bw', place: '구름시티 카페', gate: '4번도로', cost: FREE },
+    },
+  },
+  // 블랙2·화이트2: 조각 가르침 (물풍경시티 빨강, 산로마을 파랑, 기하시티 노랑, 칠보시티 초록), 맹세·궁극 기술은 PWT
   14: {
-    default: { region: 'unova-b2w2', place: '물풍경시티 기술 가르침', gate: '6번도로', cost: { shards: { red: 4, blue: 4 } } }, // 확인필요 (장소별·비용)
-    moves: each([...ULTIMATE, ...PLEDGE, ...SPECIAL], { region: 'unova-b2w2', place: '하나지방 기술 가르침', gate: '6번도로', cost: FREE }),
+    default: { region: 'unova-b2w2', place: '물풍경시티', gate: '6번도로', cost: { shards: { red: 4 } } },
+    moves: {
+      ...shardTutor('unova-b2w2', '물풍경시티', '6번도로', 'red', B2W2_RED),
+      ...shardTutor('unova-b2w2', '산로마을', '리버스마운틴', 'blue', B2W2_BLUE),
+      ...shardTutor('unova-b2w2', '기하시티', '해변동혈', 'yellow', B2W2_YELLOW),
+      ...shardTutor('unova-b2w2', '칠보시티', '3번도로', 'green', B2W2_GREEN),
+      ...each([...ULTIMATE, ...PLEDGE], { region: 'unova-b2w2', place: '포켓몬 월드 토너먼트', gate: '6번도로', cost: FREE }),
+      'draco-meteor': { region: 'unova-b2w2', place: '쌍용시티', gate: '9번도로', cost: FREE },
+      'secret-sword': { region: 'unova-b2w2', place: '설화의 습지초원', gate: '설화의 습지초원', cost: FREE },
+      'relic-song': { region: 'unova-b2w2', place: '구름시티 카페', gate: '4번도로', cost: FREE },
+    },
   },
   // X·Y: 맹세 기술·궁극 기술·용성군 무료
   15: { default: { region: 'kalos-xy', place: '칼로스지방 기술 가르침', gate: '13번도로', cost: FREE } }, // 확인필요 (장소)

@@ -2,7 +2,7 @@
 // 체육관 도전 창: 관장 엔트리, 배지, 도전 조건, 내 파티 확인
 import { computed, ref } from 'vue'
 import { speciesOf } from '../core/battle'
-import { badgeId, gymListOptions, gymName, gymsOf } from '../data/gyms'
+import { badgeId, gymListOptions, gymName, gymsOf, leaderName } from '../data/gyms'
 import type { Region } from '../data/stages'
 import { useGameStore } from '../stores/game'
 import HpBar from './HpBar.vue'
@@ -17,6 +17,8 @@ const options = computed(() => gymListOptions(props.region))
 const picked = ref<string | null>(null)
 const listId = computed(() => (picked.value && options.value.some((o) => o.id === picked.value) ? picked.value : game.gymListHere(props.region)))
 const gym = computed(() => gymsOf(props.region, listId.value)[props.index])
+/** 스타팅에 따라 관장이 바뀌는 체육관(성신)의 엔트리 번호 */
+const variant = computed(() => game.starterVariant(props.region.key, gym.value))
 const owned = computed(() => !!gym.value && game.badges.includes(badgeId(props.region, gym.value)))
 const lock = computed(() => game.gymLockReason(props.region.key, props.index, listId.value))
 const reason = computed(() => {
@@ -42,7 +44,7 @@ const hpOf = (i: number) => {
     <div v-if="gym" class="dialog" role="dialog" aria-modal="true">
       <strong class="title">{{ gymName(gym) }}</strong>
       <p class="desc">
-        {{ gym.title }} <b>{{ gym.name }}</b> · {{ gym.badge }}
+        {{ gym.title }} <b>{{ leaderName(gym, variant) }}</b> · {{ gym.badge }}
         <span v-if="owned" class="owned">받음</span>
       </p>
       <p class="muted">
@@ -56,7 +58,7 @@ const hpOf = (i: number) => {
 
       <h3>상대</h3>
       <ul class="team">
-        <li v-for="(m, j) in gym.variants[0]" :key="j" :title="speciesOf(m.species)?.ko ?? m.species">
+        <li v-for="(m, j) in gym.variants[variant]" :key="j" :title="speciesOf(m.species)?.ko ?? m.species">
           <PokeSprite :species="m.species" :size="36" lazy />
           <small>Lv.{{ m.level }}</small>
         </li>

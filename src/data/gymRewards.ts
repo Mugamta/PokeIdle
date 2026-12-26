@@ -1,6 +1,6 @@
 // 관장을 처음 이겼을 때 받는 기술머신 (원작 보상 기술).
 // 이 게임의 기술머신 아이템(최신 작품 번호)에 그 기술이 없으면 주지 않음: 참기, 거품광선, 메가드레인, 사이코웨이브, 물의파동, 전격파,
-//   진흙뿌리기, 연속자르기, 폭발펀치, 용의숨결, 날개쉬기, 제비반환 등 (기술머신 아이템이 생기면 자동으로 주게 됨)
+//   진흙뿌리기, 연속자르기, 폭발펀치, 용의숨결, 날개쉬기, 제비반환, 벌레의저항, 드래곤테일 등 (기술머신 아이템이 생기면 자동으로 주게 됨)
 import { dexData } from './dex'
 import { isMachine, isRecord } from './items'
 
@@ -31,6 +31,15 @@ const REWARDS: Record<string, Record<string, string>> = {
   'sinnoh-dp': {
     roark: 'stealth-rock', gardenia: 'grass-knot', maylene: 'drain-punch', wake: 'brine',
     fantina: 'shadow-claw', byron: 'flash-cannon', candice: 'avalanche', volkner: 'charge-beam',
+  },
+  // 5세대: 원작 보상 (기술머신01~95)
+  'unova-bw': {
+    striaton: 'work-up', lenora: 'retaliate', burgh: 'struggle-bug', elesa: 'volt-switch',
+    clay: 'bulldoze', skyla: 'acrobatics', brycen: 'frost-breath', opelucid: 'dragon-tail',
+  },
+  'unova-b2w2': {
+    cheren: 'work-up', roxie: 'venoshock', burgh: 'struggle-bug', elesa: 'volt-switch',
+    clay: 'bulldoze', skyla: 'acrobatics', opelucid: 'dragon-tail', marlon: 'scald',
   },
 }
 REWARDS['johto-c'] = REWARDS['johto-gs']!

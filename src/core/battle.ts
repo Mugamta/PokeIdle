@@ -1176,6 +1176,8 @@ function batchim(word: string): number | null {
   const w = word.replace(/[\s)\]]+$/, '')
   const ch = w[w.length - 1] ?? ''
   if (/\d/.test(ch)) return DIGIT_BATCHIM[ch] ?? 0
+  // 로마자로 끝나는 이름 (예: 'N' = 엔)
+  if (/[LMN]/.test(ch)) return ({ L: 8, M: 16, N: 4 } as Record<string, number>)[ch]!
   const c = ch.charCodeAt(0)
   if (c < 0xac00 || c > 0xd7a3) return null
   return (c - 0xac00) % 28

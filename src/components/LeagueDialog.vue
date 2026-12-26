@@ -3,7 +3,7 @@
 // (상대할 사천왕·챔피언 엔트리, 자동 전투 여부, 내 파티 확인)
 import { computed, ref } from 'vue'
 import { speciesOf } from '../core/battle'
-import { leagueOf, leagueRequiredStages, leaguesOf, requiredLeagueRegion } from '../data/league'
+import { leagueLineup, leagueOf, leagueRequiredStages, leaguesOf, requiredLeagueRegion } from '../data/league'
 import { findStage, type Region } from '../data/stages'
 import { badgeId, gymName, requiredGyms } from '../data/gyms'
 import { pickVariant, useGameStore } from '../stores/game'
@@ -45,7 +45,7 @@ const variant = computed(() => {
 })
 const teamOf = (i: number) => {
   const t = trainers.value[i]!
-  return t.variants[t.champion ? variant.value : 0] ?? t.variants[0]!
+  return t.variants[variant.value] ?? t.variants[0]!
 }
 
 const auto = ref(game.auto)
@@ -97,7 +97,7 @@ const hpOf = (i: number) => {
           </button>
         </div>
         <h3>상대</h3>
-        <p class="muted">사천왕 4명과 챔피언을 연달아 상대합니다. 도전을 시작하면 파티 전원의 HP·PP·상태이상이 회복됩니다. 트레이너 사이에는 회복하지 않으며, 도전 중에는 회복 버튼이 포기 버튼으로 바뀌며, 패배하거나 포기하면 포켓몬센터로 가서 처음부터 다시 도전해야 합니다. 가방 아이템은 쓸 수 있습니다.</p>
+        <p class="muted">{{ leagueLineup(trainers) }} 도전을 시작하면 파티 전원의 HP·PP·상태이상이 회복됩니다. 트레이너 사이에는 회복하지 않으며, 도전 중에는 회복 버튼이 포기 버튼으로 바뀌며, 패배하거나 포기하면 포켓몬센터로 가서 처음부터 다시 도전해야 합니다. 가방 아이템은 쓸 수 있습니다.</p>
         <ol class="trainers">
           <li v-for="(t, i) in trainers" :key="t.id" :class="{ now: game.league?.region === home.key && game.league.trainer === i, done: game.league?.region === home.key && game.league.trainer > i }">
             <div class="who">

@@ -3,6 +3,7 @@
 //
 // 지방(작품) key → 도전 순서대로 5명. 첫 대전 엔트리만 씀 (재대결 엔트리 제외)
 // 챔피언이 플레이어 스타팅에 따라 엔트리가 바뀌는 작품(라이벌 챔피언)은 variants 에 모두 넣음
+// 5세대는 원작 데이터에 한국어 이름·개체값이 없어 { ids, name, title, iv } 로 직접 적음
 // 한 지방에 묶인 버전의 리그가 다르면 "지방 key:버전" 으로 따로 (src/data/league.ts 의 LEAGUE_VERSIONS)
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -11,6 +12,19 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const SRC = path.join(ROOT, '..', 'public', 'data', 'trainers')
 const OUT = path.join(ROOT, '..', 'src', 'data', 'league.json')
+
+// 5세대 (개체값은 자료가 없어 정한 값)
+const elite = (id, name) => ({ ids: [id], name, title: '사천왕', iv: 30 })
+// 블랙·화이트의 첫 리그: 사천왕을 이기면 N의 성이 나타나 챔피언이 된 N, 이어서 게치스와 싸움 (노간주는 엔딩 후: story)
+// heal = 이 상대 앞에서 회복 (원작: N의 성에서 두 여신이 회복시켜 줌)
+const BW = (n) => [
+  elite('ELITEFOUR_1', '망초'),
+  elite('ELITEFOUR_2', '블래리'),
+  elite('ELITEFOUR_3', '카틀레야'),
+  elite('ELITEFOUR_4', '연무'),
+  { ids: [n], name: 'N', title: '플라스마단', iv: 30, champion: true, heal: true },
+  { ids: ['PLASMA_7'], name: '게치스', title: '플라스마단', iv: 30 },
+]
 
 // [작품 파일, [트레이너 id 또는 id 목록(스타팅별 변형)] ]
 const LEAGUES = {
@@ -39,13 +53,25 @@ const LEAGUES = {
     'heartgold-soulsilver',
     ['ELITE_FOUR_WILL_WILL', 'ELITE_FOUR_KOGA_KOGA', 'ELITE_FOUR_BRUNO_BRUNO', 'ELITE_FOUR_KAREN_KAREN', 'CHAMPION_LANCE'],
   ],
+  'unova-bw': ['black-white', BW('PLASMA_5')],
+  'unova-bw:white': ['black-white', BW('PLASMA_6')],
+  'unova-b2w2': [
+    'black-2-white-2',
+    [
+      elite('ELITEFOUR_1', '망초'),
+      elite('ELITEFOUR_3', '블래리'),
+      elite('ELITEFOUR_5', '카틀레야'),
+      elite('ELITEFOUR_7', '연무'),
+      { ids: ['ELITEFOUR_9'], name: '아이리스', title: '챔피언', iv: 30, champion: true },
+    ],
+  ],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 */
 const ivOf = (t, m) => (m.iv != null ? m.iv : t.dv ? Math.min(31, Math.round((t.dv.reduce((a, b) => a + b, 0) / t.dv.length) * 2)) : 0)
 
-function mon(t, m) {
-  const out = { species: m.species, level: m.level, iv: ivOf(t, m) }
+function mon(t, m, iv) {
+  const out = { species: m.species, level: m.level, iv: iv ?? ivOf(t, m) }
   if (m.moves?.length) out.moves = m.moves
   if (m.item) out.item = m.item
   if (typeof m.abilitySlot === 'number') out.abilitySlot = m.abilitySlot
@@ -57,19 +83,21 @@ const out = {}
 for (const [key, [file, ids]] of Object.entries(LEAGUES)) {
   files[file] ??= JSON.parse(await readFile(path.join(SRC, `${file}.json`), 'utf8'))
   const byId = new Map(files[file].trainers.map((t) => [t.id, t]))
-  out[key] = ids.map((id) => {
-    const list = (Array.isArray(id) ? id : [id]).map((i) => {
+  out[key] = ids.map((entry) => {
+    const x = typeof entry === 'string' || Array.isArray(entry) ? { ids: [entry].flat() } : entry
+    const list = x.ids.map((i) => {
       const t = byId.get(i)
       if (!t) throw new Error(`${file}: ${i} 없음`)
       return t
     })
     const t = list[0]
     return {
-      id: t.classId,
-      name: t.nameKo ?? t.name,
-      title: t.classKo ?? t.class,
-      champion: /champion/i.test(t.class),
-      variants: list.map((v) => v.team.map((m) => mon(v, m))),
+      id: t.classId ?? t.id,
+      name: x.name ?? t.nameKo ?? t.name,
+      title: x.title ?? t.classKo ?? t.class,
+      champion: x.champion ?? /champion/i.test(t.class),
+      ...(x.heal && { heal: true }),
+      variants: list.map((v) => v.team.map((m) => mon(v, m, x.iv))),
     }
   })
 }

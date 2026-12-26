@@ -3828,5 +3828,1125 @@
     ]
    ]
   }
+ ],
+ "unova-bw": [
+  {
+   "id": "ELITEFOUR_1",
+   "name": "망초",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "cofagrigus",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "will-o-wisp",
+       "grass-knot",
+       "psychic",
+       "shadow-ball"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "jellicent-male",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "energy-ball",
+       "brine",
+       "surf",
+       "shadow-ball"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "golurk",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "curse",
+       "earthquake",
+       "brick-break",
+       "shadow-punch"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "chandelure",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "payback",
+       "fire-blast",
+       "psychic",
+       "shadow-ball"
+      ],
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_2",
+   "name": "블래리",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "scrafty",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "brick-break",
+       "poison-jab",
+       "sand-attack"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "liepard",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "fake-out",
+       "aerial-ace",
+       "attract"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "krookodile",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "dragon-claw",
+       "earthquake",
+       "foul-play"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "bisharp",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "x-scissor",
+       "metal-claw",
+       "aerial-ace"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_3",
+   "name": "카틀레야",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "reuniclus",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "energy-ball",
+       "focus-blast",
+       "thunder"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "musharna",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "shadow-ball",
+       "charge-beam",
+       "reflect"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "sigilyph",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "shadow-ball",
+       "ice-beam",
+       "air-slash"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "gothitelle",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "shadow-ball",
+       "thunderbolt",
+       "calm-mind"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_4",
+   "name": "연무",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "throh",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "storm-throw",
+       "bulldoze",
+       "stone-edge",
+       "payback"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "sawk",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "karate-chop",
+       "grass-knot",
+       "stone-edge",
+       "retaliate"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "conkeldurr",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "hammer-arm",
+       "grass-knot",
+       "stone-edge",
+       "retaliate"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "mienshao",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "jump-kick",
+       "u-turn",
+       "rock-slide",
+       "retaliate"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "PLASMA_5",
+   "name": "N",
+   "title": "플라스마단",
+   "champion": true,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "zekrom",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "zen-headbutt",
+       "giga-impact",
+       "light-screen",
+       "fusion-bolt"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "carracosta",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "aqua-jet",
+       "waterfall",
+       "stone-edge",
+       "crunch"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "vanilluxe",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "frost-breath",
+       "blizzard",
+       "hail",
+       "flash-cannon"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "archeops",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "dragon-claw",
+       "acrobatics",
+       "stone-edge",
+       "crunch"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "zoroark",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "flamethrower",
+       "focus-blast",
+       "retaliate"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "klinklang",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "thunderbolt",
+       "flash-cannon",
+       "hyper-beam",
+       "metal-sound"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "PLASMA_7",
+   "name": "게치스",
+   "title": "플라스마단",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "cofagrigus",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "protect",
+       "shadow-ball",
+       "psychic",
+       "toxic"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "bouffalant",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "head-charge",
+       "wild-charge",
+       "earthquake",
+       "poison-jab"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "seismitoad",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "muddy-water",
+       "sludge-wave",
+       "earthquake",
+       "rain-dance"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "bisharp",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "x-scissor",
+       "stone-edge",
+       "metal-burst"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "eelektross",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "wild-charge",
+       "flamethrower",
+       "acrobatics"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "hydreigon",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "dragon-pulse",
+       "surf",
+       "fire-blast",
+       "focus-blast"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  }
+ ],
+ "unova-bw:white": [
+  {
+   "id": "ELITEFOUR_1",
+   "name": "망초",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "cofagrigus",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "will-o-wisp",
+       "grass-knot",
+       "psychic",
+       "shadow-ball"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "jellicent-male",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "energy-ball",
+       "brine",
+       "surf",
+       "shadow-ball"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "golurk",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "curse",
+       "earthquake",
+       "brick-break",
+       "shadow-punch"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "chandelure",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "payback",
+       "fire-blast",
+       "psychic",
+       "shadow-ball"
+      ],
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_2",
+   "name": "블래리",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "scrafty",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "brick-break",
+       "poison-jab",
+       "sand-attack"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "liepard",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "fake-out",
+       "aerial-ace",
+       "attract"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "krookodile",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "dragon-claw",
+       "earthquake",
+       "foul-play"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "bisharp",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "x-scissor",
+       "metal-claw",
+       "aerial-ace"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_3",
+   "name": "카틀레야",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "reuniclus",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "energy-ball",
+       "focus-blast",
+       "thunder"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "musharna",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "shadow-ball",
+       "charge-beam",
+       "reflect"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "sigilyph",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "shadow-ball",
+       "ice-beam",
+       "air-slash"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "gothitelle",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "shadow-ball",
+       "thunderbolt",
+       "calm-mind"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_4",
+   "name": "연무",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "throh",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "storm-throw",
+       "bulldoze",
+       "stone-edge",
+       "payback"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "sawk",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "karate-chop",
+       "grass-knot",
+       "stone-edge",
+       "retaliate"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "conkeldurr",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "hammer-arm",
+       "grass-knot",
+       "stone-edge",
+       "retaliate"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "mienshao",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "jump-kick",
+       "u-turn",
+       "rock-slide",
+       "retaliate"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "PLASMA_6",
+   "name": "N",
+   "title": "플라스마단",
+   "champion": true,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "reshiram",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "extrasensory",
+       "hyper-beam",
+       "reflect",
+       "fusion-flare"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "carracosta",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "aqua-jet",
+       "waterfall",
+       "stone-edge",
+       "crunch"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "vanilluxe",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "frost-breath",
+       "blizzard",
+       "hail",
+       "flash-cannon"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "archeops",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "dragon-claw",
+       "acrobatics",
+       "stone-edge",
+       "crunch"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "zoroark",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "flamethrower",
+       "focus-blast",
+       "retaliate"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "klinklang",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "thunderbolt",
+       "flash-cannon",
+       "hyper-beam",
+       "metal-sound"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "PLASMA_7",
+   "name": "게치스",
+   "title": "플라스마단",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "cofagrigus",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "protect",
+       "shadow-ball",
+       "psychic",
+       "toxic"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "bouffalant",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "head-charge",
+       "wild-charge",
+       "earthquake",
+       "poison-jab"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "seismitoad",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "muddy-water",
+       "sludge-wave",
+       "earthquake",
+       "rain-dance"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "bisharp",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "x-scissor",
+       "stone-edge",
+       "metal-burst"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "eelektross",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "wild-charge",
+       "flamethrower",
+       "acrobatics"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "hydreigon",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "dragon-pulse",
+       "surf",
+       "fire-blast",
+       "focus-blast"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  }
+ ],
+ "unova-b2w2": [
+  {
+   "id": "ELITEFOUR_1",
+   "name": "망초",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "cofagrigus",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "will-o-wisp",
+       "grass-knot",
+       "psychic",
+       "shadow-ball"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "drifblim",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "thunderbolt",
+       "acrobatics",
+       "shadow-ball"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "golurk",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "heavy-slam",
+       "earthquake",
+       "brick-break",
+       "shadow-punch"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "chandelure",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "energy-ball",
+       "fire-blast",
+       "psychic",
+       "shadow-ball"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_3",
+   "name": "블래리",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "liepard",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "fake-out",
+       "aerial-ace",
+       "attract"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "scrafty",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "brick-break",
+       "poison-jab",
+       "rock-tomb"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "krookodile",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "dragon-claw",
+       "earthquake",
+       "rock-tomb"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "bisharp",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "x-scissor",
+       "metal-claw",
+       "aerial-ace"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_5",
+   "name": "카틀레야",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "musharna",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "charge-beam",
+       "dream-eater",
+       "yawn",
+       "reflect"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "reuniclus",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "energy-ball",
+       "focus-blast",
+       "recover"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "sigilyph",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "shadow-ball",
+       "ice-beam",
+       "air-slash"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "gothitelle",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "shadow-ball",
+       "thunderbolt",
+       "calm-mind"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_7",
+   "name": "연무",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "throh",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "storm-throw",
+       "bulldoze",
+       "rock-tomb",
+       "payback"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "sawk",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "brick-break",
+       "retaliate",
+       "rock-slide",
+       "payback"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "mienshao",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "high-jump-kick",
+       "u-turn",
+       "bounce",
+       "retaliate"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "conkeldurr",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "hammer-arm",
+       "bulk-up",
+       "stone-edge",
+       "retaliate"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_9",
+   "name": "아이리스",
+   "title": "챔피언",
+   "champion": true,
+   "variants": [
+    [
+     {
+      "species": "hydreigon",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "flamethrower",
+       "charge-beam",
+       "dragon-pulse",
+       "surf"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "druddigon",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "rock-slide",
+       "flamethrower",
+       "dragon-tail",
+       "focus-blast"
+      ],
+      "item": "life-orb",
+      "abilitySlot": 2
+     },
+     {
+      "species": "archeops",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "acrobatics",
+       "rock-slide",
+       "dragon-claw",
+       "endeavor"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "aggron",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "earthquake",
+       "double-edge",
+       "rock-slide",
+       "autotomize"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "lapras",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "surf",
+       "ice-beam",
+       "thunderbolt",
+       "sing"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "haxorus",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "earthquake",
+       "x-scissor",
+       "dual-chop",
+       "dragon-dance"
+      ],
+      "item": "focus-sash",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  }
  ]
 }

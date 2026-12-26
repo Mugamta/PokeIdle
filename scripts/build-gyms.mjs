@@ -5,7 +5,9 @@
 // 한 지방에 묶인 버전의 관장 엔트리가 다르면 "지방 key:버전" 으로 따로 (src/data/league.ts 의 LEAGUE_VERSIONS 와 같은 id)
 // - town: 체육관 건물이 있는 마을 (src/data/towns.ts 의 이름)
 // - alias: 콘텐츠 목록(src/data/contents.ts)의 장소 이름이 town 과 다를 때
-// - badge: 배지 이름 // 확인필요 (리메이크판 한국어 표기 기준으로 적었으나 확인하지 못함)
+// - badge: 배지 이름 (포켓몬 위키(ko.fandom.com)의 표기)
+// - names: 플레이어의 스타팅에 따라 관장이 바뀌는 체육관(성신)의 관장 이름. 엔트리(variants)와 같은 [물, 풀, 불꽃] 순서
+// - 5세대는 원작 데이터에 한국어 이름·개체값이 없어 직접 적음 (개체값 30은 정한 값)
 // - others: 다른 관장의 배지를 모두 모아야 도전 가능 (상록 체육관)
 // - postgame: 엔딩 후 체육관 (성도 작품의 관동 체육관). 리그 도전 조건에 들어가지 않음
 import { readFile, writeFile } from 'node:fs/promises'
@@ -21,13 +23,13 @@ const NAME_KO = { Wake: '맥시' }
 
 // [관장 key, 트레이너 id, 마을, 배지, 추가 정보]
 const kanto = (ids) => [
-  ['brock', ids[0], '회색시티', '그레이배지'],
+  ['brock', ids[0], '회색시티', '회색배지'],
   ['misty', ids[1], '블루시티', '블루배지'],
   ['lt-surge', ids[2], '갈색시티', '오렌지배지'],
-  ['erika', ids[3], '무지개시티', '레인보우배지'],
+  ['erika', ids[3], '무지개시티', '무지개배지'],
   ['koga', ids[4], '연분홍시티', '핑크배지'],
   ['sabrina', ids[5], '노랑시티', '골드배지'],
-  ['blaine', ids[6], '홍련마을', '크림슨배지', { alias: '홍련섬' }],
+  ['blaine', ids[6], '홍련마을', '진홍색배지', { alias: '홍련섬' }],
   ['giovanni', ids[7], '상록시티', '그린배지', { others: true }],
 ]
 const RBY = ['BROCK_1', 'MISTY_1', 'LT_SURGE_1', 'ERIKA_1', 'KOGA_1', 'SABRINA_1', 'BLAINE_1', 'GIOVANNI_3']
@@ -45,12 +47,12 @@ const johto = (ids) => [
   // 엔딩 후 관동 (콘텐츠 목록 순서)
   ['lt-surge', ids[8], '갈색시티', '오렌지배지', { postgame: true }],
   ['sabrina', ids[9], '노랑시티', '골드배지', { postgame: true }],
-  ['erika', ids[10], '무지개시티', '레인보우배지', { postgame: true }],
+  ['erika', ids[10], '무지개시티', '무지개배지', { postgame: true }],
   ['misty', ids[11], '블루시티', '블루배지', { postgame: true }],
-  ['brock', ids[12], '회색시티', '그레이배지', { postgame: true }],
+  ['brock', ids[12], '회색시티', '회색배지', { postgame: true }],
   ['janine', ids[13], '연분홍시티', '핑크배지', { postgame: true }],
   // 원작: 쌍둥이섬 체육관 (화산 폭발 뒤 옮김). 마을 목록에 쌍둥이섬이 없어 홍련마을에 둠
-  ['blaine', ids[14], '홍련마을', '크림슨배지', { postgame: true, alias: '쌍둥이섬' }],
+  ['blaine', ids[14], '홍련마을', '진홍색배지', { postgame: true, alias: '쌍둥이섬' }],
   ['blue', ids[15], '상록시티', '그린배지', { postgame: true, others: true }],
 ]
 const GSC = [
@@ -75,17 +77,39 @@ const hoenn = (ids) => [
 
 const SINNOH_GYM = {
   roark: ['무쇠시티', '콜배지'],
-  gardenia: ['영원시티', '포레스트배지'],
+  gardenia: ['영원시티', '포리스트배지'],
   maylene: ['장막시티', '코블배지'],
   wake: ['들판시티', '펜배지'],
-  fantina: ['연고시티', '렐릭배지'],
+  fantina: ['연고시티', '레릭배지'],
   byron: ['운하시티', '마인배지'],
-  candice: ['선단시티', '아이시클배지'],
-  volkner: ['물가시티', '비콘배지'],
+  candice: ['선단시티', '글레이셔배지'],
+  volkner: ['물가시티', '비컨배지'],
 }
 const sinnoh = (order, idOf) => order.map((k) => [k, idOf(k), ...SINNOH_GYM[k]])
 const DP_ORDER = ['roark', 'gardenia', 'maylene', 'wake', 'fantina', 'byron', 'candice', 'volkner']
 const PT_ORDER = ['roark', 'gardenia', 'fantina', 'maylene', 'wake', 'byron', 'candice', 'volkner']
+
+// 하나 (5세대). 첫 체육관은 플레이어가 고른 스타팅에게 유리한 관장이 상대함. 여덟 번째는 버전에 따라 사간·아이리스
+const BW_GYMS = (last, name) => [
+  ['striaton', ['GYMS_3', 'GYMS_2', 'GYMS_1'], '성신시티', '트라이배지', { name: '덴트·팟·콘', names: ['콘', '덴트', '팟'] }],
+  ['lenora', 'GYMS_4', '칠보시티', '베이직배지', { name: '알로에' }],
+  ['burgh', 'GYMS_5', '구름시티', '비틀배지', { name: '아티' }],
+  ['elesa', 'GYMS_6', '뇌문시티', '볼트배지', { name: '카밀레' }],
+  ['clay', 'GYMS_7', '물풍경시티', '퀘이크배지', { name: '야콘' }],
+  ['skyla', 'GYMS_8', '궐수시티', '제트배지', { name: '풍란' }],
+  ['brycen', 'GYMS_9', '설화시티', '아이시클배지', { name: '담죽' }],
+  ['opelucid', last, '쌍용시티', '레전드배지', { name }],
+]
+const B2W2_GYMS = [
+  ['cheren', 'GYMS_1', '부채시티', '베이직배지', { name: '체렌' }],
+  ['roxie', 'GYMS_3', '모란만시티', '톡식배지', { name: '보미카' }],
+  ['burgh', 'GYMS_5', '구름시티', '비틀배지', { name: '아티' }],
+  ['elesa', 'GYMS_7', '뇌문시티', '볼트배지', { name: '카밀레' }],
+  ['clay', 'GYMS_9', '물풍경시티', '퀘이크배지', { name: '야콘' }],
+  ['skyla', 'GYMS_11', '궐수시티', '제트배지', { name: '풍란' }],
+  ['opelucid', 'GYMS_13', '쌍용시티', '레전드배지', { name: '사간' }],
+  ['marlon', 'GYMS_15', '기하시티', '웨이브배지', { name: '시즈' }],
+]
 
 const GYMS = {
   'kanto-rby': ['red-blue', kanto(RBY)],
@@ -98,10 +122,13 @@ const GYMS = {
   'sinnoh-dp': ['diamond-pearl', sinnoh(DP_ORDER, (k) => `LEADER_${k.toUpperCase()}_${k.toUpperCase()}`)],
   'sinnoh-pt': ['platinum', sinnoh(PT_ORDER, (k) => `LEADER_${k.toUpperCase()}`)],
   'johto-hgss': ['heartgold-soulsilver', johto(HGSS)],
+  'unova-bw': ['black-white', BW_GYMS('GYMS_10', '사간')],
+  'unova-bw:white': ['black-white', BW_GYMS('GYMS_11', '아이리스')],
+  'unova-b2w2': ['black-2-white-2', B2W2_GYMS],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-league.mjs 와 같음) */
-const ivOf = (t, m) => (m.iv != null ? m.iv : t.dv ? Math.min(31, Math.round((t.dv.reduce((a, b) => a + b, 0) / t.dv.length) * 2)) : 0)
+const ivOf = (t, m) => (m.iv != null ? m.iv : t.gen5 ? 30 : t.dv ? Math.min(31, Math.round((t.dv.reduce((a, b) => a + b, 0) / t.dv.length) * 2)) : 0)
 
 function mon(t, m) {
   const out = { species: m.species, level: m.level, iv: ivOf(t, m) }
@@ -115,10 +142,14 @@ const files = {}
 const out = {}
 for (const [key, [file, list]] of Object.entries(GYMS)) {
   files[file] ??= JSON.parse(await readFile(path.join(SRC, `${file}.json`), 'utf8'))
-  const byId = new Map(files[file].trainers.map((t) => [t.id, t]))
+  const byId = new Map(files[file].trainers.map((t) => [t.id, files[file].gen === 5 ? { ...t, gen5: true } : t]))
   out[key] = list.map(([id, tid, town, badge, extra = {}]) => {
-    const t = byId.get(tid)
-    if (!t) throw new Error(`${file}: ${tid} 없음`)
+    const ts = [tid].flat().map((i) => {
+      const t = byId.get(i)
+      if (!t) throw new Error(`${file}: ${i} 없음`)
+      return t
+    })
+    const t = ts[0]
     return {
       id,
       name: t.nameKo ?? NAME_KO[t.name] ?? t.name,
@@ -127,7 +158,7 @@ for (const [key, [file, list]] of Object.entries(GYMS)) {
       town,
       badge,
       ...extra,
-      variants: [t.team.map((m) => mon(t, m))],
+      variants: ts.map((x) => x.team.map((m) => mon(x, m))),
     }
   })
 }

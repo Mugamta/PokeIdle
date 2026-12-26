@@ -6,7 +6,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "회색시티",
-   "badge": "그레이배지",
+   "badge": "회색배지",
    "variants": [
     [
      {
@@ -111,7 +111,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "무지개시티",
-   "badge": "레인보우배지",
+   "badge": "무지개배지",
    "variants": [
     [
      {
@@ -266,7 +266,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "홍련마을",
-   "badge": "크림슨배지",
+   "badge": "진홍색배지",
    "alias": "홍련섬",
    "variants": [
     [
@@ -393,7 +393,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "회색시티",
-   "badge": "그레이배지",
+   "badge": "회색배지",
    "variants": [
     [
      {
@@ -479,7 +479,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "무지개시티",
-   "badge": "레인보우배지",
+   "badge": "무지개배지",
    "variants": [
     [
      {
@@ -622,7 +622,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "홍련마을",
-   "badge": "크림슨배지",
+   "badge": "진홍색배지",
    "alias": "홍련섬",
    "variants": [
     [
@@ -1195,7 +1195,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "무지개시티",
-   "badge": "레인보우배지",
+   "badge": "무지개배지",
    "postgame": true,
    "variants": [
     [
@@ -1309,7 +1309,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "회색시티",
-   "badge": "그레이배지",
+   "badge": "회색배지",
    "postgame": true,
    "variants": [
     [
@@ -1445,7 +1445,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "홍련마을",
-   "badge": "크림슨배지",
+   "badge": "진홍색배지",
    "postgame": true,
    "alias": "쌍둥이섬",
    "variants": [
@@ -2031,7 +2031,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "무지개시티",
-   "badge": "레인보우배지",
+   "badge": "무지개배지",
    "postgame": true,
    "variants": [
     [
@@ -2145,7 +2145,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "회색시티",
-   "badge": "그레이배지",
+   "badge": "회색배지",
    "postgame": true,
    "variants": [
     [
@@ -2281,7 +2281,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "홍련마을",
-   "badge": "크림슨배지",
+   "badge": "진홍색배지",
    "postgame": true,
    "alias": "쌍둥이섬",
    "variants": [
@@ -3231,7 +3231,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "회색시티",
-   "badge": "그레이배지",
+   "badge": "회색배지",
    "variants": [
     [
      {
@@ -3341,7 +3341,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "무지개시티",
-   "badge": "레인보우배지",
+   "badge": "무지개배지",
    "variants": [
     [
      {
@@ -3498,7 +3498,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "홍련마을",
-   "badge": "크림슨배지",
+   "badge": "진홍색배지",
    "alias": "홍련섬",
    "variants": [
     [
@@ -3666,7 +3666,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "영원시티",
-   "badge": "포레스트배지",
+   "badge": "포리스트배지",
    "variants": [
     [
      {
@@ -3804,7 +3804,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "연고시티",
-   "badge": "렐릭배지",
+   "badge": "레릭배지",
    "variants": [
     [
      {
@@ -3896,7 +3896,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "선단시티",
-   "badge": "아이시클배지",
+   "badge": "글레이셔배지",
    "variants": [
     [
      {
@@ -3953,7 +3953,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "물가시티",
-   "badge": "비콘배지",
+   "badge": "비컨배지",
    "variants": [
     [
      {
@@ -4053,7 +4053,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "영원시티",
-   "badge": "포레스트배지",
+   "badge": "포리스트배지",
    "variants": [
     [
      {
@@ -4099,7 +4099,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "연고시티",
-   "badge": "렐릭배지",
+   "badge": "레릭배지",
    "variants": [
     [
      {
@@ -4282,7 +4282,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "선단시티",
-   "badge": "아이시클배지",
+   "badge": "글레이셔배지",
    "variants": [
     [
      {
@@ -4339,7 +4339,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "물가시티",
-   "badge": "비콘배지",
+   "badge": "비컨배지",
    "variants": [
     [
      {
@@ -4870,7 +4870,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "무지개시티",
-   "badge": "레인보우배지",
+   "badge": "무지개배지",
    "postgame": true,
    "variants": [
     [
@@ -4988,7 +4988,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "회색시티",
-   "badge": "그레이배지",
+   "badge": "회색배지",
    "postgame": true,
    "variants": [
     [
@@ -5130,7 +5130,7 @@
    "title": "체육관 관장",
    "champion": false,
    "town": "홍련마을",
-   "badge": "크림슨배지",
+   "badge": "진홍색배지",
    "postgame": true,
    "alias": "쌍둥이섬",
    "variants": [
@@ -5255,6 +5255,1212 @@
        "mirror-move"
       ],
       "item": "sitrus-berry"
+     }
+    ]
+   ]
+  }
+ ],
+ "unova-bw": [
+  {
+   "id": "striaton",
+   "name": "덴트·팟·콘",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "성신시티",
+   "badge": "트라이배지",
+   "names": [
+    "콘",
+    "덴트",
+    "팟"
+   ],
+   "variants": [
+    [
+     {
+      "species": "lillipup",
+      "level": 12,
+      "iv": 30,
+      "moves": [
+       "bite",
+       "work-up",
+       "odor-sleuth",
+       "helping-hand"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "panpour",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "water-gun",
+       "work-up",
+       "lick",
+       "fury-swipes"
+      ],
+      "abilitySlot": 1
+     }
+    ],
+    [
+     {
+      "species": "lillipup",
+      "level": 12,
+      "iv": 30,
+      "moves": [
+       "bite",
+       "work-up",
+       "odor-sleuth",
+       "helping-hand"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "pansage",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "vine-whip",
+       "work-up",
+       "lick",
+       "fury-swipes"
+      ],
+      "abilitySlot": 1
+     }
+    ],
+    [
+     {
+      "species": "lillipup",
+      "level": 12,
+      "iv": 30,
+      "moves": [
+       "bite",
+       "work-up",
+       "odor-sleuth",
+       "helping-hand"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "pansear",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "incinerate",
+       "work-up",
+       "lick",
+       "fury-swipes"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "lenora",
+   "name": "알로에",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "칠보시티",
+   "badge": "베이직배지",
+   "variants": [
+    [
+     {
+      "species": "herdier",
+      "level": 18,
+      "iv": 30,
+      "moves": [
+       "take-down",
+       "bite",
+       "retaliate",
+       "leer"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "watchog",
+      "level": 20,
+      "iv": 30,
+      "moves": [
+       "leer",
+       "crunch",
+       "retaliate",
+       "hypnosis"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "burgh",
+   "name": "아티",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "구름시티",
+   "badge": "비틀배지",
+   "variants": [
+    [
+     {
+      "species": "whirlipede",
+      "level": 21,
+      "iv": 30,
+      "moves": [
+       "poison-tail",
+       "struggle-bug",
+       "pursuit",
+       "screech"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "dwebble",
+      "level": 21,
+      "iv": 30,
+      "moves": [
+       "smack-down",
+       "struggle-bug",
+       "feint-attack",
+       "sand-attack"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "leavanny",
+      "level": 23,
+      "iv": 30,
+      "moves": [
+       "razor-leaf",
+       "struggle-bug",
+       "string-shot",
+       "protect"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "elesa",
+   "name": "카밀레",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "뇌문시티",
+   "badge": "볼트배지",
+   "variants": [
+    [
+     {
+      "species": "emolga",
+      "level": 25,
+      "iv": 30,
+      "moves": [
+       "pursuit",
+       "quick-attack",
+       "volt-switch",
+       "aerial-ace"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "emolga",
+      "level": 25,
+      "iv": 30,
+      "moves": [
+       "pursuit",
+       "quick-attack",
+       "volt-switch",
+       "aerial-ace"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "zebstrika",
+      "level": 27,
+      "iv": 30,
+      "moves": [
+       "quick-attack",
+       "spark",
+       "volt-switch",
+       "flame-charge"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "clay",
+   "name": "야콘",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "물풍경시티",
+   "badge": "퀘이크배지",
+   "variants": [
+    [
+     {
+      "species": "krokorok",
+      "level": 29,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "swagger",
+       "bulldoze",
+       "torment"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "palpitoad",
+      "level": 29,
+      "iv": 30,
+      "moves": [
+       "muddy-water",
+       "aqua-ring",
+       "bulldoze",
+       "bubble-beam"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "excadrill",
+      "level": 31,
+      "iv": 30,
+      "moves": [
+       "slash",
+       "rock-slide",
+       "bulldoze",
+       "hone-claws"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "skyla",
+   "name": "풍란",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "궐수시티",
+   "badge": "제트배지",
+   "variants": [
+    [
+     {
+      "species": "swoobat",
+      "level": 33,
+      "iv": 30,
+      "moves": [
+       "heart-stamp",
+       "amnesia",
+       "acrobatics",
+       "assurance"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "unfezant",
+      "level": 33,
+      "iv": 30,
+      "moves": [
+       "quick-attack",
+       "air-slash",
+       "leer",
+       "razor-wind"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "swanna",
+      "level": 35,
+      "iv": 30,
+      "moves": [
+       "aqua-ring",
+       "aerial-ace",
+       "air-slash",
+       "bubble-beam"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "brycen",
+   "name": "담죽",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "설화시티",
+   "badge": "아이시클배지",
+   "variants": [
+    [
+     {
+      "species": "vanillish",
+      "level": 37,
+      "iv": 30,
+      "moves": [
+       "mirror-shot",
+       "acid-armor",
+       "frost-breath",
+       "astonish"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "cryogonal",
+      "level": 37,
+      "iv": 30,
+      "moves": [
+       "reflect",
+       "aurora-beam",
+       "frost-breath",
+       "rapid-spin"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "beartic",
+      "level": 39,
+      "iv": 30,
+      "moves": [
+       "slash",
+       "brine",
+       "icicle-crash",
+       "swagger"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "opelucid",
+   "name": "사간",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "쌍용시티",
+   "badge": "레전드배지",
+   "variants": [
+    [
+     {
+      "species": "fraxure",
+      "level": 41,
+      "iv": 30,
+      "moves": [
+       "dragon-dance",
+       "dragon-rage",
+       "dragon-tail",
+       "assurance"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "druddigon",
+      "level": 41,
+      "iv": 30,
+      "moves": [
+       "chip-away",
+       "revenge",
+       "dragon-tail",
+       "night-slash"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "haxorus",
+      "level": 43,
+      "iv": 30,
+      "moves": [
+       "dragon-dance",
+       "slash",
+       "dragon-tail",
+       "assurance"
+      ],
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  }
+ ],
+ "unova-bw:white": [
+  {
+   "id": "striaton",
+   "name": "덴트·팟·콘",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "성신시티",
+   "badge": "트라이배지",
+   "names": [
+    "콘",
+    "덴트",
+    "팟"
+   ],
+   "variants": [
+    [
+     {
+      "species": "lillipup",
+      "level": 12,
+      "iv": 30,
+      "moves": [
+       "bite",
+       "work-up",
+       "odor-sleuth",
+       "helping-hand"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "panpour",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "water-gun",
+       "work-up",
+       "lick",
+       "fury-swipes"
+      ],
+      "abilitySlot": 1
+     }
+    ],
+    [
+     {
+      "species": "lillipup",
+      "level": 12,
+      "iv": 30,
+      "moves": [
+       "bite",
+       "work-up",
+       "odor-sleuth",
+       "helping-hand"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "pansage",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "vine-whip",
+       "work-up",
+       "lick",
+       "fury-swipes"
+      ],
+      "abilitySlot": 1
+     }
+    ],
+    [
+     {
+      "species": "lillipup",
+      "level": 12,
+      "iv": 30,
+      "moves": [
+       "bite",
+       "work-up",
+       "odor-sleuth",
+       "helping-hand"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "pansear",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "incinerate",
+       "work-up",
+       "lick",
+       "fury-swipes"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "lenora",
+   "name": "알로에",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "칠보시티",
+   "badge": "베이직배지",
+   "variants": [
+    [
+     {
+      "species": "herdier",
+      "level": 18,
+      "iv": 30,
+      "moves": [
+       "take-down",
+       "bite",
+       "retaliate",
+       "leer"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "watchog",
+      "level": 20,
+      "iv": 30,
+      "moves": [
+       "leer",
+       "crunch",
+       "retaliate",
+       "hypnosis"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "burgh",
+   "name": "아티",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "구름시티",
+   "badge": "비틀배지",
+   "variants": [
+    [
+     {
+      "species": "whirlipede",
+      "level": 21,
+      "iv": 30,
+      "moves": [
+       "poison-tail",
+       "struggle-bug",
+       "pursuit",
+       "screech"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "dwebble",
+      "level": 21,
+      "iv": 30,
+      "moves": [
+       "smack-down",
+       "struggle-bug",
+       "feint-attack",
+       "sand-attack"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "leavanny",
+      "level": 23,
+      "iv": 30,
+      "moves": [
+       "razor-leaf",
+       "struggle-bug",
+       "string-shot",
+       "protect"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "elesa",
+   "name": "카밀레",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "뇌문시티",
+   "badge": "볼트배지",
+   "variants": [
+    [
+     {
+      "species": "emolga",
+      "level": 25,
+      "iv": 30,
+      "moves": [
+       "pursuit",
+       "quick-attack",
+       "volt-switch",
+       "aerial-ace"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "emolga",
+      "level": 25,
+      "iv": 30,
+      "moves": [
+       "pursuit",
+       "quick-attack",
+       "volt-switch",
+       "aerial-ace"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "zebstrika",
+      "level": 27,
+      "iv": 30,
+      "moves": [
+       "quick-attack",
+       "spark",
+       "volt-switch",
+       "flame-charge"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "clay",
+   "name": "야콘",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "물풍경시티",
+   "badge": "퀘이크배지",
+   "variants": [
+    [
+     {
+      "species": "krokorok",
+      "level": 29,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "swagger",
+       "bulldoze",
+       "torment"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "palpitoad",
+      "level": 29,
+      "iv": 30,
+      "moves": [
+       "muddy-water",
+       "aqua-ring",
+       "bulldoze",
+       "bubble-beam"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "excadrill",
+      "level": 31,
+      "iv": 30,
+      "moves": [
+       "slash",
+       "rock-slide",
+       "bulldoze",
+       "hone-claws"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "skyla",
+   "name": "풍란",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "궐수시티",
+   "badge": "제트배지",
+   "variants": [
+    [
+     {
+      "species": "swoobat",
+      "level": 33,
+      "iv": 30,
+      "moves": [
+       "heart-stamp",
+       "amnesia",
+       "acrobatics",
+       "assurance"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "unfezant",
+      "level": 33,
+      "iv": 30,
+      "moves": [
+       "quick-attack",
+       "air-slash",
+       "leer",
+       "razor-wind"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "swanna",
+      "level": 35,
+      "iv": 30,
+      "moves": [
+       "aqua-ring",
+       "aerial-ace",
+       "air-slash",
+       "bubble-beam"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "brycen",
+   "name": "담죽",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "설화시티",
+   "badge": "아이시클배지",
+   "variants": [
+    [
+     {
+      "species": "vanillish",
+      "level": 37,
+      "iv": 30,
+      "moves": [
+       "mirror-shot",
+       "acid-armor",
+       "frost-breath",
+       "astonish"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "cryogonal",
+      "level": 37,
+      "iv": 30,
+      "moves": [
+       "reflect",
+       "aurora-beam",
+       "frost-breath",
+       "rapid-spin"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "beartic",
+      "level": 39,
+      "iv": 30,
+      "moves": [
+       "slash",
+       "brine",
+       "icicle-crash",
+       "swagger"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "opelucid",
+   "name": "아이리스",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "쌍용시티",
+   "badge": "레전드배지",
+   "variants": [
+    [
+     {
+      "species": "fraxure",
+      "level": 41,
+      "iv": 30,
+      "moves": [
+       "dragon-dance",
+       "dragon-rage",
+       "dragon-tail",
+       "assurance"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "druddigon",
+      "level": 41,
+      "iv": 30,
+      "moves": [
+       "chip-away",
+       "revenge",
+       "dragon-tail",
+       "night-slash"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "haxorus",
+      "level": 43,
+      "iv": 30,
+      "moves": [
+       "dragon-dance",
+       "slash",
+       "dragon-tail",
+       "assurance"
+      ],
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  }
+ ],
+ "unova-b2w2": [
+  {
+   "id": "cheren",
+   "name": "체렌",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "부채시티",
+   "badge": "베이직배지",
+   "variants": [
+    [
+     {
+      "species": "patrat",
+      "level": 11,
+      "iv": 30,
+      "moves": [
+       "work-up",
+       "bite",
+       "tackle",
+       "detect"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "lillipup",
+      "level": 13,
+      "iv": 30,
+      "moves": [
+       "work-up",
+       "bite",
+       "tackle",
+       "helping-hand"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "roxie",
+   "name": "보미카",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "모란만시티",
+   "badge": "톡식배지",
+   "variants": [
+    [
+     {
+      "species": "koffing",
+      "level": 16,
+      "iv": 30,
+      "moves": [
+       "smog",
+       "assurance",
+       "tackle",
+       "clear-smog"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "whirlipede",
+      "level": 18,
+      "iv": 30,
+      "moves": [
+       "venoshock",
+       "poison-sting",
+       "protect",
+       "pursuit"
+      ],
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "burgh",
+   "name": "아티",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "구름시티",
+   "badge": "비틀배지",
+   "variants": [
+    [
+     {
+      "species": "swadloon",
+      "level": 22,
+      "iv": 30,
+      "moves": [
+       "struggle-bug",
+       "razor-leaf",
+       "string-shot",
+       "protect"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "dwebble",
+      "level": 22,
+      "iv": 30,
+      "moves": [
+       "struggle-bug",
+       "smack-down",
+       "feint-attack",
+       "rock-polish"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "leavanny",
+      "level": 24,
+      "iv": 30,
+      "moves": [
+       "struggle-bug",
+       "razor-leaf",
+       "cut",
+       "string-shot"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "elesa",
+   "name": "카밀레",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "뇌문시티",
+   "badge": "볼트배지",
+   "variants": [
+    [
+     {
+      "species": "emolga",
+      "level": 28,
+      "iv": 30,
+      "moves": [
+       "volt-switch",
+       "quick-attack",
+       "pursuit",
+       "electro-ball"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "flaaffy",
+      "level": 28,
+      "iv": 30,
+      "moves": [
+       "volt-switch",
+       "take-down",
+       "thunder-wave",
+       "electro-ball"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "zebstrika",
+      "level": 30,
+      "iv": 30,
+      "moves": [
+       "volt-switch",
+       "flame-charge",
+       "quick-attack",
+       "pursuit"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "clay",
+   "name": "야콘",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "물풍경시티",
+   "badge": "퀘이크배지",
+   "variants": [
+    [
+     {
+      "species": "krokorok",
+      "level": 31,
+      "iv": 30,
+      "moves": [
+       "bulldoze",
+       "crunch",
+       "sand-tomb",
+       "torment"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "sandslash",
+      "level": 31,
+      "iv": 30,
+      "moves": [
+       "bulldoze",
+       "crush-claw",
+       "rollout",
+       "fury-cutter"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "excadrill",
+      "level": 33,
+      "iv": 30,
+      "moves": [
+       "bulldoze",
+       "metal-claw",
+       "slash",
+       "rock-slide"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "skyla",
+   "name": "풍란",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "궐수시티",
+   "badge": "제트배지",
+   "variants": [
+    [
+     {
+      "species": "swoobat",
+      "level": 37,
+      "iv": 30,
+      "moves": [
+       "acrobatics",
+       "heart-stamp",
+       "assurance",
+       "attract"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "skarmory",
+      "level": 37,
+      "iv": 30,
+      "moves": [
+       "air-cutter",
+       "steel-wing",
+       "fury-attack",
+       "agility"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "swanna",
+      "level": 39,
+      "iv": 30,
+      "moves": [
+       "air-slash",
+       "bubble-beam",
+       "roost",
+       "feather-dance"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "opelucid",
+   "name": "사간",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "쌍용시티",
+   "badge": "레전드배지",
+   "variants": [
+    [
+     {
+      "species": "druddigon",
+      "level": 46,
+      "iv": 30,
+      "moves": [
+       "dragon-tail",
+       "revenge",
+       "slash",
+       "crunch"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "flygon",
+      "level": 46,
+      "iv": 30,
+      "moves": [
+       "dragon-tail",
+       "crunch",
+       "earth-power",
+       "rock-slide"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "haxorus",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "dragon-tail",
+       "slash",
+       "assurance",
+       "dragon-dance"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "marlon",
+   "name": "시즈",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "기하시티",
+   "badge": "웨이브배지",
+   "variants": [
+    [
+     {
+      "species": "carracosta",
+      "level": 49,
+      "iv": 30,
+      "moves": [
+       "scald",
+       "smack-down",
+       "crunch",
+       "shell-smash"
+      ],
+      "abilitySlot": 2
+     },
+     {
+      "species": "wailord",
+      "level": 49,
+      "iv": 30,
+      "moves": [
+       "scald",
+       "rollout",
+       "bounce",
+       "amnesia"
+      ],
+      "abilitySlot": 1
+     },
+     {
+      "species": "jellicent-male",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "scald",
+       "ominous-wind",
+       "brine",
+       "recover"
+      ],
+      "item": "sitrus-berry",
+      "abilitySlot": 2
      }
     ]
    ]

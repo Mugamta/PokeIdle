@@ -65,6 +65,19 @@ const SINNOH: FieldGate[] = [
   { place: '챔피언로드', moves: ['surf', 'waterfall'] }, // 223번수로 폭포
 ]
 
+// ---------- 하나 (블랙·화이트 / 블랙2·화이트2) ----------
+/** 17번수로 너머·6번도로 물길 너머 */
+const UNOVA_SURF: FieldGate[] = ['궐수의 동굴', '길잡이의 공간', '18번도로', 'P2래버러토리'].map((place) => ({ place, moves: ['surf'], side: true }))
+const UNOVA_BW: FieldGate[] = [
+  { place: '꿈터', moves: ['cut'] }, // 입구 나무
+  ...UNOVA_SURF,
+  { place: '시련의 석굴', moves: ['strength'], side: true }, // 챔피언로드 안쪽 바위
+]
+const UNOVA_B2W2: FieldGate[] = [
+  ...UNOVA_SURF,
+  { place: '해변동혈', moves: ['surf'] }, // 21번수로
+]
+
 export const FIELD_GATES: Record<string, FieldGate[]> = {
   'kanto-rby': KANTO,
   'kanto-frlg': KANTO,
@@ -75,6 +88,8 @@ export const FIELD_GATES: Record<string, FieldGate[]> = {
   'hoenn-e': HOENN,
   'sinnoh-dp': SINNOH,
   'sinnoh-pt': SINNOH,
+  'unova-bw': UNOVA_BW,
+  'unova-b2w2': UNOVA_B2W2,
 }
 
 export const REGION_VGS: Record<string, string[]> = {

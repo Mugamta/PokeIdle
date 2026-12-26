@@ -4,11 +4,12 @@ import type { GetHow } from './contents'
 /** 환상의 포켓몬 (원작은 배포 이벤트 전용). 지방도감 완성 조건에서 뺌 */
 export const MYTHICALS: ReadonlySet<string> = new Set([
   'mew', 'celebi', 'jirachi', 'deoxys-normal', 'phione', 'manaphy', 'darkrai', 'shaymin-land', 'arceus',
+  'victini', 'keldeo-ordinary', 'meloetta-aria', 'genesect',
 ])
 
-/** 1~4세대 전설·환상의 포켓몬 전국도감 번호 (배틀타워에 나오지 않음) */
+/** 1~5세대 전설·환상의 포켓몬 전국도감 번호 (배틀타워에 나오지 않음) */
 const LEGEND_RANGES: [number, number][] = [
-  [144, 146], [150, 151], [243, 245], [249, 251], [377, 386], [480, 494],
+  [144, 146], [150, 151], [243, 245], [249, 251], [377, 386], [480, 494], [638, 649],
 ]
 export const isLegendNum = (num: number): boolean => LEGEND_RANGES.some(([a, b]) => num >= a && num <= b)
 
@@ -30,7 +31,7 @@ export const GET_LABEL: Record<GetHow, { act: string; done: string }> = {
 
 /** 화석 도구 (포켓몬으로 복원하는 데 쓰므로 팔 수 없음) */
 export const FOSSIL_ITEMS: ReadonlySet<string> = new Set([
-  'helix-fossil', 'dome-fossil', 'old-amber', 'root-fossil', 'claw-fossil', 'skull-fossil', 'armor-fossil',
+  'helix-fossil', 'dome-fossil', 'old-amber', 'root-fossil', 'claw-fossil', 'skull-fossil', 'armor-fossil', 'cover-fossil', 'plume-fossil',
 ])
 
 /** 게임코너에서 파는 코인 [개수, 가격] (원작 가격) */

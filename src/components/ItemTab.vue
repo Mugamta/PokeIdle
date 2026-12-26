@@ -263,6 +263,7 @@ const trainGroups = computed(() => {
 function trainWhy(m: PartyMember, def: TrainItem): string {
   const name = species(m.species)?.ko ?? m.species
   const abil = (id: string | null) => abilityInfo(id ?? '')?.ko ?? id ?? '-'
+  if ((def.nature && !naturesExist(game.eraGen)) || (def.ability && !abilitiesExist(game.eraGen))) return `${def.nature ? '성격' : '특성'}은 3세대부터 있어 이 세대(1·2세대)에는 쓸 수 없는 도구입니다.`
   if (def.iv && m.level < BOTTLE_CAP_LEVEL) return `레벨 ${BOTTLE_CAP_LEVEL} 이상만 쓸 수 있습니다.`
   if (def.ability === 'capsule') {
     if (m.hiddenAbility) return `${name}의 특성은 숨겨진 특성이라 특성캡슐로 바꿀 수 없습니다. (특성패치로 일반 특성으로 바꿀 수 있음)`

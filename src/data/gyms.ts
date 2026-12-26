@@ -11,6 +11,8 @@ export interface Gym extends LeagueTrainer {
   /** 콘텐츠 목록의 장소 이름이 town 과 다를 때 */
   alias?: string
   badge: string
+  /** 플레이어의 스타팅에 따라 바뀌는 관장의 이름 (엔트리 variants 와 같은 순서) */
+  names?: string[]
   /** 다른 관장의 배지(같은 묶음: 리그 전 / 엔딩 후)를 모두 모아야 도전 가능 */
   others?: boolean
   /** 엔딩 후 체육관: 리그 도전 조건에 들어가지 않음 */
@@ -32,6 +34,9 @@ export const badgeId = (region: Pick<Region, 'key'>, gym: Pick<Gym, 'id' | 'post
 
 /** 리그에 도전하려면 모아야 하는 배지의 체육관 (엔딩 후 체육관 제외) */
 export const requiredGyms = (region: Pick<Region, 'key'>): Gym[] => gymsOf(region).filter((g) => !g.postgame)
+
+/** 관장 이름 (엔트리 번호에 따라 바뀌는 체육관이면 그 관장) */
+export const leaderName = (g: Pick<Gym, 'name' | 'names'>, variant = 0): string => g.names?.[variant] ?? g.name
 
 /** 체육관 표시 이름 (예: '회색 체육관') */
 export const gymName = (g: Pick<Gym, 'town'>): string => `${g.town.replace(/(시티|도시|마을|타운)$/, '')} 체육관`

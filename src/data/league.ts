@@ -22,6 +22,8 @@ export interface LeagueTrainer {
   /** 칭호 (예: '사천왕', '챔피언') */
   title: string
   champion: boolean
+  /** 이 상대와 싸우기 전에 파티를 모두 회복시켜 줌 (하나지방 N의 성) */
+  heal?: true
   /** 엔트리. 플레이어 스타팅에 따라 바뀌는 챔피언(라이벌)은 여러 개 */
   variants: LeagueMon[][]
 }
@@ -43,6 +45,11 @@ const LEAGUE_VERSIONS: Record<string, LeagueOption[]> = {
   'kanto-rby': [
     { id: 'kanto-rby', label: '적·청', versions: ['red', 'blue'] },
     { id: 'kanto-rby:yellow', label: '피카츄', versions: ['yellow'] },
+  ],
+  // 여덟 번째 체육관 관장(사간·아이리스)과 N의 전설의 포켓몬이 다름
+  'unova-bw': [
+    { id: 'unova-bw', label: '블랙', versions: ['black'] },
+    { id: 'unova-bw:white', label: '화이트', versions: ['white'] },
   ],
 }
 
@@ -123,6 +130,13 @@ export const leagueRequiredStages = (region: Region): Stage[] => {
 
 /** 엔딩 후 스테이지: 그 지방의 리그를 제패해야 갈 수 있음 (원작의 블루시티동굴·성도 뒤 관동·일곱섬 4~7섬 등) */
 export const isPostgameStage = (region: Region, stage: Pick<Stage, 'id'>): boolean => leagueSplit(region).postgame.has(stage.id)
+
+/** 리그에서 상대할 사람 안내 (블랙·화이트는 사천왕 뒤에 챔피언이 된 N, 이어서 게치스) */
+export function leagueLineup(trainers: Pick<LeagueTrainer, 'title' | 'name' | 'champion'>[]): string {
+  const rest = trainers.slice(4)
+  if (rest.length === 1) return '사천왕 4명과 챔피언을 연달아 상대한다.'
+  return `사천왕 4명을 이기면 N의 성에서 ${rest.map((t) => t.name).join('·')}까지 이어서 상대한다. (N의 성에 들어가면 포켓몬이 모두 회복된다)`
+}
 
 /** 트레이너 표시 이름 (예: '사천왕 칸나') */
 export const trainerLabel = (t: Pick<LeagueTrainer, 'title' | 'name'>) => `${t.title} ${t.name}`

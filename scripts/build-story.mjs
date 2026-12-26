@@ -5,6 +5,7 @@
 // - 회복 없이 이어서 싸우므로 조직의 조무래기는 원작의 일부만 넣음 (그곳에 실제로 있는 트레이너)
 // - 라이벌처럼 플레이어의 스타팅에 따라 엔트리가 바뀌면 [물, 풀, 불꽃] 순서 (라이벌이 가진 스타팅의 타입 = 플레이어가 불꽃, 물, 풀)
 // - 합친 지방(적·청·피카츄)은 적·청 엔트리. 다이아몬드·펄 조무래기의 위치는 Bulbapedia 의 장소별 트레이너 표로 확인
+// - 5세대는 원작 데이터에 한국어 이름·개체값이 없어 이름을 직접 적고, 개체값은 GEN5_IV 로 정함
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -240,6 +241,81 @@ const PT = (() => {
   }
 })()
 
+// ---------- 하나 ----------
+/** 스타팅 순서가 [주리비얀, 뚜꾸리, 수댕이를 고름] 인 엔트리 세 개 → [물, 풀, 불꽃] */
+const starters = (page, n) => [n + 1, n + 2, n].map((i) => `${page}_${i}`)
+const plasma = (page, ...ns) => grunts('플라스마단', ...ns.map((n) => `${page}_${n}`))
+const BW = (() => {
+  const cheren = (n) => t('라이벌', '체렌', ...starters('CHEREN', n))
+  const bianca = (n) => t('라이벌', '벨', ...starters('BIANCA', n))
+  const n = (i, title = '포켓몬 트레이너') => t(title, 'N', `PLASMA_${i}`)
+  return {
+    'rival-1': [bianca(1), cheren(1)],
+    'n-1': [n(1)],
+    'bianca-2': [bianca(4)],
+    'cheren-2': [cheren(4)],
+    dreamyard: plasma('DREAMYARD', 1, 2),
+    'cheren-3': [cheren(7)],
+    wellspring: plasma('WELLSPRINGCAVE', 1, 2, 3),
+    'n-2': [n(2)],
+    'dragon-skull': plasma('PINWHEELFOREST', 1, 2, 3, 4),
+    castelia: plasma('CASTELIACITY', 1),
+    'bianca-3': [bianca(7)],
+    'cheren-4': [cheren(10)],
+    nimbasa: plasma('NIMBASACITY', 1),
+    'n-3': [n(3, '플라스마단')],
+    'cheren-5': [cheren(13)],
+    'bianca-4': [bianca(10)],
+    'cold-storage': plasma('COLDSTORAGE', 1, 2, 3, 4),
+    chargestone: [...plasma('CHARGESTONECAVE', 2, 4, 8), n(4, '플라스마단')],
+    'cheren-6': [cheren(16)],
+    'dragonspiral-tower': plasma('DRAGONSPIRALTOWER', 2, 5, 6, 8),
+    'relic-castle': plasma('RELICCASTLE', 1, 3, 5, 7),
+    'bianca-5': [bianca(13)],
+    'cheren-7': [cheren(19)],
+    // 엔딩 후
+    'sage-ryoku': plasma('RELICCASTLE', 8),
+    'sage-bronius': plasma('CHARGESTONECAVE', 9, 10),
+    'bianca-6': [bianca(16)],
+    'cheren-8': [cheren(22)],
+    cynthia: [t('포켓몬 트레이너', '난천', 'STRONGTRAINERS_1')],
+    alder: [t('챔피언', '노간주', 'ELITEFOUR_9')],
+  }
+})()
+const B2W2 = (() => {
+  const hugh = (n) => [t('라이벌', '휴이', ...starters('RIVAL', n))]
+  const p = (id, title, name) => t(title, name, id)
+  const zinzolin = (id) => p(id, '플라스마단', '비오')
+  const shadow = (n) => p(`TEAMPLASMA_${n}`, '플라스마단', '다크 트리니티')
+  return {
+    'rival-1': hugh(1),
+    'rival-2': hugh(4),
+    virbank: [...plasma('VIRBANKCITY', 1), ...plasma('ROUTE20', 1)],
+    sewers: plasma('CASTELIASEWERS', 1, 2),
+    'colress-1': [p('TEAMPLASMA_1', '포켓몬 트레이너', '아크로마')],
+    nimbasa: plasma('NIMBASACITY', 3, 4),
+    rood: [p('TEAMPLASMA_2', '포켓몬 트레이너', '로트')],
+    'frigate-1': plasma('PLASMAFRIGATE', 1, 2, 3, 4),
+    'rival-3': hugh(13),
+    lacunosa: [...plasma('LACUNOSATOWN', 2), zinzolin('TEAMPLASMA_3')],
+    opelucid: [...plasma('OPELUCIDCITY', 1, 3), zinzolin('TEAMPLASMA_4'), shadow(5)],
+    'frigate-2': [...plasma('PLASMAFRIGATE', 7, 9, 11), zinzolin('TEAMPLASMA_6')],
+    'frigate-3': [...plasma('PLASMAFRIGATE', 32, 29), zinzolin('PLASMAFRIGATE_42'), p('TEAMPLASMA_7', '플라스마단', '아크로마')],
+    'shadow-triad': [shadow(8), shadow(9), shadow(10)],
+    ghetsis: [p('TEAMPLASMA_11', '플라스마단', '게치스')],
+    'rival-4': hugh(22),
+    // 엔딩 후
+    'rival-5': hugh(25),
+    'rival-6': hugh(28),
+    'n-castle': [p('N_1', '포켓몬 트레이너', 'N'), p('N_2', '포켓몬 트레이너', 'N')],
+    'colress-2': [p('TEAMPLASMA_12', '포켓몬 트레이너', '아크로마')],
+    'striaton-trio': [p('STRONGTRAINERS_3', '포켓몬 트레이너', '덴트'), p('STRONGTRAINERS_4', '포켓몬 트레이너', '팟'), p('STRONGTRAINERS_5', '포켓몬 트레이너', '콘')],
+    alder: [p('STRONGTRAINERS_1', '포켓몬 트레이너', '노간주')],
+    cynthia: [p('STRONGTRAINERS_2', '포켓몬 트레이너', '난천')],
+    benga: [p('STRONGTRAINERS_6', '보스 트레이너', '뱅가'), p('STRONGTRAINERS_7', '보스 트레이너', '뱅가')],
+  }
+})()
+
 const STORY = {
   'kanto-rby': ['red-blue', RBY],
   'johto-gs': ['gold-silver', GSC(false)],
@@ -250,12 +326,16 @@ const STORY = {
   'sinnoh-dp': ['diamond-pearl', DP],
   'sinnoh-pt': ['platinum', PT],
   'johto-hgss': ['heartgold-soulsilver', HGSS],
+  'unova-bw': ['black-white', BW],
+  'unova-b2w2': ['black-2-white-2', B2W2],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-gyms.mjs 와 같음) */
 const ivOf = (tr, m) => (m.iv != null ? m.iv : tr.dv ? Math.min(31, Math.round((tr.dv.reduce((a, b) => a + b, 0) / tr.dv.length) * 2)) : 0)
-function mon(tr, m) {
-  const out = { species: m.species, level: m.level, iv: ivOf(tr, m) }
+/** 5세대 개체값 (자료가 없어 정한 값): 조무래기 0, 라이벌 20, 그 밖의 이름 있는 트레이너 30 */
+const GEN5_IV = (x) => (x.name === '조무래기' ? 0 : x.title === '라이벌' ? 20 : 30)
+function mon(tr, m, iv) {
+  const out = { species: m.species, level: m.level, iv: iv ?? ivOf(tr, m) }
   if (m.moves?.length) out.moves = m.moves
   if (m.item) out.item = m.item
   if (typeof m.abilitySlot === 'number') out.abilitySlot = m.abilitySlot
@@ -265,7 +345,8 @@ function mon(tr, m) {
 const out = {}
 let count = 0
 for (const [key, [file, events]] of Object.entries(STORY)) {
-  const byId = new Map(JSON.parse(await readFile(path.join(SRC, `${file}.json`), 'utf8')).trainers.map((x) => [x.id, x]))
+  const data = JSON.parse(await readFile(path.join(SRC, `${file}.json`), 'utf8'))
+  const byId = new Map(data.trainers.map((x) => [x.id, x]))
   out[key] = {}
   for (const [id, list] of Object.entries(events)) {
     out[key][id] = list.map((x, i) => {
@@ -279,7 +360,7 @@ for (const [key, [file, events]] of Object.entries(STORY)) {
       const name = x.name ?? trs[0].nameKo
       const title = x.title ?? trs[0].classKo
       if (!name || !title) throw new Error(`${key} ${id}: ${trs[0].id} 이름 없음 (${trs[0].name}, ${trs[0].class})`)
-      return { id: `${id}-${i}`, name, title, champion: false, variants: trs.map((tr) => tr.team.map((m) => mon(tr, m))) }
+      return { id: `${id}-${i}`, name, title, champion: false, variants: trs.map((tr) => tr.team.map((m) => mon(tr, m, data.gen === 5 ? GEN5_IV(x) : undefined))) }
     })
   }
 }

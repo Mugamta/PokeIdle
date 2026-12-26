@@ -115,7 +115,7 @@ const leagueProg = computed(() => {
 /** 이벤트 승부의 등장 연출 문구 (라이벌·악의 조직·그 밖의 트레이너) */
 function storyBand(title: string): string {
   if (title === '라이벌') return 'RIVAL'
-  const team = Object.entries({ 로켓단: 'TEAM ROCKET', 마그마단: 'TEAM MAGMA', 아쿠아단: 'TEAM AQUA', 갤럭시단: 'TEAM GALACTIC' }).find(([ko]) => title.startsWith(ko))
+  const team = Object.entries({ 로켓단: 'TEAM ROCKET', 마그마단: 'TEAM MAGMA', 아쿠아단: 'TEAM AQUA', 갤럭시단: 'TEAM GALACTIC', 플라스마단: 'TEAM PLASMA' }).find(([ko]) => title.startsWith(ko))
   return team?.[1] ?? 'CHALLENGER'
 }
 
@@ -136,7 +136,7 @@ watch(
         ? ['GYM LEADER', 'POKéMON GYM']
         : run?.story != null
           ? [storyBand(tr?.title ?? ''), 'TRAINER BATTLE']
-          : [tr?.champion ? 'CHAMPION' : 'ELITE FOUR', 'POKéMON LEAGUE']
+          : [tr?.champion ? 'CHAMPION' : tr?.title === '사천왕' ? 'ELITE FOUR' : storyBand(tr?.title ?? ''), 'POKéMON LEAGUE']
     bossIntro.value = tr
       ? { key: Date.now(), name: `${tr.title} ${tr.name}`, level: 0, band, sub }
       : e.special

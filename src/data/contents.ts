@@ -8,13 +8,14 @@
 //   레벨은 원작 기준 (PokeAPI 조우 데이터의 static·gift, 없는 것은 원작 공략 기준)
 // - quest: 스토리 이벤트·중요한 도구. 한 번 해결하면 지금 난이도에 완료 기록이 남고, 다른 콘텐츠의 조건(cond.quest)이 됨
 //   트레이너와 싸우는 것(battle)의 상대는 story.json (scripts/build-story.mjs). from: 다른 이벤트를 해결하면 얻는 도구
-//   보상은 원작에서 그때 받는 것 중 이 게임에 있는 아이템 (출처: Bulbapedia)
+//   보상은 원작에서 그때 받는 것 중 이 게임에 있는 아이템 (출처: 1~4세대 Bulbapedia, 5세대 serebii.net)
 // - wild: 스테이지의 야생 출현으로 만나는 것 (안내용)
 // - 기술 가르침은 tutors.ts, 낚싯대·자전거·비전머신은 keyItemGifts.ts 에서 자동으로 만듦
 // 공식 한국어 표기·장소를 확인하지 못한 것에는 `// 확인필요`
 import { giftName, giftPlace, keyItemGiftsOf, type KeyItemGift } from './keyItemGifts'
 import { tutorCostText, tutorPlacesOf } from './tutors'
 import type { FieldMove } from './fieldGates'
+import { josa } from '../core/battle'
 import { REGIONS } from './stages'
 
 export type ContentKind = 'gym' | 'event' | 'item' | 'gift' | 'fossil' | 'special' | 'legend' | 'tutor' | 'facility' | 'minigame'
@@ -619,12 +620,12 @@ const JOHTO_MINIGAMES = (v: JohtoVer): Content[] => [
 type HoennVer = 'rs' | 'e'
 const HOENN_GYMS = (v: HoennVer): Content[] => [
   c('gym', 'special', '금탄 체육관 (원규)', '금탄도시', '104번도로', '바위 타입'),
-  c('gym', 'special', '무로 체육관 (철구)', '무로마을', '106번수로', '격투 타입 · 어두운 체육관'),
+  c('gym', 'special', '무로 체육관 (철구)', '무로마을', '금잔터널', '격투 타입 · 어두운 체육관'),
   c('gym', 'special', '보라 체육관 (암페어)', '보라시티', '110번도로', '전기 타입 · 스위치 퍼즐'),
   c('gym', 'special', '용암 체육관 (민지)', '용암마을', '울퉁불퉁산길', '불꽃 타입'),
   c('gym', 'special', '등화 체육관 (종길)', '등화도시', '102번도로', '노말 타입 · 아버지'),
   c('gym', 'special', '검방울 체육관 (은송)', '검방울시티', '119번도로', '비행 타입'),
-  c('gym', 'special', '이끼 체육관 (풍&란)', '이끼시티', '124번수로', '에스퍼 타입 · 더블배틀'),
+  c('gym', 'special', '이끼 체육관 (풍&란)', '이끼시티', '121번도로', '에스퍼 타입 · 더블배틀'),
   c('gym', 'special', `루네 체육관 (${v === 'e' ? '아단' : '윤진'})`, '루네시티', '126번수로', v === 'e' ? '물 타입 · 미끄러지는 얼음 바닥' : '물 타입'),
 ]
 const HOENN_STORY = (v: HoennVer): Content[] => {
@@ -673,7 +674,7 @@ const HOENN_STORY = (v: HoennVer): Content[] => {
             reward: [['master-ball', 1]],
             cond: { quest: ['magma-hideout'] },
           }),
-          duel(c('event', 'gimmick', '이끼 우주센터 습격', '이끼 우주센터', '124번수로', '성호와 함께 마그마단을 막음 · 배지 7개 필요'), 'space-center', '로켓 연료를 노리던 마그마단을 성호와 함께 물리쳤다. 1층의 선원이 태양의돌을 주었다.', {
+          duel(c('event', 'gimmick', '이끼 우주센터 습격', '이끼 우주센터', '121번도로', '성호와 함께 마그마단을 막음 · 배지 7개 필요'), 'space-center', '로켓 연료를 노리던 마그마단을 성호와 함께 물리쳤다. 1층의 선원이 태양의돌을 주었다.', {
             reward: [['sun-stone', 1]],
             cond: { badges: 7, quest: ['aqua-hideout'] },
           }),
@@ -684,7 +685,7 @@ const HOENN_STORY = (v: HoennVer): Content[] => {
           duel(c('event', 'gimmick', '마그마단아지트·아쿠아단아지트', '해안시티', '121번도로', '워프 패널 · 잠수함 · 루비는 마그마단, 사파이어는 아쿠아단'), 'hideout', '간부를 이겼지만 단원들은 잠수함을 타고 떠났다. 보물 방에서 마스터볼을 찾았다.', {
             reward: [['master-ball', 1]],
           }),
-          quest(c('event', 'visit', '이끼 우주센터', '이끼 우주센터', '124번수로'), 'space-center', '우주선이 무사히 발사되었다. 1층의 선원이 태양의돌을 주었다.', { reward: [['sun-stone', 1]] }),
+          quest(c('event', 'visit', '이끼 우주센터', '이끼 우주센터', '121번도로'), 'space-center', '우주선이 무사히 발사되었다. 1층의 선원이 태양의돌을 주었다.', { reward: [['sun-stone', 1]] }),
           duel(c('event', 'gimmick', '해저 동굴 (루비 · 마그마단)', '해저 동굴', '해저 동굴', '다이빙 · 바위 퍼즐'), 'seafloor-magma', '마적이 깨운 그란돈이 각성의 사당으로 사라졌다. 호연 전체에 뜨거운 햇살이 내리쬔다.', { cond: { quest: ['hideout'] } }),
           duel(c('event', 'gimmick', '해저 동굴 (사파이어 · 아쿠아단)', '해저 동굴', '해저 동굴', '다이빙 · 바위 퍼즐'), 'seafloor-aqua', '아강이 깨운 가이오가가 각성의 사당으로 사라졌다. 호연 전체에 큰비가 쏟아진다.', { cond: { quest: ['hideout'] } }),
         ]),
@@ -987,6 +988,251 @@ const BDSP_GATE: Record<string, string> = {
 }
 const bdspGates = (list: Content[]): Content[] => list.map((x) => ({ ...x, gate: BDSP_GATE[x.gate] ?? x.gate }))
 
+// ======================= 하나 =======================
+// 출처: serebii.net (블랙·화이트 / 블랙2·화이트2의 이벤트·선물·전설 포켓몬 목록), 한국어 이름은 포켓몬 위키(ko.fandom.com)·WikiDex
+const UNOVA_STARTERS: Record<string, number> = { snivy: 5, tepig: 5, oshawott: 5 }
+/** 칠보박물관에서 복원할 수 있는 화석 (모두 Lv.25) */
+const OLD_FOSSILS = {
+  omanyte: 'helix-fossil',
+  kabuto: 'dome-fossil',
+  aerodactyl: 'old-amber',
+  lileep: 'root-fossil',
+  anorith: 'claw-fossil',
+  cranidos: 'skull-fossil',
+  shieldon: 'armor-fossil',
+}
+const UNOVA_FOSSILS = { tirtouga: 'cover-fossil', archen: 'plume-fossil' }
+const UNOVA_RESTORE = (gate: string): Content[] => [
+  get(c('fossil', 'gimmick', '옛날 화석', '태엽산', '태엽산', '엔딩 후 · 원작: 날마다 하나씩 받음'), 'twist-fossil', 'fossil', fossils(25, OLD_FOSSILS), { pick: true, cond: { league: true } }),
+  get(c('fossil', 'visit', '화석 복원', '칠보시티 칠보박물관', gate), 'restore', 'restore', fossils(25, { ...UNOVA_FOSSILS, ...OLD_FOSSILS })),
+]
+/** 칠현인: 엔딩 후 하나 각지에 숨어 있음. 핸섬에게 붙잡히기 전에 기술머신을 줌 */
+const sage = (name: string, place: string, id: string, move: string, foes = false): Content => {
+  const ct = c('event', foes ? 'special' : 'visit', `칠현인 ${name}`, place, place, `엔딩 후${foes ? ' · 플라스마단이 지키고 있음' : ''}`)
+  return (foes ? duel : quest)(ct, `sage-${id}`, `숨어 있던 칠현인 ${josa(name, '을', '를')} 찾아냈다. ${josa(name, '은', '는')} 기술머신을 건네고 핸섬을 따라갔다.`, {
+    reward: [[`move:${move}`, 1]],
+    cond: { league: true },
+  })
+}
+
+const UNOVA_BW: Content[] = [
+  c('gym', 'special', '성신 체육관 (덴트·팟·콘)', '성신시티', '2번도로', '고른 스타팅에게 유리한 타입 (풀·불꽃·물)'),
+  c('gym', 'special', '칠보 체육관 (알로에)', '칠보시티', '3번도로', '노말 타입'),
+  c('gym', 'special', '구름 체육관 (아티)', '구름시티', '바람개비숲', '벌레 타입'),
+  c('gym', 'special', '뇌문 체육관 (카밀레)', '뇌문시티', '4번도로', '전기 타입'),
+  c('gym', 'special', '물풍경 체육관 (야콘)', '물풍경시티', '물풍경도개교', '땅 타입'),
+  c('gym', 'special', '궐수 체육관 (풍란)', '궐수시티', '전기돌동굴', '비행 타입'),
+  c('gym', 'special', '설화 체육관 (담죽)', '설화시티', '태엽산', '얼음 타입'),
+  c('gym', 'special', '쌍용 체육관 (사간 / 아이리스)', '쌍용시티', '9번도로', '드래곤 타입 · 블랙은 사간, 화이트는 아이리스'),
+
+  duel(c('event', 'special', '라이벌 벨·체렌 (마름꽃마을)', '마름꽃마을 주인공의 방', '1번도로', '첫 승부 · 두 사람과 차례로'), 'rival-1', '방은 엉망이 되었지만 첫 승부를 모두 이겼다! 셋은 주박사의 연구소로 향했다.'),
+  duel(c('event', 'visit', 'N (넝쿨마을)', '넝쿨마을 광장', '1번도로', '플라스마단의 연설 뒤에 나타난 청년'), 'n-1', 'N은 네 포켓몬의 목소리를 더 듣고 싶다는 알 수 없는 말을 남기고 떠났다.'),
+  rival('벨', '2번도로', '2번도로', 'bianca-2', '벨은 다음에는 지지 않겠다며 성신시티로 달려갔다.'),
+  rival('체렌', '성신시티 트레이너스쿨', '2번도로', 'cheren-2', '체렌은 상태이상을 다루는 법을 다시 확인하겠다며 칠판으로 돌아갔다.'),
+  duel(c('event', 'gimmick', '꿈터의 플라스마단', '꿈터', '꿈터', '몽나를 괴롭히는 두 사람'), 'dreamyard', '몽얌나가 보여 준 환상에 놀란 플라스마단이 달아났다. 남겨진 꿈의연기를 연구소에 전해 주었다.'),
+  duel(c('event', 'special', '라이벌 체렌 (3번도로)', '3번도로', '3번도로'), 'cheren-3', '승부가 끝나자마자 플라스마단이 아이의 포켓몬을 빼앗아 달아났다. 체렌이 상처약을 나누어 주었다.', {
+    reward: [['super-potion', 1]],
+  }),
+  duel(c('event', 'visit', '지하수맥굴의 플라스마단', '지하수맥굴', '지하수맥굴', '아이의 포켓몬을 되찾기'), 'wellspring', '빼앗긴 포켓몬을 아이에게 돌려주었다. 유치원 아이들이 답례로 볼을 주었다.', {
+    reward: [['heal-ball', 3]],
+    cond: { quest: ['cheren-3'] },
+  }),
+  duel(c('event', 'visit', 'N (칠보시티)', '칠보박물관 앞', '3번도로'), 'n-2', 'N은 아무도 보지 못한 것을 보고 싶다며, 전설의 포켓몬 이야기를 꺼내고 사라졌다.'),
+  duel(c('event', 'gimmick', '도둑맞은 드래곤의 뼈', '바람개비숲', '바람개비숲', '칠보박물관에서 달아난 플라스마단 추적'), 'dragon-skull', '플라스마단에게서 드래곤의 뼈를 되찾아 알로에에게 돌려주었다. 답례로 달의돌을 받았다.', {
+    reward: [['moon-stone', 1]],
+    cond: { badges: 2 },
+  }),
+  duel(c('event', 'visit', '구름시티의 플라스마단', '구름시티', '바람개비숲', '벨의 몽나를 빼앗아 간 곳'), 'castelia', '숨어 있던 건물을 찾아내 벨의 몽나를 되찾았다. 게치스는 포켓몬의 해방을 이야기하며 물러갔다.', {
+    cond: { quest: ['dragon-skull'] },
+  }),
+  rival('벨', '구름시티 게이트', '바람개비숲', 'bianca-3', '벨은 몽나와 함께 더 강해지겠다고 했다.', { badges: 3 }),
+  rival('체렌', '4번도로', '4번도로', 'cheren-4', '체렌은 강해진다는 것이 무엇인지 생각에 잠겼다.', { badges: 3 }),
+  duel(c('event', 'visit', '뇌문시티의 플라스마단', '뇌문시티', '4번도로', '붙잡힌 할아버지 돕기'), 'nimbasa', '플라스마단에게 몰려 있던 자전거가게 할아버지를 구해 주었다. 플라스마단은 유원지로 달아났다.'),
+  duel(c('event', 'special', 'N (관람차)', '뇌문시티 유원지', '4번도로'), 'n-3', '관람차 안에서 N은 자신이 플라스마단의 왕이라고 밝혔다.', { cond: { quest: ['nimbasa'] } }),
+  rival('체렌', '5번도로', '5번도로', 'cheren-5', '승부를 지켜보던 카밀레가 도개교를 내려 주었다.', { badges: 4 }),
+  rival('벨', '물풍경시티', '물풍경도개교', 'bianca-4', '벨은 모두가 강해질 수는 없지만 하고 싶은 일을 찾겠다고 했다.'),
+  duel(c('event', 'gimmick', '냉동컨테이너의 플라스마단', '냉동컨테이너', '냉동컨테이너', '야콘의 부탁'), 'cold-storage', '컨테이너 안에서 떨고 있던 칠현인 비오와 플라스마단을 찾아냈다. 야콘이 체육관의 문을 열어 주었다.'),
+  duel(c('event', 'gimmick', '전기돌동굴의 플라스마단·N', '전기돌동굴', '전기돌동굴', '떠 있는 돌 밀기 · N과 승부'), 'chargestone', 'N은 너는 이상도 진실도 아닌 다른 답을 가진 트레이너라고 말했다. 뒤따라온 주박사가 행복의알을 건네주었다.', {
+    reward: [['lucky-egg', 1]],
+    cond: { badges: 5, quest: ['cold-storage'] },
+  }),
+  rival('체렌', '7번도로', '7번도로', 'cheren-6', '노간주는 체렌에게 강해져서 무엇을 하고 싶은지 물었다.', { badges: 6 }),
+  duel(c('event', 'gimmick', '용나선탑의 플라스마단', '용나선탑', '용나선탑', '꼭대기까지 추적'), 'dragonspiral-tower', '꼭대기에 닿았을 때 N은 이미 전설의 드래곤포켓몬을 깨운 뒤였다. N은 또 한 마리의 드래곤포켓몬을 찾아 자신을 막아 보라고 했다.', {
+    cond: { badges: 7 },
+  }),
+  duel(c('event', 'gimmick', '고대의 성의 플라스마단', '고대의 성 아래쪽', '고대의 성 (아래쪽)', '전설의 돌을 찾아서'), 'relic-castle', '게치스는 이곳에 돌이 없다는 것을 확인하고 물러갔다. 칠보박물관의 알로에에게서 연락이 왔다.', {
+    cond: { quest: ['dragonspiral-tower'] },
+  }),
+  quest(c('event', 'visit', '칠보박물관의 하얀 돌·검은 돌', '칠보시티 칠보박물관', '3번도로', '고대의 성에 다녀온 뒤'), 'legend-stone', '사막에서 발굴되어 박물관에 잠들어 있던 돌을 받았다. 전설의 드래곤포켓몬이 모습을 바꾼 것이라고 한다.', {
+    cond: { quest: ['relic-castle'] },
+  }),
+  duel(c('event', 'special', '라이벌 벨 (8번도로)', '8번도로', '8번도로'), 'bianca-5', '벨은 여행을 떠나길 잘했다며 회복약을 나누어 주었다.', { reward: [['full-restore', 1]], cond: { badges: 7 } }),
+  quest(c('event', 'visit', '주박사 (쌍용시티)', '쌍용시티', '9번도로', '쌍용 체육관을 이긴 뒤'), 'juniper', '주박사가 포켓몬리그로 가는 길을 알려 주며 마스터볼을 건네주었다.', { reward: [['master-ball', 1]], cond: { badges: 8 } }),
+  duel(c('event', 'special', '라이벌 체렌 (10번도로)', '10번도로', '10번도로'), 'cheren-7', '체렌과 벨은 챔피언로드의 문 앞에서 응원을 보냈다. 벨이 기력의덩어리를 건네주었다.', {
+    reward: [['max-revive', 1]],
+    cond: { badges: 8 },
+  }),
+  sage('로트', '18번도로', 'rood', 'double-team'),
+  sage('아줄', '꿈터', 'gorm', 'swords-dance'),
+  sage('녹시', '고대의 성', 'ryoku', 'calm-mind', true),
+  sage('비오', '냉동컨테이너', 'zinzolin', 'hone-claws'),
+  sage('스므라', '전기돌동굴', 'bronius', 'rock-polish', true),
+  sage('쟈로', '14번도로', 'giallo', 'bulk-up'),
+  rival('벨', '마름꽃마을 · 엔딩 후', '1번도로', 'bianca-6', '벨은 주박사의 연구를 돕기로 했다고 한다.', { league: true }),
+  rival('체렌', '챔피언로드 · 엔딩 후', '챔피언로드', 'cheren-8', '체렌은 왜 강해지고 싶은지 조금은 알 것 같다고 했다.', { league: true }),
+  duel(c('event', 'special', '챔피언 노간주', '포켓몬리그', '챔피언로드', '엔딩 후 · 하나지방의 챔피언'), 'alder', '노간주를 이겼다! 노간주는 즐거운 승부였다며 크게 웃었다.', { cond: { league: true } }),
+  duel(c('event', 'special', '난천 (물결마을)', '물결마을 별장', '13번도로', '엔딩 후 · 신오지방의 챔피언'), 'cynthia', '난천을 이겼다! 난천은 이 지방의 신화를 더 조사해 보겠다고 했다.', { cond: { league: true } }),
+
+  quest(c('item', 'visit', '다우징머신', '칠보시티 (벨)', '3번도로'), 'dowsing-machine', '벨이 다우징머신을 나누어 주었다.'),
+  from(c('item', 'gimmick', '라이트스톤 / 다크스톤', '칠보시티 칠보박물관', '3번도로', '블랙은 라이트스톤, 화이트는 다크스톤'), 'legend-stone'),
+
+  get(c('gift', 'visit', '주리비얀 / 뚜꾸리 / 수댕이', '마름꽃마을 주박사', '1번도로'), 'starters', 'gift', UNOVA_STARTERS, { pick: true }),
+  get(c('gift', 'visit', '야나프 / 바오프 / 앗차프', '꿈터', '꿈터', '원작: 스타팅에 따라 한 마리'), 'monkeys', 'gift', { pansage: 10, pansear: 10, panpour: 10 }, { pick: true }),
+  get(c('gift', 'gimmick', '조로아', '구름시티', '바람개비숲', '세레비를 잡은 뒤 · 원작은 배포된 세레비 필요'), 'zorua', 'gift', { zorua: 10 }, { cond: { caught: ['celebi'] } }),
+  get(c('gift', 'visit', '활화르바 알', '18번도로 집', '18번도로'), 'larvesta-egg', 'gift', { larvesta: 1 }),
+  get(c('gift', 'visit', '잉어킹 판매', '원더브리지', '원더브리지', '500원에 잉어킹'), 'magikarp', 'gift', { magikarp: 5 }, { money: 500 }),
+  get(
+    c('gift', 'gimmick', '게임 내 교환', '하나 각지', '물풍경도개교', '파티의 포켓몬을 건네주고 교환'),
+    'trades',
+    'trade',
+    trades({ 'basculin-red-striped': 'minccino', emolga: 'boldore', munchlax: 'cinccino', rotom: 'ditto' }),
+  ),
+  get(c('fossil', 'gimmick', '덮개화석 / 깃털화석', '고대의 성', '고대의 성', '둘 중 하나 선택'), 'relic-fossil', 'fossil', fossils(25, UNOVA_FOSSILS), { pick: true }),
+  ...UNOVA_RESTORE('3번도로'),
+
+  get(c('special', 'gimmick', '깜놀버슬 (6번도로)', '6번도로', '6번도로', '아이템인 척하는 포켓몬'), 'foongus-6', 'battle', { foongus: 20 }),
+  get(c('special', 'gimmick', '깜놀버슬·뽀록나 (10번도로)', '10번도로', '10번도로', '아이템인 척하는 포켓몬'), 'foongus-10', 'battle', { foongus: 30, amoonguss: 40 }),
+  get(c('special', 'gimmick', '조로아크', '미혹의 숲', '미혹의 숲', '라이코·앤테이·스이쿤을 잡은 뒤 · 원작은 배포된 세 마리 중 하나 필요'), 'zoroark', 'battle', { zoroark: 25 }, {
+    cond: { caught: ['raikou', 'entei', 'suicune'] },
+  }),
+  get(c('special', 'gimmick', '몽얌나 (금요일)', '꿈터 지하', '꿈터', '엔딩 후 금요일에만'), 'musharna', 'battle', { musharna: 50 }, { cond: { league: true, weekday: 5 } }),
+  get(c('special', 'gimmick', '불카모스', '고대의 성 깊은 방', '고대의 성 (깊은 방)', '엔딩 후'), 'volcarona', 'battle', { volcarona: 70 }, { cond: { league: true } }),
+  wild(c('special', 'visit', '흔들리는 풀숲·흙먼지·물거품', '하나 각지', '1번도로', '원작: 가끔 생기는 자리 · 야생에서 낮은 확률로 나타남')),
+
+  get(c('legend', 'special', '비크티니', '리버티가든섬', '바람개비숲', '원작은 배포된 리버티티켓 전용'), 'victini', 'battle', { victini: 15 }, MYTH),
+  get(c('legend', 'gimmick', '레시라무 / 제크로무', 'N의 성', '챔피언로드', '칠보박물관의 돌 · 원작은 N과 싸우기 직전 (블랙은 레시라무, 화이트는 제크로무)'), 'dragons', 'battle', { reshiram: 50, zekrom: 50 }, {
+    cond: { league: true, quest: ['legend-stone'] },
+  }),
+  get(c('legend', 'gimmick', '코바르온', '궐수의 동굴 길잡이의 공간', '길잡이의 공간'), 'cobalion', 'battle', { cobalion: 42 }),
+  get(c('legend', 'gimmick', '비리디온', '바람개비숲', '바람개비숲', '코바르온을 만난 뒤'), 'virizion', 'battle', { virizion: 42 }, { cond: { caught: ['cobalion'] } }),
+  get(c('legend', 'gimmick', '테라키온', '챔피언로드 시련의 석굴', '시련의 석굴', '코바르온을 만난 뒤'), 'terrakion', 'battle', { terrakion: 42 }, { cond: { caught: ['cobalion'] } }),
+  get(c('legend', 'special', '토네로스 / 볼트로스', '하나 각지 (배회)', '7번도로', '배지를 모두 모은 뒤 · 블랙은 토네로스, 화이트는 볼트로스'), 'genies', 'roam', { 'tornadus-incarnate': 40, 'thundurus-incarnate': 40 }, { cond: { badges: 8 } }),
+  get(c('legend', 'gimmick', '랜드로스', '풍요의 사당', '풍요의 사당', '토네로스·볼트로스 필요'), 'landorus', 'battle', { 'landorus-incarnate': 70 }, {
+    cond: { caught: ['tornadus-incarnate', 'thundurus-incarnate'] },
+  }),
+  get(c('legend', 'gimmick', '큐레무', '자이언트홀', '자이언트홀 (숲속 동굴)', '엔딩 후'), 'kyurem', 'battle', { kyurem: 75 }, { cond: { league: true } }),
+
+  tower(c('facility', 'special', '배틀서브웨이', '뇌문시티', '4번도로', '열차 칸마다 트레이너와 연승')),
+  c('minigame', 'special', '포켓몬 뮤지컬', '뇌문시티', '4번도로'), // 확인필요
+]
+
+const UNOVA_B2W2: Content[] = [
+  c('gym', 'special', '부채 체육관 (체렌)', '부채시티', '산가지목장', '노말 타입'),
+  c('gym', 'special', '모란만 체육관 (보미카)', '모란만시티', '산가지목장', '독 타입'),
+  c('gym', 'special', '구름 체육관 (아티)', '구름시티', '모란만콤비나트', '벌레 타입'),
+  c('gym', 'special', '뇌문 체육관 (카밀레)', '뇌문시티', '4번도로', '전기 타입'),
+  c('gym', 'special', '물풍경 체육관 (야콘)', '물풍경시티', '물풍경도개교', '땅 타입'),
+  c('gym', 'special', '궐수 체육관 (풍란)', '궐수시티', '전기돌동굴', '비행 타입'),
+  c('gym', 'special', '쌍용 체육관 (사간)', '쌍용시티', '11번도로', '드래곤 타입'),
+  c('gym', 'special', '기하 체육관 (시즈)', '기하시티', '9번도로', '물 타입'),
+
+  rival('휴이', '부채시티', '19번도로', 'rival-1', '휴이는 5년 전 플라스마단에게 빼앗긴 여동생의 쌔비냥을 되찾겠다고 했다.'),
+  quest(c('event', 'visit', '길을 잃은 하데리어', '산가지목장', '산가지목장', '목장 주인의 부탁'), 'ranch', '목장 안쪽에서 하데리어를 찾아 주었다. 곁에 있던 플라스마단은 허둥지둥 달아났다.'),
+  rival('휴이', '산가지목장', '산가지목장', 'rival-2', '휴이는 이 정도면 함께 싸울 만하다며 고개를 끄덕였다.'),
+  duel(c('event', 'visit', '모란만시티의 플라스마단', '모란만시티', '모란만콤비나트', '휴이와 함께 추적'), 'virbank', '휴이와 함께 플라스마단을 쫓아냈다. 휴이는 배를 타고 구름시티로 향했다.', { cond: { badges: 2 } }),
+  duel(c('event', 'gimmick', '구름하수도의 플라스마단', '구름하수도', '구름하수도', '휴이와 함께'), 'sewers', '하수도에 숨어 있던 플라스마단이 달아났다. 그 자리에 포켓몬의 힘을 연구한다는 아크로마가 나타났다.'),
+  duel(c('event', 'special', '아크로마 (4번도로)', '4번도로', '4번도로', '길을 막은 암팰리스를 움직인 뒤'), 'colress-1', '아크로마는 포켓몬의 힘을 끌어내는 방법을 찾고 있다고 했다. 답례로 타우린을 받았다.', {
+    reward: [['protein', 1]],
+    cond: { badges: 3 },
+  }),
+  duel(c('event', 'visit', '뇌문시티의 플라스마단', '뇌문시티', '4번도로'), 'nimbasa', '플라스마단을 쫓아냈다. 새로운 플라스마단은 하나지방을 힘으로 차지하려 하고 있다.', { cond: { badges: 4 } }),
+  duel(c('event', 'visit', '로트 (옛 플라스마단의 집)', '물풍경시티', '물풍경도개교', '플라스마단을 떠난 사람들'), 'rood', '로트는 이곳에서 돌려주지 못한 포켓몬들을 돌보며 N을 기다린다고 했다. 네게라면 맡길 수 있는 포켓몬이 있다고 한다.'),
+  duel(c('event', 'special', '플라스마 프리깃 (물풍경시티)', '물풍경시티 앞바다', '물풍경도개교', '날아오른 배 · 갑판의 플라스마단'), 'frigate-1', '갑판의 플라스마단을 이겼지만 다크 트리니티에게 붙잡혀 배 밖으로 쫓겨났다. 배는 하늘로 떠올라 사라졌다.', {
+    cond: { badges: 5 },
+  }),
+  quest(c('event', 'visit', '주박사 (타워오브해븐)', '타워오브해븐', '타워오브해븐'), 'juniper-tower', '탑을 찾은 주박사가 행복의알을 건네주었다.', { reward: [['lucky-egg', 1]] }),
+  quest(c('event', 'visit', '주박사 (궐수시티)', '궐수시티', '전기돌동굴', '궐수 체육관을 이긴 뒤'), 'juniper-mistralton', '산로마을로 가는 비행기를 알려 준 주박사가 마스터볼을 건네주었다.', {
+    reward: [['master-ball', 1]],
+    cond: { badges: 6 },
+  }),
+  rival('휴이', '물결마을', '리버스마운틴', 'rival-3', '휴이는 플라스마단의 배를 반드시 찾아내겠다고 했다.'),
+  duel(c('event', 'visit', '보배마을의 비오', '보배마을', '13번도로', '큐레무의 옛이야기가 전해지는 마을'), 'lacunosa', '비오는 하나지방을 얼려 버리겠다고 큰소리치고 물러갔다.'),
+  duel(c('event', 'gimmick', '얼어붙은 쌍용시티', '쌍용시티', '11번도로', '유전자쐐기를 노리는 플라스마단'), 'opelucid', '도시를 뒤덮은 얼음 속에서 플라스마단을 이겼지만, 다크 트리니티가 유전자쐐기를 가지고 달아났다.', { cond: { badges: 7 } }),
+  duel(c('event', 'gimmick', '플라스마 프리깃 (21번수로)', '21번수로 앞바다', '해변동혈', '해변동혈을 지나 배에 올라탐'), 'frigate-2', '붙잡혀 있는 큐레무를 발견했지만 배가 자이언트홀로 날아올랐다.', { cond: { badges: 8, quest: ['opelucid'] } }),
+  duel(c('event', 'gimmick', '플라스마 프리깃 (자이언트홀)', '자이언트홀', '자이언트홀', '비오·아크로마와 마지막 승부'), 'frigate-3', '아크로마는 포켓몬의 힘을 끌어내는 것은 트레이너와의 유대라는 답을 얻었다며 길을 내주었다.', { cond: { quest: ['frigate-2'] } }),
+  duel(c('event', 'special', '다크 트리니티', '자이언트홀', '자이언트홀', '세 사람과 차례로'), 'shadow-triad', '다크 트리니티를 물리쳤다. 휴이는 그들이 데리고 있던 여동생의 쌔비냥을 되찾았다.', { cond: { quest: ['frigate-3'] } }),
+  duel(c('event', 'special', '게치스 (자이언트홀)', '자이언트홀 깊은 곳', '자이언트홀', '전설의 드래곤포켓몬과 큐레무'), 'ghetsis', 'N이 데려온 드래곤포켓몬까지 삼킨 큐레무가 원래대로 돌아가고, 게치스는 다크 트리니티와 함께 사라졌다. 자이언트홀이 조용해졌다.', {
+    cond: { quest: ['shadow-triad'] },
+  }),
+  duel(c('event', 'special', '라이벌 휴이 (챔피언로드)', '챔피언로드', '챔피언로드'), 'rival-4', '휴이는 포켓몬리그에서 이기고 오라며 기술머신을 건네주었다.', { reward: [['move:thunderbolt', 1]], cond: { badges: 8 } }),
+  rival('휴이', '물결마을 · 엔딩 후', '리버스마운틴', 'rival-5', '휴이는 여동생과 쌔비냥이 건강하게 지낸다는 소식을 전해 주었다.', { league: true }),
+  rival('휴이', '물풍경시티 · 엔딩 후', '물풍경도개교', 'rival-6', '휴이는 포켓몬 월드 토너먼트에서 다시 만나자고 했다.', { league: true }),
+  duel(c('event', 'special', 'N (N의 성)', 'N의 성', '챔피언로드', '엔딩 후 · 제크로무 / 레시라무와 승부'), 'n-castle', 'N은 진실과 이상이 함께 있는 세상을 이야기하며 돌을 맡겼다. 용나선탑에 가면 돌이 깨어날 것이라고 한다.', { cond: { league: true } }),
+  duel(c('event', 'special', '아크로마 (P2래버러토리)', 'P2래버러토리', 'P2래버러토리', '엔딩 후'), 'colress-2', '연구를 이어 가던 아크로마와 멋진 승부를 했다. 아크로마가 마스터볼을 건네주었다.', { reward: [['master-ball', 1]], cond: { league: true } }),
+  duel(c('event', 'special', '덴트·팟·콘 (성신시티)', '성신시티', '꿈터', '엔딩 후 · 세 사람과 차례로'), 'striaton-trio', '관장에서 물러난 세 사람은 더 넓은 세상에서 수행하고 있다고 한다.', { cond: { league: true } }),
+  duel(c('event', 'special', '노간주 (산가지마을)', '산가지마을', '19번도로', '엔딩 후 · 전 챔피언'), 'alder', '노간주를 이겼다! 노간주는 새 챔피언의 탄생을 기뻐했다.', { cond: { league: true } }),
+  duel(c('event', 'special', '난천 (물결마을)', '물결마을 별장', '리버스마운틴', '엔딩 후 · 신오지방의 챔피언'), 'cynthia', '난천을 이겼다! 난천은 또 휴가를 오겠다고 했다.', { cond: { league: true } }),
+  duel(c('event', 'special', '뱅가', '블랙시티 / 화이트포레스트', '15번도로', '엔딩 후 · 노간주의 손자 · 두 버전의 엔트리와 차례로'), 'benga', '뱅가를 이겼다! 뱅가는 산가지마을의 할아버지 집에 선물을 두고 가겠다고 했다.', { cond: { league: true } }),
+
+  quest(c('event', 'visit', '마음의 공동', '20번도로', '20번도로', '엔딩 후 · 주박사와 함께'), 'cave-of-being', '동굴에서 세 개의 빛이 하나지방 곳곳으로 날아갔다. 주박사가 빛의 뒤를 쫓아 달라고 부탁했다.', { cond: { league: true } }),
+
+  quest(c('item', 'gimmick', '초승달깃털', '스트레인저 하우스', '스트레인저 하우스', '움직이는 가구 사이로 지나감'), 'lunar-wing', '악몽에 시달리던 소녀의 기억을 따라가 방 안쪽에서 초승달깃털을 찾았다.'),
+  quest(c('item', 'visit', '화산의돌', '18번도로 절벽 위', '18번도로'), 'magma-stone', '절벽 위에 숨겨져 있던 화산의돌을 찾았다. 리버스마운틴 깊은 곳과 이어져 있는 돌이라고 한다.', { cond: { league: true } }),
+  from(c('item', 'gimmick', '라이트스톤 / 다크스톤', 'N의 성', '챔피언로드', '블랙2는 다크스톤, 화이트2는 라이트스톤'), 'n-castle'),
+
+  get(c('gift', 'visit', '주리비얀 / 뚜꾸리 / 수댕이', '부채시티 벨', '19번도로'), 'starters', 'gift', UNOVA_STARTERS, { pick: true }),
+  get(c('gift', 'gimmick', '조로아', '물풍경시티 로트', '물풍경도개교', 'N이 돌보던 포켓몬'), 'zorua', 'gift', { zorua: 25 }, { cond: { quest: ['rood'] } }),
+  get(c('gift', 'visit', '사철록', '6번도로 연구소', '6번도로'), 'deerling', 'gift', { deerling: 30 }),
+  get(c('gift', 'gimmick', '이브이', '구름시티 꿈 연구실', '모란만콤비나트', '엔딩 후'), 'eevee', 'gift', { eevee: 10 }, { cond: { league: true } }),
+  get(c('gift', 'visit', '핑복 알', '칠보시티', '바람개비숲'), 'happiny-egg', 'gift', { happiny: 1 }),
+  get(c('gift', 'gimmick', '딥상어동 / 미뇽', '산가지마을 노간주의 집', '19번도로', '뱅가를 이긴 뒤 · 원작: 버전에 따라 한 마리, 색이 다름'), 'benga-gift', 'gift', { gible: 1, dratini: 1 }, { cond: { quest: ['benga'] } }),
+  get(c('gift', 'visit', '잉어킹 판매', '원더브리지', '원더브리지', '500원에 잉어킹'), 'magikarp', 'gift', { magikarp: 5 }, { money: 500 }),
+  get(
+    c('gift', 'gimmick', '게임 내 교환', '하나 각지', '4번도로', '파티의 포켓몬을 건네주고 교환'),
+    'trades',
+    'trade',
+    trades({ petilil: 'cottonee', cottonee: 'petilil', gigalith: 'emolga', tangrowth: 'mantine', rotom: 'ditto', ambipom: 'excadrill', alakazam: 'hippowdon' }),
+  ),
+  get(c('fossil', 'visit', '덮개화석 / 깃털화석', '칠보시티 알로에', '바람개비숲', '둘 중 하나 선택'), 'lenora-fossil', 'fossil', fossils(25, UNOVA_FOSSILS), { pick: true }),
+  ...UNOVA_RESTORE('바람개비숲'),
+
+  get(c('special', 'gimmick', '워글 / 버랜지나', '4번도로', '4번도로', '원작: 정해진 요일에만 · 블랙2는 버랜지나, 화이트2는 워글'), 'braviary', 'battle', { braviary: 25, mandibuzz: 25 }),
+  get(c('special', 'gimmick', '깜놀버슬 (6번도로)', '6번도로', '6번도로', '아이템인 척하는 포켓몬'), 'foongus-6', 'battle', { foongus: 29 }),
+  get(c('special', 'gimmick', '깜놀버슬 (7번도로)', '7번도로', '7번도로', '아이템인 척하는 포켓몬'), 'foongus-7', 'battle', { foongus: 36 }),
+  get(c('special', 'gimmick', '뽀록나 (11번도로)', '11번도로', '11번도로', '아이템인 척하는 포켓몬'), 'amoonguss-11', 'battle', { amoonguss: 47 }),
+  get(c('special', 'gimmick', '뽀록나 (23번도로)', '23번도로', '23번도로', '아이템인 척하는 포켓몬'), 'amoonguss-23', 'battle', { amoonguss: 56 }),
+  get(c('special', 'gimmick', '불카모스', '고대의 성 깊은 방', '고대의 성 (깊은 방)', '퀘이크배지를 받은 뒤'), 'volcarona', 'battle', { volcarona: 35 }, { cond: { badges: 5 } }),
+  get(c('special', 'gimmick', '탱탱겔', '물결만', '물결마을', '원작: 정해진 요일에만'), 'jellicent', 'battle', { 'jellicent-male': 40 }),
+  get(c('special', 'gimmick', '암팰리스', '해변동혈', '해변동혈', '아크로마머신으로 움직임'), 'crustle', 'battle', { crustle: 42 }, { cond: { badges: 8 } }),
+  get(c('special', 'gimmick', '액스라이즈', '자연보호구역', '자연보호구역', '원작: 색이 다른 포켓몬'), 'haxorus', 'battle', { haxorus: 60 }),
+  wild(c('special', 'visit', '흔들리는 풀숲·흙먼지·물거품', '하나 각지', '19번도로', '원작: 가끔 생기는 자리 · 야생에서 낮은 확률로 나타남')),
+  wild(c('special', 'gimmick', '은혈 포켓몬', '하나 각지의 은혈', '20번도로', '원작: 풀숲 안쪽에 숨겨진 구멍 · 그 장소의 풀숲에서 아주 낮은 확률로 나타남')),
+
+  get(c('legend', 'gimmick', '코바르온', '13번도로', '13번도로'), 'cobalion', 'battle', { cobalion: 45 }),
+  get(c('legend', 'gimmick', '비리디온', '11번도로', '11번도로'), 'virizion', 'battle', { virizion: 45 }),
+  get(c('legend', 'gimmick', '테라키온', '22번도로', '22번도로'), 'terrakion', 'battle', { terrakion: 45 }),
+  get(c('legend', 'gimmick', '제크로무 / 레시라무', '용나선탑', '용나선탑', 'N을 이긴 뒤 · 블랙2는 제크로무, 화이트2는 레시라무'), 'dragons', 'battle', { zekrom: 70, reshiram: 70 }, { cond: { quest: ['n-castle'] } }),
+  get(c('legend', 'gimmick', '큐레무', '자이언트홀', '자이언트홀', '제크로무·레시라무를 잡은 뒤'), 'kyurem', 'battle', { kyurem: 70 }, { cond: { league: true, caught: ['zekrom', 'reshiram'] } }),
+  get(c('legend', 'special', '라티아스 / 라티오스', '꿈터', '꿈터', '블랙2는 라티오스, 화이트2는 라티아스'), 'latis', 'battle', { latias: 68, latios: 68 }, { cond: { league: true } }),
+  get(c('legend', 'gimmick', '유크시', '칠보시티 칠보박물관 앞', '바람개비숲', '마음의 공동을 찾은 뒤'), 'uxie', 'battle', { uxie: 65 }, { cond: { quest: ['cave-of-being'] } }),
+  get(c('legend', 'gimmick', '엠라이트', '타워오브해븐', '타워오브해븐', '마음의 공동을 찾은 뒤'), 'mesprit', 'battle', { mesprit: 65 }, { cond: { quest: ['cave-of-being'] } }),
+  get(c('legend', 'gimmick', '아그놈', '23번도로', '23번도로', '마음의 공동을 찾은 뒤'), 'azelf', 'battle', { azelf: 65 }, { cond: { quest: ['cave-of-being'] } }),
+  get(c('legend', 'gimmick', '레지락', '땅밑유적 바위산의 방', '바위산의 방'), 'regirock', 'battle', { regirock: 65 }),
+  get(c('legend', 'gimmick', '레지아이스', '땅밑유적 빙산의 방', '빙산의 방', '레지락을 잡은 뒤 · 원작: 화이트2의 열쇠 필요'), 'regice', 'battle', { regice: 65 }, { cond: { caught: ['regirock'] } }),
+  get(c('legend', 'gimmick', '레지스틸', '땅밑유적 쇠철의 방', '쇠철의 방', '레지락을 잡은 뒤 · 원작: 블랙2의 열쇠 필요'), 'registeel', 'battle', { registeel: 65 }, { cond: { caught: ['regirock'] } }),
+  get(c('legend', 'gimmick', '레지기가스', '태엽산', '태엽산', '레지락·레지아이스·레지스틸 필요'), 'regigigas', 'battle', { regigigas: 68 }, { cond: { caught: ['regirock', 'regice', 'registeel'] } }),
+  get(c('legend', 'gimmick', '크레세리아', '원더브리지', '원더브리지', '초승달깃털 필요'), 'cresselia', 'battle', { cresselia: 68 }, { cond: { quest: ['lunar-wing'] } }),
+  get(c('legend', 'gimmick', '히드런', '리버스마운틴', '리버스마운틴', '엔딩 후 · 화산의돌 필요'), 'heatran', 'battle', { heatran: 68 }, { cond: { league: true, quest: ['magma-stone'] } }),
+  get(c('legend', 'special', '케르디오', '이벤트', '설화의 습지초원', '원작은 배포 이벤트 전용'), 'keldeo', 'gift', { 'keldeo-ordinary': 15 }, MYTH),
+  get(c('legend', 'special', '메로엣타', '이벤트', '구름시티', '원작은 배포 이벤트 전용'), 'meloetta', 'gift', { 'meloetta-aria': 50 }, MYTH),
+  get(c('legend', 'special', '게노세크트', '이벤트', 'P2래버러토리', '원작은 배포 이벤트 전용'), 'genesect', 'gift', { genesect: 15 }, MYTH),
+
+  tower(c('facility', 'special', '배틀서브웨이', '뇌문시티', '4번도로', '열차 칸마다 트레이너와 연승')),
+  c('facility', 'special', '포켓몬 월드 토너먼트', '물풍경시티', '물풍경도개교', '역대 관장·챔피언과 토너먼트'),
+  c('minigame', 'special', '포켓우드', '모란만시티', '모란만콤비나트', '영화 촬영'),
+  c('minigame', 'special', '조인애버뉴', '구름시티 북쪽', '모란만콤비나트', '상점가 키우기'),
+]
+
 // ======================= 지방별 =======================
 const CONTENTS: Record<string, Content[]> = {
   'kanto-rby': [
@@ -1083,30 +1329,9 @@ const CONTENTS: Record<string, Content[]> = {
     ...FRONTIER_GEN4('40번도로'),
     ...JOHTO_MINIGAMES('hgss'),
   ],
+  'unova-bw': UNOVA_BW,
+  'unova-b2w2': UNOVA_B2W2,
   // ---- 출현 데이터가 아직 없는 지방: 큰 줄기만 (체육관 등은 출현 데이터를 넣을 때 나눔) ----
-  'unova-bw': [
-    c('gym', 'special', '하나지방 체육관 8곳', '하나 각지', '1번도로'), // 확인필요 (체육관별로 나눌 것)
-    c('event', 'gimmick', '플라스마단 스토리', '하나 각지', '3번도로'),
-    c('event', 'gimmick', 'N의 성', '포켓몬리그', '챔피언로드'),
-    c('facility', 'special', '배틀서브웨이', '뇌문시티', '5번도로', '열차 칸마다 트레이너와 연승'),
-    c('minigame', 'special', '뮤지컬', '뇌문시티', '5번도로'), // 확인필요
-    c('legend', 'gimmick', '레시라무 / 제크로무', 'N의 성', '챔피언로드', '블랙은 레시라무, 화이트는 제크로무'),
-    c('legend', 'gimmick', '큐레무', '자이언트홀', '자이언트홀', '엔딩 후'),
-    c('legend', 'gimmick', '코바르온·테라키온·비리디온', '하나 각지', '전기돌동굴'), // 확인필요 (장소)
-    c('legend', 'special', '토네로스 / 볼트로스', '하나 각지 (배회)', '7번도로'),
-    c('legend', 'gimmick', '랜드로스', '풍요의 사당', '14번도로', '토네로스·볼트로스 필요'), // 확인필요
-    c('legend', 'special', '빅티니', '리버티 가든', '6번도로', '배포 이벤트 전용'), // 확인필요
-  ],
-  'unova-b2w2': [
-    c('gym', 'special', '하나지방 체육관 8곳', '하나 각지', '1번도로'), // 확인필요 (체육관별로 나눌 것)
-    c('event', 'gimmick', '새 플라스마단 스토리', '하나 각지', '4번도로'),
-    c('facility', 'special', '배틀서브웨이', '뇌문시티', '5번도로'),
-    c('facility', 'special', 'PWT (포켓몬 월드 토너먼트)', '물풍경시티', '6번도로'),
-    c('minigame', 'special', '포켓우드', '하나 각지', '5번도로'), // 확인필요
-    c('minigame', 'special', '조인 애비뉴', '하나 각지', '4번도로'), // 확인필요
-    c('legend', 'gimmick', '큐레무', '자이언트홀', '자이언트홀'),
-    c('legend', 'special', '레지 세 마리 · 레지기가스', '하나 각지', '챔피언로드', '열쇠 시스템'), // 확인필요
-  ],
   'kalos-xy': [
     c('gym', 'special', '칼로스지방 체육관 8곳', '칼로스 각지', '2번도로'), // 확인필요
     c('event', 'gimmick', '플레어단 스토리', '칼로스 각지', '13번도로'),
@@ -1223,6 +1448,16 @@ export const contentGet = (regionKey: string, id: string): Content | undefined =
 /** 이벤트·중요한 도구 찾기 (id = ContentQuest.id) */
 export const contentQuest = (regionKey: string, id: string): (Content & { quest: ContentQuest }) | undefined =>
   contentsOf(regionKey).find((ct): ct is Content & { quest: ContentQuest } => ct.quest?.id === id)
+
+/**
+ * 마을에서 할 수 있는 이벤트·도구·포켓몬 콘텐츠 (장소가 그 마을이거나 "마을 이름 + 건물"인 것).
+ * 체육관·낚싯대·비전머신은 마을 화면에 건물이 따로 있어 뺌
+ */
+export function contentsInTown(regionKey: string, town: string): Content[] {
+  if (!town) return []
+  const names = [town, town.replace(/(시티|도시|마을|타운)$/, '')]
+  return contentsOf(regionKey).filter((ct) => ct.ready && (ct.quest || ct.get) && names.some((n) => ct.place === n || ct.place.startsWith(`${n} `)))
+}
 
 /** 해결한 기록의 key (난이도별 진행도 obtained 에 저장. 'q' 는 ContentGet.id 로 쓰지 말 것) */
 export const questKey = (regionKey: string, id: string) => `${regionKey}:q:${id}`

@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { gameIn, loadAllData, member } from './helpers'
 import { speciesOf } from '../src/core/battle'
-import { contentGet, contentQuest, contentsOf, questKey } from '../src/data/contents'
+import { contentGet, contentQuest, contentsInTown, contentsOf, questKey } from '../src/data/contents'
 import { dexData } from '../src/data/dex'
 import { machineOfMove } from '../src/data/gymRewards'
 import { gymsOf } from '../src/data/gyms'
@@ -12,6 +12,7 @@ import { regionPlayable } from '../src/data/league'
 import { findStage, REGIONS } from '../src/data/stages'
 import STORY_JSON from '../src/data/story.json'
 import { questRewards, RIVAL_VARIANT, storyTrainers } from '../src/data/story'
+import { townsOf } from '../src/data/towns'
 import { runLabel, runTeam, useGameStore } from '../src/stores/game'
 
 beforeAll(loadAllData)
@@ -89,14 +90,14 @@ describe('이벤트 데이터', () => {
     expect(problems).toEqual([])
   })
 
-  test('라이벌 엔트리는 [물, 풀, 불꽃] 순서', () => {
-    const types = ['water', 'grass', 'fire']
+  test('라이벌 엔트리는 [물, 풀, 불꽃] 순서 (벨은 플레이어의 스타팅에게 약한 쪽을 고르므로 [풀, 불꽃, 물])', () => {
     let checked = 0
     for (const [key, events] of Object.entries(STORY_JSON))
       for (const id of Object.keys(events))
         for (const t of storyTrainers(key, id)!) {
           if (t.variants.length < 2) continue
           expect(t.variants, `${key} ${id}`).toHaveLength(3)
+          const types = t.name === '벨' ? ['grass', 'fire', 'water'] : ['water', 'grass', 'fire']
           checked++
           t.variants.forEach((team, i) => {
             // 이 엔트리에만 있는 포켓몬(스타팅 계열) 중에 그 타입이 있음
@@ -162,7 +163,7 @@ describe('이벤트 진행', () => {
           n++
         }
         const variant = game.storyVariant(r.key, ct.quest.id)
-        expect(n).toBe(storyTrainers(r.key, ct.quest.id)!.reduce((a, t) => a + runTeam({ variant, story: ct.quest!.id }, t).length, 0))
+        expect(n).toBe(storyTrainers(r.key, ct.quest.id)!.reduce((a, t) => a + runTeam({ variant }, t).length, 0))
         expect(game.questDone(r.key, ct.quest.id)).toBe(true)
       }
     }
@@ -239,7 +240,7 @@ describe('이벤트 진행', () => {
     const ace = (key: string, id: string) => {
       const game = useGameStore()
       const t = storyTrainers(key, id)!.find((x) => x.variants.length > 1)!
-      return runTeam({ variant: game.storyVariant(key, id), story: id }, t).map((m) => m.species)
+      return runTeam({ variant: game.storyVariant(key, id) }, t).map((m) => m.species)
     }
     const game = gameIn('johto-gs') // 처음 고른 포켓몬: 리자몽 (불꽃)
     expect(game.storyVariant('johto-gs', 'rival-1')).toBe(RIVAL_VARIANT.fire)
@@ -271,5 +272,17 @@ describe('이벤트 진행', () => {
     expect(game.contentLockReason('johto-gs', 'ho-oh')).toBe('')
     expect(game.contentLockReason('johto-gs', 'lugia')).toBe('')
     expect(game.startSpecial('johto-gs', 'ho-oh', 'ho-oh')).toBe(true)
+  })
+})
+
+describe('마을 화면의 이벤트', () => {
+  test('장소가 그 마을인 것만 (이름이 비슷한 다른 곳·체육관·낚싯대는 빼고)', () => {
+    const names = (key: string, town: string) => contentsInTown(key, town).map((ct) => ct.name)
+    expect(contentsInTown('johto-c', '진청시티').map((ct) => ct.place)).toEqual(expect.arrayContaining(['진청시티 약국']))
+    expect(names('kanto-rby', '블루시티').length).toBeGreaterThan(0)
+    expect(contentsInTown('kanto-rby', '블루시티').some((ct) => ct.place.startsWith('블루시티동굴'))).toBe(false)
+    expect(names('kanto-rby', '')).toEqual([])
+    for (const r of playable)
+      for (const t of townsOf(r)) for (const ct of contentsInTown(r.key, t.name)) expect(ct.kind === 'gym' || !!ct.gift, `${r.key} ${ct.name}`).toBe(false)
   })
 })

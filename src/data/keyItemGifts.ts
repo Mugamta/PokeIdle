@@ -99,16 +99,16 @@ const JOHTO = (hgss: boolean): KeyItemGift[] => [
   hm('waterfall', { stage: '얼음샛길' }, '얼음샛길 바닥', '얼음샛길'),
 ]
 const HOENN: KeyItemGift[] = [
-  { item: 'old-rod', town: '무로마을', npc: '낚시꾼', gate: '106번수로' },
+  { item: 'old-rod', town: '무로마을', npc: '낚시꾼', gate: '금잔터널' },
   { item: 'bicycle', town: '보라시티', npc: '자전거가게', gate: '110번도로', note: '원작: 마하자전거·곡예자전거 중 하나' },
   { item: 'good-rod', stage: '118번도로', npc: '낚시꾼', gate: '118번도로' },
-  { item: 'super-rod', town: '이끼시티', npc: '낚시꾼의 집', gate: '124번수로' },
+  { item: 'super-rod', town: '이끼시티', npc: '낚시꾼의 집', gate: '121번도로' },
   hm('cut', { town: '금탄도시' }, '풀베기 아저씨의 집', '116번도로'),
   hm('rock-smash', { town: '보라시티' }, '바위깨기 아저씨의 집', '110번도로'),
   hm('strength', { stage: '금잔터널' }, '재회한 연인', '117번도로', '원작: 바위깨기로 터널을 뚫은 뒤'),
   hm('surf', { town: '등화도시' }, '민진의 아버지', '울퉁불퉁산길', '원작: 등화 체육관 관장(아버지)을 이긴 뒤'),
   hm('fly', { stage: '119번도로' }, '라이벌', '119번도로'),
-  hm('dive', { town: '이끼시티' }, '성호', '124번수로', '원작: 이끼 체육관을 이긴 뒤'),
+  hm('dive', { town: '이끼시티' }, '성호', '121번도로', '원작: 이끼 체육관을 이긴 뒤'),
   hm('waterfall', { town: '루네시티' }, '윤진', '해저 동굴', '원작: 하늘기둥 사건 뒤'),
 ]
 const SINNOH = (ver: 'dp' | 'pt' | 'bdsp'): KeyItemGift[] => [
@@ -133,7 +133,29 @@ const SINNOH = (ver: 'dp' | 'pt' | 'bdsp'): KeyItemGift[] => [
       ]),
 ]
 
-// 5세대 이후: 출현 데이터가 없어 낚싯대는 쓸 곳이 없으므로 자전거만
+// 하나: 낚싯대는 대단한낚싯대뿐이고 엔딩 후에 받음. 출처: serebii.net (BW·B2W2 TM/HM, Items)
+const UNOVA_BW: KeyItemGift[] = [
+  hm('cut', { town: '성신시티' }, '꿈을 연구하는 박사', '2번도로'),
+  { item: 'bicycle', town: '뇌문시티', npc: '자전거가게 주인', gate: '4번도로', note: '원작: 플라스마단에게서 구해 준 답례' },
+  hm('strength', { town: '뇌문시티' }, '북서쪽 집의 사람', '4번도로'),
+  hm('fly', { town: '물풍경시티' }, '벨', '물풍경도개교', '원작: 벨과 승부한 뒤'),
+  hm('surf', { stage: '태엽산' }, '노간주', '태엽산'),
+  hm('waterfall', { stage: '18번도로' }, '집 안의 사람', '18번도로'),
+  hm('dive', { town: '물결마을' }, '마을 사람', '13번도로'),
+  { item: 'super-rod', town: '마름꽃마을', npc: '핸섬', gate: '11번도로', note: '원작: 엔딩 후' },
+]
+const UNOVA_B2W2: KeyItemGift[] = [
+  hm('cut', { town: '모란만시티' }, '체육관 관장 보미카', '모란만콤비나트', '원작: 모란만 체육관을 이긴 뒤'),
+  { item: 'bicycle', town: '구름시티', npc: '자전거가게', gate: '모란만콤비나트' },
+  hm('strength', { stage: '구름하수도' }, '휴이', '구름하수도', '원작: 플라스마단을 함께 쫓아낸 뒤'),
+  hm('fly', { stage: '5번도로' }, '벨', '5번도로'),
+  hm('surf', { stage: '6번도로' }, '체렌', '6번도로'),
+  hm('dive', { town: '물결마을' }, '휴이', '리버스마운틴'),
+  hm('waterfall', { stage: '챔피언로드' }, 'N', '챔피언로드'),
+  { item: 'super-rod', town: '마름꽃마을', npc: '주박사의 아버지', gate: '1번도로', note: '원작: 엔딩 후' },
+]
+
+// 6세대 이후: 출현 데이터가 없어 낚싯대는 쓸 곳이 없으므로 자전거만
 const bike = (town: string, gate: string, note?: string): KeyItemGift => ({ item: 'bicycle', town, npc: '자전거가게', gate, ...(note && { note }) })
 
 export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
@@ -147,8 +169,8 @@ export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'sinnoh-dp': SINNOH('dp'),
   'sinnoh-pt': SINNOH('pt'),
   'sinnoh-bdsp': SINNOH('bdsp'),
-  'unova-bw': [bike('뇌문시티', '4번도로')],
-  'unova-b2w2': [bike('구름시티', '바람개비숲')],
+  'unova-bw': UNOVA_BW,
+  'unova-b2w2': UNOVA_B2W2,
   'kalos-xy': [bike('삼채시티', '8번도로', '원작: 초록·노랑 중 색을 고름')],
   'hoenn-oras': [bike('보라시티', '110번도로', '원작: 마하자전거·곡예자전거 중 하나 (부탁 세 가지를 들어주면 나머지도)')],
   'galar-swsh': [
