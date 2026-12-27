@@ -16,6 +16,8 @@ export const DEX_FORMS = {
   'oricorio-pau': { ko: '춤추새 (훌라훌라스타일)', pmd: 'Pa_U', sd: 'pau' },
   'oricorio-sensu': { ko: '춤추새 (하늘하늘스타일)', pmd: 'Sensu', sd: 'sensu' },
   'lycanroc-midnight': { ko: '루가루암 (한밤중의 모습)', pmd: 'Midnight', sd: 'midnight' },
+  // 울트라썬·울트라문부터. 저녁(낮이 끝나기 직전)에 진화
+  'lycanroc-dusk': { ko: '루가루암 (황혼의 모습)', pmd: 'Dusk', sd: 'dusk' },
 }
 /** 도감에 넣는 포켓몬인지 (기본 모습 또는 위의 모습). p = pokemon.csv 의 한 줄 */
 export const inDex = (p) => p.is_default === '1' || p.identifier in DEX_FORMS

@@ -58,7 +58,7 @@ import {
   type Gimmick,
 } from '../core/gimmicks'
 import { abilityName, hiddenAbility, normalAbilities, speciesAbilities } from '../core/abilities'
-import { phaseAt } from '../core/dayNight'
+import { isDusk, phaseAt } from '../core/dayNight'
 import { battleData, STATUS_LABELS, type StageKey, type Status } from '../data/battle'
 import { dexData, learnMethods, learnsets, regionForms, STAT_LABELS } from '../data/dex'
 import { SHARD_ITEM, tutorSource, type ShardColor, type TutorCost, type TutorSource } from '../data/tutors'
@@ -241,9 +241,9 @@ export const AUTO_GIMMICK_LABELS: Record<AutoGimmick, string> = { off: '안 씀'
 /**
  * 스테이지 순서 버전. 2 = 수상 스테이지를 레벨에 맞게 뒤로 옮김, 3 = 같은 지방도 작품별로 나눔,
  * 4 = 버전마다 출현표가 다른 스테이지를 버전별로 나눔, 5 = 구역(층)·조우 방법·버전 그룹별로도 나눔,
- * 6 = 하나지방, 7 = 칼로스지방, 8 = 호연지방(오메가루비·알파사파이어), 9 = 알로라지방(썬·문)에 출현 데이터를 넣음
+ * 6 = 하나지방, 7 = 칼로스지방, 8 = 호연지방(오메가루비·알파사파이어), 9·10 = 알로라지방(썬·문 / 울트라썬·울트라문)에 출현 데이터를 넣음
  */
-const STAGE_ORDER = 9
+const STAGE_ORDER = 10
 
 /** 보스 등장 연출 시간 */
 export const BOSS_INTRO_MS = 2400
@@ -568,7 +568,7 @@ export const friendshipOf = (m: Pick<PartyMember, 'species' | 'friendship'>) =>
 export function evolutionMet(m: PartyMember, e: Evolution, now = Date.now()): boolean {
   if (e.lv != null && m.level < e.lv) return false
   if (e.happy && friendshipOf(m) < FRIENDSHIP_EVOLVE) return false
-  if (e.time && phaseAt(now) !== e.time) return false
+  if (e.time && (e.time === 'dusk' ? !isDusk(now) : phaseAt(now) !== e.time)) return false
   const learned = m.learned ?? m.moves
   if (e.move && !learned.includes(e.move)) return false
   if (e.moveType && !learned.some((id) => dexData.value?.movesById[id]?.type === e.moveType)) return false
@@ -594,7 +594,7 @@ export function evolutionCondText(e: Evolution): string {
   if (e.move) parts.push(`${dexData.value?.movesById[e.move]?.ko ?? e.move} 습득`)
   if (e.moveType) parts.push(`${dexData.value?.types[e.moveType] ?? e.moveType} 타입 기술 습득`)
   if (e.stat != null) parts.push(e.stat > 0 ? '공격 > 방어' : e.stat < 0 ? '공격 < 방어' : '공격 = 방어')
-  if (e.time) parts.push(e.time === 'day' ? '낮' : '밤')
+  if (e.time) parts.push({ day: '낮', night: '밤', dusk: '저녁 (낮의 마지막 1분)' }[e.time])
   if (e.area) parts.push(AREA_KO[e.area] ?? e.area)
   if (e.via === 'level' && parts.length === (e.time ? 1 : 0)) parts.unshift('레벨업')
   return parts.join(' · ')
@@ -916,7 +916,7 @@ function makeLeagueMon(t: LeagueTrainer, m: LeagueMon, index: number, count: num
   const known = (m.moves ?? []).filter((id) => !!dexData.value?.movesById[id])
   const normal = normalAbilities(m.species)
   const ability = m.abilitySlot != null ? (normal[m.abilitySlot - 1] ?? normal[0] ?? null) : rollAbility(m.species, false)
-  const mega = m.item && isMegaItem(m.item) ? megaFormFor(m.species, { [m.item]: 1 }, []) : undefined
+  const form = m.form ? formOf(m.form) : m.item && isMegaItem(m.item) ? megaFormFor(m.species, { [m.item]: 1 }, []) : undefined
   return {
     species: m.species,
     level: m.level,
@@ -928,7 +928,7 @@ function makeLeagueMon(t: LeagueTrainer, m: LeagueMon, index: number, count: num
     ability,
     item: m.item ?? null,
     boss: true,
-    ...(mega && { form: mega.id, noDrop: true }),
+    ...(form && { form: form.id, noDrop: true }),
     ...(m.boost && { stages: { ...m.boost } }),
     trainer: { name: t.name, title: t.title, champion: t.champion, index, count },
   }
@@ -2183,7 +2183,8 @@ export const useGameStore = defineStore('game', {
       const f = e.form ? formOf(e.form) : undefined
       if (f) {
         b.species = f.id
-        b.name = `${e.trainer ? `${e.trainer.name}의 ` : ''}${f.ko}`
+        // 스토리의 네크로즈마는 트레이너의 포켓몬이 아니라 그 자신
+        b.name = `${e.trainer && f.kind !== 'battle' ? `${e.trainer.name}의 ` : ''}${f.ko}`
       }
       const max = maxHpOf(b)
       b.hp = e.hp ?? max
@@ -2215,7 +2216,10 @@ export const useGameStore = defineStore('game', {
         if (tr.index === 0) log.push(`${trainerLabel(tr)}${josa(tr.name, '이', '가').slice(tr.name.length)} 승부를 걸어왔다!`, 'info')
         log.push(`${josa(tr.name, '은', '는')} ${josa(name, '을', '를')} 내보냈다! (${tr.index + 1}/${tr.count})`, 'info')
         const f = enemy.form ? formOf(enemy.form) : undefined
-        if (f) {
+        if (f?.kind === 'battle') {
+          log.push(`${josa(f.ko, '이', '가')} 모습을 드러냈다!`, 'bad')
+          enemy.ability = battleData.value?.abilities[f.ability] ?? enemy.ability
+        } else if (f) {
           log.push(`${tr.name}의 키스톤이 ${name}의 ${josa(dexData.value?.items[enemy.item ?? '']?.ko ?? '메가스톤', '과', '와')} 반응했다! ${josa(name, '은', '는')} ${ro(f.ko)} 메가진화했다!`, 'bad')
           enemy.ability = battleData.value?.abilities[f.ability] ?? enemy.ability
         }
@@ -3652,6 +3656,10 @@ export const useGameStore = defineStore('game', {
       const variant = speciesOf(mine ?? '')?.types.map((ty) => RIVAL_VARIANT[ty]).find((v) => v != null)
       return variant ?? pickVariant(t, mine)
     },
+    /** 리그 챔피언의 엔트리 번호: 내 선두 포켓몬에게 가장 유리한 엔트리 (byStarter 면 내 스타팅에 따름) */
+    leagueVariant(regionKey: string, champion: LeagueTrainer): number {
+      return champion.byStarter ? this.starterVariant(regionKey, champion) : pickVariant(champion, this.party[0]?.species)
+    },
     /** 이벤트의 트레이너와 승부: 그곳으로 가서 차례로 상대함 (체육관과 같은 구조: 회복 없음, 지면 포켓몬센터로) */
     startStory(regionKey: string, id: string): boolean {
       const region = REGIONS.find((r) => r.key === regionKey)
@@ -3802,7 +3810,10 @@ export const useGameStore = defineStore('game', {
       sfx('catch')
       this.registerCaught(mon.p)
       const vg = REGIONS.find((r) => r.key === regionKey)?.stages.find((s) => s.encounters)?.encounters?.vg
-      this.addMember(this.memberOf(makeWild(mon.p, mon.lv, vg), 'poke-ball'))
+      const got = makeWild(mon.p, mon.lv, vg)
+      // 받은 포켓몬은 마지막 기술을 기술칸에 넣고 나머지는 배운 기술이 됨 (memberOf)
+      if (mon.moves) got.moves = [...(got.moves ?? []).filter((x) => !mon.moves!.includes(x)), ...mon.moves].slice(-4)
+      this.addMember(this.memberOf(got, 'poke-ball'))
       return true
     },
     /** 게임 내 교환에 건네줄 파티 포켓몬 번호 (싸우는 중인 포켓몬 제외, 없으면 -1) */
@@ -4329,15 +4340,18 @@ export const useGameStore = defineStore('game', {
     // ---------- 진화 ----------
     /** 진화 조건을 만족함 (지금 있는 지방에서 할 수 있는 진화인지 포함) */
     evolutionReady(member: PartyMember, e: Evolution): boolean {
-      return evolutionMet(member, e) && evolutionHere(member.species, e, findStage(this.currentStageId)?.region.key ?? '')
+      const at = findStage(this.currentStageId)
+      // 울트라스페이스에서는 알로라의 모습으로 진화하지 않음
+      const key = at?.stage.place.startsWith('울트라스페이스') ? '' : (at?.region.key ?? '')
+      return evolutionMet(member, e) && evolutionHere(member.species, e, key)
     },
     /** 레벨업 진화: 조건을 만족하는 진화가 있으면 진화 (변함없는돌이 켜져 있으면 안 함). 진화했으면 true */
     tryLevelEvolution(member: PartyMember): boolean {
       if (this.everstone) return false
       const ok = evolutionsOf(member.species).filter((e) => e.via === 'level' && this.evolutionReady(member, e))
       if (!ok.length) return false
-      // 조건이 더 구체적인 진화 우선, 같으면 무작위 (예: 개무소 → 실쿤/카스쿤)
-      const score = (e: Evolution) => Object.keys(e).length
+      // 조건이 더 구체적인 진화 우선(저녁은 낮보다 짧으므로 우선), 같으면 무작위 (예: 개무소 → 실쿤/카스쿤)
+      const score = (e: Evolution) => Object.keys(e).length + (e.time === 'dusk' ? 1 : 0)
       const best = Math.max(...ok.map(score))
       const top = ok.filter((e) => score(e) === best)
       this.evolve(member, top[randInt(0, top.length - 1)]!.to)
@@ -4776,7 +4790,7 @@ export const useGameStore = defineStore('game', {
         cureStatus(m)
       }
       this.playerStages = {}
-      this.league = { region: regionKey, trainer: 0, mon: 0, variant: pickVariant(champion, this.party[0]?.species) }
+      this.league = { region: regionKey, trainer: 0, mon: 0, variant: this.leagueVariant(regionKey, champion) }
       if (leagueId !== regionKey) this.league.id = leagueId
       if (auto !== undefined) this.setAuto(auto)
       const log = useBattleLogStore()

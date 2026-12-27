@@ -16,6 +16,8 @@ export interface LeagueMon {
   nature?: string
   /** 싸움을 시작할 때 오라로 오르는 능력 (알로라지방의 주인 포켓몬) */
   boost?: Stages
+  /** 처음부터 이 모습으로 나옴 (forms.json 의 id. 네크로즈마) */
+  form?: string
 }
 
 export interface LeagueTrainer {
@@ -27,6 +29,8 @@ export interface LeagueTrainer {
   champion: boolean
   /** 이 상대와 싸우기 전에 파티를 모두 회복시켜 줌 (하나지방 N의 성) */
   heal?: true
+  /** 스타팅별 엔트리를 상성이 아니라 플레이어의 스타팅으로 고름 (울트라썬·울트라문의 하우: 플레이어에게 약한 스타팅을 가짐). 순서는 라이벌과 같음 (story.ts RIVAL_VARIANT) */
+  byStarter?: true
   /** 엔트리. 플레이어 스타팅에 따라 바뀌는 챔피언(라이벌)은 여러 개 */
   variants: LeagueMon[][]
 }
@@ -58,6 +62,10 @@ const LEAGUE_VERSIONS: Record<string, LeagueOption[]> = {
   'alola-sm': [
     { id: 'alola-sm', label: '썬', versions: ['sun'] },
     { id: 'alola-sm:moon', label: '문', versions: ['moon'] },
+  ],
+  'alola-usum': [
+    { id: 'alola-usum', label: '울트라썬', versions: ['ultra-sun'] },
+    { id: 'alola-usum:moon', label: '울트라문', versions: ['ultra-moon'] },
   ],
 }
 
@@ -108,7 +116,7 @@ const splitCache = new Map<number, LeagueSplit>()
 /**
  * 원작 흐름대로 지방의 스테이지를 나눔. 경계 = 마지막 챔피언로드 육지 스테이지.
  * - 리그 전 필수: 경계까지의 스테이지 + 챔피언로드 스테이지 (경계 뒤의 다른 수상 스테이지는 필수 아님)
- * - 엔딩 후: 경계 뒤의 챔피언로드가 아닌 육지·박치기·바위깨기 스테이지 (수상 스테이지는 레벨 순으로 뒤에 몰려 있어 제외)
+ * - 엔딩 후: 경계 뒤의 챔피언로드가 아닌 육지·박치기·바위깨기 스테이지 (수상 스테이지는 레벨 순으로 뒤에 몰려 있어 제외. 울트라스페이스의 바다만 포함)
  * 리그나 챔피언로드가 없는 지방은 전부 필수, 엔딩 후 없음
  */
 function leagueSplit(region: Region): LeagueSplit {
@@ -122,7 +130,7 @@ function leagueSplit(region: Region): LeagueSplit {
   const postgame = new Set<string>()
   stages.forEach((s, i) => {
     if (boundary < 0 || i <= boundary || s.place === road) required.add(s.id)
-    else if (s.kind !== 'water') postgame.add(s.id)
+    else if (s.kind !== 'water' || s.place.startsWith('울트라스페이스')) postgame.add(s.id)
   })
   const split = { required, postgame }
   splitCache.set(region.id, split)

@@ -6523,5 +6523,957 @@
     ]
    ]
   }
+ ],
+ "alola-usum": [
+  {
+   "id": "ELITEFOUR_1",
+   "name": "멀레인",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "klefki",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "spikes",
+       "thunder-wave",
+       "flash-cannon",
+       "reflect"
+      ]
+     },
+     {
+      "species": "bisharp",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "iron-head",
+       "x-scissor",
+       "metal-sound"
+      ]
+     },
+     {
+      "species": "magnezone",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "flash-cannon",
+       "thunderbolt",
+       "tri-attack",
+       "screech"
+      ]
+     },
+     {
+      "species": "metagross",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "hammer-arm",
+       "meteor-mash",
+       "bullet-punch",
+       "zen-headbutt"
+      ]
+     },
+     {
+      "species": "dugtrio-alola",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "earthquake",
+       "iron-head",
+       "sucker-punch",
+       "fissure"
+      ],
+      "item": "steelium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_2",
+   "name": "라이치",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "armaldo",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "crush-claw",
+       "x-scissor",
+       "rock-blast"
+      ]
+     },
+     {
+      "species": "cradily",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "rock-tomb",
+       "energy-ball",
+       "stealth-rock"
+      ]
+     },
+     {
+      "species": "gigalith",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "stone-edge",
+       "bulldoze",
+       "iron-head"
+      ]
+     },
+     {
+      "species": "probopass",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "earth-power",
+       "power-gem",
+       "thunder-wave",
+       "sandstorm"
+      ]
+     },
+     {
+      "species": "lycanroc-midnight",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "stone-edge",
+       "counter",
+       "rock-climb"
+      ],
+      "item": "rockium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_3",
+   "name": "아세로라",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "banette",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "shadow-claw",
+       "feint-attack",
+       "infestation",
+       "screech"
+      ]
+     },
+     {
+      "species": "drifblim",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "ominous-wind",
+       "focus-energy",
+       "amnesia",
+       "baton-pass"
+      ]
+     },
+     {
+      "species": "dhelmise",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "slam",
+       "shadow-ball",
+       "energy-ball",
+       "whirlpool"
+      ]
+     },
+     {
+      "species": "froslass",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "blizzard",
+       "shadow-ball",
+       "confuse-ray",
+       "ice-shard"
+      ]
+     },
+     {
+      "species": "palossand",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "earth-power",
+       "giga-drain",
+       "iron-defense"
+      ],
+      "item": "ghostium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_4",
+   "name": "카일리",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "braviary",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "crush-claw",
+       "brave-bird",
+       "air-slash",
+       "scary-face"
+      ]
+     },
+     {
+      "species": "hawlucha",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "flying-press",
+       "throat-chop",
+       "dual-chop",
+       "poison-jab"
+      ]
+     },
+     {
+      "species": "oricorio-baile",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "revelation-dance",
+       "teeter-dance",
+       "air-slash",
+       "feather-dance"
+      ]
+     },
+     {
+      "species": "mandibuzz",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "bone-rush",
+       "brave-bird",
+       "punishment",
+       "flatter"
+      ]
+     },
+     {
+      "species": "toucannon",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "bullet-seed",
+       "rock-blast",
+       "beak-blast",
+       "screech"
+      ],
+      "item": "flyinium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_6",
+   "name": "하우",
+   "title": "포켓몬 트레이너",
+   "champion": true,
+   "byStarter": true,
+   "variants": [
+    [
+     {
+      "species": "raichu-alola",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "thunderbolt",
+       "quick-attack",
+       "psychic",
+       "focus-blast"
+      ]
+     },
+     {
+      "species": "vaporeon",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "hydro-pump",
+       "quick-attack",
+       "charm",
+       "baby-doll-eyes"
+      ]
+     },
+     {
+      "species": "tauros",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "zen-headbutt",
+       "iron-head",
+       "earthquake",
+       "double-edge"
+      ]
+     },
+     {
+      "species": "noivern",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "dragon-pulse",
+       "air-slash",
+       "dark-pulse",
+       "super-fang"
+      ]
+     },
+     {
+      "species": "crabominable",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "power-up-punch",
+       "ice-hammer",
+       "stone-edge",
+       "dizzy-punch"
+      ]
+     },
+     {
+      "species": "decidueye",
+      "level": 60,
+      "iv": 30,
+      "moves": [
+       "spirit-shackle",
+       "leaf-blade",
+       "smack-down"
+      ],
+      "item": "grassium-z--held"
+     }
+    ],
+    [
+     {
+      "species": "raichu-alola",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "thunderbolt",
+       "quick-attack",
+       "psychic",
+       "focus-blast"
+      ]
+     },
+     {
+      "species": "leafeon",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "leaf-blade",
+       "quick-attack",
+       "charm",
+       "baby-doll-eyes"
+      ]
+     },
+     {
+      "species": "tauros",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "zen-headbutt",
+       "iron-head",
+       "earthquake",
+       "double-edge"
+      ]
+     },
+     {
+      "species": "noivern",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "dragon-pulse",
+       "air-slash",
+       "dark-pulse",
+       "super-fang"
+      ]
+     },
+     {
+      "species": "crabominable",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "power-up-punch",
+       "ice-hammer",
+       "stone-edge",
+       "dizzy-punch"
+      ]
+     },
+     {
+      "species": "incineroar",
+      "level": 60,
+      "iv": 30,
+      "moves": [
+       "darkest-lariat",
+       "flare-blitz",
+       "earthquake"
+      ],
+      "item": "firium-z--held"
+     }
+    ],
+    [
+     {
+      "species": "raichu-alola",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "thunderbolt",
+       "quick-attack",
+       "psychic",
+       "focus-blast"
+      ]
+     },
+     {
+      "species": "flareon",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "flare-blitz",
+       "quick-attack",
+       "charm",
+       "baby-doll-eyes"
+      ]
+     },
+     {
+      "species": "tauros",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "zen-headbutt",
+       "iron-head",
+       "earthquake",
+       "double-edge"
+      ]
+     },
+     {
+      "species": "noivern",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "dragon-pulse",
+       "air-slash",
+       "dark-pulse",
+       "super-fang"
+      ]
+     },
+     {
+      "species": "crabominable",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "power-up-punch",
+       "ice-hammer",
+       "stone-edge",
+       "dizzy-punch"
+      ]
+     },
+     {
+      "species": "primarina",
+      "level": 60,
+      "iv": 30,
+      "moves": [
+       "sparkling-aria",
+       "moonblast",
+       "hyper-voice"
+      ],
+      "item": "waterium-z--held"
+     }
+    ]
+   ]
+  }
+ ],
+ "alola-usum:moon": [
+  {
+   "id": "ELITEFOUR_1",
+   "name": "멀레인",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "klefki",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "spikes",
+       "thunder-wave",
+       "flash-cannon",
+       "reflect"
+      ]
+     },
+     {
+      "species": "bisharp",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "night-slash",
+       "iron-head",
+       "x-scissor",
+       "metal-sound"
+      ]
+     },
+     {
+      "species": "magnezone",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "flash-cannon",
+       "thunderbolt",
+       "tri-attack",
+       "screech"
+      ]
+     },
+     {
+      "species": "metagross",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "hammer-arm",
+       "meteor-mash",
+       "bullet-punch",
+       "zen-headbutt"
+      ]
+     },
+     {
+      "species": "dugtrio-alola",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "earthquake",
+       "iron-head",
+       "sucker-punch",
+       "fissure"
+      ],
+      "item": "steelium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_2",
+   "name": "라이치",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "armaldo",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "crush-claw",
+       "x-scissor",
+       "rock-blast"
+      ]
+     },
+     {
+      "species": "cradily",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "rock-tomb",
+       "energy-ball",
+       "stealth-rock"
+      ]
+     },
+     {
+      "species": "gigalith",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "stone-edge",
+       "bulldoze",
+       "iron-head"
+      ]
+     },
+     {
+      "species": "probopass",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "earth-power",
+       "power-gem",
+       "thunder-wave",
+       "sandstorm"
+      ]
+     },
+     {
+      "species": "lycanroc-midnight",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "stone-edge",
+       "counter",
+       "rock-climb"
+      ],
+      "item": "rockium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_3",
+   "name": "아세로라",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "banette",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "shadow-claw",
+       "feint-attack",
+       "infestation",
+       "screech"
+      ]
+     },
+     {
+      "species": "drifblim",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "ominous-wind",
+       "focus-energy",
+       "amnesia",
+       "baton-pass"
+      ]
+     },
+     {
+      "species": "dhelmise",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "slam",
+       "shadow-ball",
+       "energy-ball",
+       "whirlpool"
+      ]
+     },
+     {
+      "species": "froslass",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "blizzard",
+       "shadow-ball",
+       "confuse-ray",
+       "ice-shard"
+      ]
+     },
+     {
+      "species": "palossand",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "earth-power",
+       "giga-drain",
+       "iron-defense"
+      ],
+      "item": "ghostium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_4",
+   "name": "카일리",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "braviary",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "crush-claw",
+       "brave-bird",
+       "air-slash",
+       "scary-face"
+      ]
+     },
+     {
+      "species": "hawlucha",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "flying-press",
+       "throat-chop",
+       "dual-chop",
+       "poison-jab"
+      ]
+     },
+     {
+      "species": "oricorio-baile",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "revelation-dance",
+       "teeter-dance",
+       "air-slash",
+       "feather-dance"
+      ]
+     },
+     {
+      "species": "mandibuzz",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "bone-rush",
+       "brave-bird",
+       "punishment",
+       "flatter"
+      ]
+     },
+     {
+      "species": "toucannon",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "bullet-seed",
+       "rock-blast",
+       "beak-blast",
+       "screech"
+      ],
+      "item": "flyinium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_6",
+   "name": "하우",
+   "title": "포켓몬 트레이너",
+   "champion": true,
+   "byStarter": true,
+   "variants": [
+    [
+     {
+      "species": "raichu-alola",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "thunderbolt",
+       "quick-attack",
+       "psychic",
+       "focus-blast"
+      ]
+     },
+     {
+      "species": "vaporeon",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "hydro-pump",
+       "quick-attack",
+       "charm",
+       "baby-doll-eyes"
+      ]
+     },
+     {
+      "species": "tauros",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "zen-headbutt",
+       "iron-head",
+       "earthquake",
+       "double-edge"
+      ]
+     },
+     {
+      "species": "noivern",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "dragon-pulse",
+       "air-slash",
+       "dark-pulse",
+       "super-fang"
+      ]
+     },
+     {
+      "species": "crabominable",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "power-up-punch",
+       "ice-hammer",
+       "stone-edge",
+       "dizzy-punch"
+      ]
+     },
+     {
+      "species": "decidueye",
+      "level": 60,
+      "iv": 30,
+      "moves": [
+       "spirit-shackle",
+       "leaf-blade",
+       "smack-down"
+      ],
+      "item": "grassium-z--held"
+     }
+    ],
+    [
+     {
+      "species": "raichu-alola",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "thunderbolt",
+       "quick-attack",
+       "psychic",
+       "focus-blast"
+      ]
+     },
+     {
+      "species": "leafeon",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "leaf-blade",
+       "quick-attack",
+       "charm",
+       "baby-doll-eyes"
+      ]
+     },
+     {
+      "species": "tauros",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "zen-headbutt",
+       "iron-head",
+       "earthquake",
+       "double-edge"
+      ]
+     },
+     {
+      "species": "noivern",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "dragon-pulse",
+       "air-slash",
+       "dark-pulse",
+       "super-fang"
+      ]
+     },
+     {
+      "species": "crabominable",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "power-up-punch",
+       "ice-hammer",
+       "stone-edge",
+       "dizzy-punch"
+      ]
+     },
+     {
+      "species": "incineroar",
+      "level": 60,
+      "iv": 30,
+      "moves": [
+       "darkest-lariat",
+       "flare-blitz",
+       "earthquake"
+      ],
+      "item": "firium-z--held"
+     }
+    ],
+    [
+     {
+      "species": "raichu-alola",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "thunderbolt",
+       "quick-attack",
+       "psychic",
+       "focus-blast"
+      ]
+     },
+     {
+      "species": "flareon",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "flare-blitz",
+       "quick-attack",
+       "charm",
+       "baby-doll-eyes"
+      ]
+     },
+     {
+      "species": "tauros",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "zen-headbutt",
+       "iron-head",
+       "earthquake",
+       "double-edge"
+      ]
+     },
+     {
+      "species": "noivern",
+      "level": 58,
+      "iv": 30,
+      "moves": [
+       "dragon-pulse",
+       "air-slash",
+       "dark-pulse",
+       "super-fang"
+      ]
+     },
+     {
+      "species": "crabominable",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "power-up-punch",
+       "ice-hammer",
+       "stone-edge",
+       "dizzy-punch"
+      ]
+     },
+     {
+      "species": "primarina",
+      "level": 60,
+      "iv": 30,
+      "moves": [
+       "sparkling-aria",
+       "moonblast",
+       "hyper-voice"
+      ],
+      "item": "waterium-z--held"
+     }
+    ]
+   ]
+  }
  ]
 }

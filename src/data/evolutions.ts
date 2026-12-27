@@ -11,7 +11,8 @@ export interface Evolution {
   lv?: number
   /** 친밀도 조건 (FRIENDSHIP_EVOLVE 이상) */
   happy?: 1
-  time?: Phase
+  /** dusk = 저녁 (낮이 끝나기 직전) */
+  time?: Phase | 'dusk'
   /** item: 사용할 아이템 / cord: 연결의끈과 함께 필요한 아이템 */
   item?: string
   /** 이 기술을 배운 상태 */
@@ -56,9 +57,10 @@ export const evolutionsOf = (species: string): Evolution[] => evolutions.value?.
 
 /**
  * 지금 있는 지방에서 할 수 있는 진화인지. 피카츄·아라리·탕구리는 알로라지방에서는 알로라의 모습으로만,
- * 다른 지방에서는 기본 모습으로만 진화함
+ * 다른 지방에서는 기본 모습으로만 진화함. 저녁에 하는 진화(루가루암 황혼의 모습)는 울트라썬·울트라문부터라 썬·문에서는 하지 않음
  */
 export function evolutionHere(species: string, e: Evolution, regionKey: string): boolean {
+  if (e.time === 'dusk') return regionKey !== 'alola-sm'
   if (e.area) return regionKey.startsWith(e.area)
   return !evolutionsOf(species).some((x) => x.area && regionKey.startsWith(x.area) && speciesEntry(x.to)?.base === e.to)
 }

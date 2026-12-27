@@ -31,7 +31,6 @@ export const SHARD_KO: Record<ShardColor, string> = { red: '빨강조각', blue:
 const FREE: TutorCost = {}
 const ULTIMATE = ['frenzy-plant', 'blast-burn', 'hydro-cannon']
 const PLEDGE = ['grass-pledge', 'fire-pledge', 'water-pledge']
-const SPECIAL = ['draco-meteor', 'secret-sword', 'relic-song', 'dragon-ascent', 'volt-tackle']
 
 /** 버전 그룹(PokeAPI id) → 기술별 가르침 정보. 기술 목록에 없으면 default */
 interface VgTutors {
@@ -70,6 +69,19 @@ const ORAS_BP: Record<number, string[]> = {
   12: ['knock-off', 'super-fang', 'dual-chop', 'aqua-tail', 'dragon-pulse', 'seed-bomb', 'heat-wave', 'last-resort', 'hyper-voice', 'foul-play', 'earth-power', 'icy-wind'],
   16: ['endeavor', 'outrage', 'superpower', 'gunk-shot', 'sky-attack', 'focus-punch'],
 }
+// 울트라썬·울트라문 해변의 만타인서핑 접수처와 배틀트리의 BP 가르침. 출처: serebii.net (USUM Move Tutors). 비용이 목록에 없으면 8 BP
+const USUM_BP: Record<number, string[]> = {
+  4: ['snore', 'bind', 'shock-wave', 'covet', 'bug-bite', 'water-pulse'],
+  12: ['last-resort', 'aqua-tail', 'icy-wind', 'seed-bomb', 'laser-focus', 'foul-play', 'super-fang', 'stomping-tantrum', 'earth-power', 'dual-chop', 'heat-wave', 'hyper-voice', 'knock-off', 'dragon-pulse'],
+  16: ['endeavor', 'focus-punch', 'liquidation', 'outrage', 'sky-attack', 'throat-chop', 'gunk-shot', 'superpower'],
+}
+const USUM_TUTORS: { place: string; gate: string; moves: string[] }[] = [
+  { place: '빅웨이브비치', gate: '2번도로', moves: ['snore', 'heal-bell', 'electroweb', 'defog', 'low-kick', 'uproar', 'bind', 'helping-hand', 'shock-wave', 'block', 'last-resort', 'worry-seed', 'covet', 'bug-bite', 'snatch', 'recycle'] },
+  { place: '환대비치', gate: '4번도로', moves: ['iron-tail', 'spite', 'after-you', 'giga-drain', 'synthesis', 'ally-switch', 'signal-beam', 'gravity', 'stealth-rock', 'iron-defense', 'telekinesis', 'magnet-rise', 'bounce', 'role-play', 'fire-punch', 'water-pulse'] },
+  { place: '울라울라비치', gate: '12번도로', moves: ['iron-head', 'aqua-tail', 'pain-split', 'tailwind', 'thunder-punch', 'endeavor', 'focus-punch', 'icy-wind', 'zen-headbutt', 'seed-bomb', 'laser-focus', 'trick', 'drill-run', 'magic-coat', 'ice-punch', 'wonder-room', 'magic-room'] },
+  { place: '배틀트리', gate: '포니험로', moves: ['liquidation', 'gastro-acid', 'foul-play', 'super-fang', 'outrage', 'sky-attack', 'throat-chop', 'stomping-tantrum', 'skill-swap', 'earth-power', 'gunk-shot', 'dual-chop', 'drain-punch', 'heat-wave', 'hyper-voice', 'superpower', 'knock-off', 'dragon-pulse'] },
+]
+const usumBp = (id: string): number => Number(Object.keys(USUM_BP).find((bp) => USUM_BP[+bp]!.includes(id)) ?? 8)
 const shardTutor = (region: string, place: string, gate: string, color: ShardColor, list: Record<string, number>) =>
   Object.fromEntries(Object.entries(list).map(([id, n]) => [id, { region, place, gate, cost: { shards: { [color]: n } } }]))
 
@@ -167,10 +179,15 @@ const VG: Record<number, VgTutors> = {
       ...each(['draco-meteor', 'dragon-ascent'], { region: 'alola-sm', place: '바다민족의 마을 포켓몬센터', gate: '바다민족의 마을', cost: FREE }),
     },
   },
-  // 울트라썬·울트라문: 섬마다 BP 가르침
+  // 울트라썬·울트라문: 해변 세 곳과 배틀트리의 BP 가르침, 나머지는 무료. 출처: serebii.net (USUM Move Tutors)
   18: {
-    default: { region: 'alola-usum', place: '알로라 섬의 기술 가르침', gate: '텐캐럿힐', cost: { bp: 16 } }, // 확인필요 (장소별·비용)
-    moves: each([...ULTIMATE, ...PLEDGE, ...SPECIAL], { region: 'alola-usum', place: '알로라지방 기술 가르침', gate: '텐캐럿힐', cost: FREE }),
+    default: { region: 'alola-usum', place: '배틀트리', gate: '포니험로', cost: { bp: 8 } },
+    moves: {
+      ...Object.fromEntries(USUM_TUTORS.flatMap(({ place, gate, moves }) => moves.map((id): [string, TutorSource] => [id, { region: 'alola-usum', place, gate, cost: { bp: usumBp(id) } }]))),
+      ...each([...ULTIMATE, ...PLEDGE], { region: 'alola-usum', place: '하우올리시티 쇼핑몰', gate: '하우올리시티', cost: FREE }),
+      ...each(['volt-tackle', 'secret-sword', 'relic-song'], { region: 'alola-usum', place: '하노하노리조트', gate: '하노하노비치', cost: FREE }),
+      ...each(['draco-meteor', 'dragon-ascent'], { region: 'alola-usum', place: '바다민족의 마을 포켓몬센터', gate: '바다민족의 마을', cost: FREE }),
+    },
   },
   // 레츠고: 파트너 기술 무료
   19: { default: { region: 'kanto-lgpe', place: '파트너 기술 가르침', gate: '16번도로', cost: FREE } }, // 확인필요 (장소)

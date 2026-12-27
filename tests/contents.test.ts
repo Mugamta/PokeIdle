@@ -114,10 +114,11 @@ describe('콘텐츠의 포켓몬 데이터', () => {
         for (const m of g.mons) if (!m.give || got.has(m.give)) got.add(m.p)
       }
     }
-    // 울트라썬·울트라문·레츠고에서만 얻는 포켓몬은 그 지방을 넣을 때
-    const LATER = ['poipole', 'naganadel', 'stakataka', 'blacephalon', 'zeraora', 'meltan', 'melmetal']
+    // 레츠고에서만 얻는 포켓몬은 그 지방을 넣을 때
+    const LATER = ['meltan', 'melmetal']
     const missing = dexData.value!.index.filter((p) => p.gen <= 7 && !got.has(p.id) && !LATER.includes(p.id)).map((p) => p.id)
     expect(dexLeft('alola-sm')).toEqual([])
+    expect(dexLeft('alola-usum')).toEqual([])
     expect(missing).toEqual([])
     expect(quests.filter(({ region, q }) => !done.has(questKey(region.key, q.id))).map(({ region, q }) => `${region.key} ${q.id}`)).toEqual([])
     expect(gets().filter(({ region, g }) => !met(region.key, g.cond)).map(({ region, g }) => `${region.key} ${g.id}`)).toEqual([])

@@ -8,12 +8,14 @@
 //         'item'  아이템 사용 (item, time 조건)
 //         'cord'  연결의끈 사용 (통신교환 대체). item 이 있으면 그 아이템도 함께 필요(지니고 교환하던 도구)
 //   stat  1 = 공격 > 방어, -1 = 공격 < 방어, 0 = 같음
+//   time  'day' 낮, 'night' 밤, 'dusk' 저녁 (낮이 끝나기 직전. 암멍이 → 루가루암 황혼의 모습)
 //
 // 게임에 없는 조건 처리
 //   · 장소(자기장·이끼바위·얼음바위): 다른 진화 방법이 없으면 원작 최신작 기준 진화의 돌로 대체
 //   · 걸음 수·아름다움·비·거꾸로 들기·파티 조건·멀티플레이: 조건 무시 (레벨 조건만 적용)
 //     단, 같은 포켓몬으로 진화하는 다른 방법이 있으면 그 방법만 사용
 //   · 성별: 성별이 없으므로 무시
+//   · 특성 마이페이스인 암멍이만 황혼의 모습으로 진화: 특성 조건 무시 (시간 조건만)
 //   · 대장의징표(깨써는 대도 3번 격파)·모으령의코인(999개): 아이템 1개 사용으로 대체
 //   · 껍질(아이템 없이 빈 칸) · 지역 폼 전용 · 멜메탈(사탕 400개): 제외
 import { existsSync } from 'node:fs'
@@ -73,6 +75,8 @@ const defaultPokemonIds = new Set(Object.values(defaultPokemon).map((p) => p.id)
 // 도감에 따로 넣은 폼: pokemon_forms id → 포켓몬 id
 const pokemonById = Object.fromEntries(pokemon.map((p) => [p.id, p]))
 const dexForms = Object.fromEntries(forms.filter((f) => f.is_default === '1' && pokemonById[f.pokemon_id]?.identifier in DEX_FORMS).map((f) => [f.id, pokemonById[f.pokemon_id].identifier]))
+// 특성만 다른 모습(도감에 따로 없음) → 진화 전 포켓몬으로 볼 기본 모습
+const ABILITY_FORMS = Object.fromEntries(forms.filter((f) => f.identifier === 'rockruff-own-tempo').map((f) => [f.id, 'rockruff']))
 /** PokeAPI 지방 번호 → 지방 key 앞부분 */
 const AREA = { 7: 'alola' }
 // 기본 포켓몬의 기본 폼
@@ -95,7 +99,7 @@ for (const e of evolutions) {
   const toP = defaultPokemon[to.id]
   if (!fromP || !toP) continue
   // 지역 폼 전용 진화 제외
-  const known = (id) => !set(id) || defaultForms.has(id) || dexForms[id]
+  const known = (id) => !set(id) || defaultForms.has(id) || dexForms[id] || ABILITY_FORMS[id]
   if (!known(e.required_pokemon_form_id) || !known(e.evolved_pokemon_form_id)) continue
   const fromId = dexForms[e.required_pokemon_form_id] ?? fromP.identifier
   const toId = dexForms[e.evolved_pokemon_form_id] ?? toP.identifier
@@ -104,7 +108,7 @@ for (const e of evolutions) {
   const trig = e.evolution_trigger_id
   const evo = { to: toId }
   let ignored = IGNORED.filter((k) => set(e[k]) && e[k] !== '0').length > 0
-  const time = ['day', 'night'].includes(e.time_of_day) ? e.time_of_day : e.time_of_day === 'full-moon' ? 'night' : null
+  const time = ['day', 'night'].includes(e.time_of_day) ? e.time_of_day : e.time_of_day === 'full-moon' ? 'night' : ABILITY_FORMS[e.required_pokemon_form_id] ? e.time_of_day : null
 
   if (trig === '1' || trig === '10') {
     // 레벨업 (도구를 지니고 레벨업 = 그 도구를 사용)

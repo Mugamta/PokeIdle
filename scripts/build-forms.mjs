@@ -35,6 +35,14 @@ const EXTRA_ITEMS = {
 }
 /** 특성으로 전투 중에 바뀌는 모습 → 도감에 있는 모습 (바뀌는 조건은 src/core/gimmicks.ts 의 battleForm) */
 const BATTLE_FORMS = { 'wishiwashi-school': 'wishiwashi-solo', 'minior-red': 'minior-red-meteor', 'darmanitan-zen': 'darmanitan-standard' }
+/**
+ * 이야기의 배틀에서만 보는 모습 (LeagueMon.form). 네크로플러스솔·루나 합체와 울트라버스트는 넣지 않아 플레이어는 쓸 수 없음
+ */
+const STORY_FORMS = {
+  'necrozma-dusk': { base: 'necrozma', ko: '네크로즈마 (황혼의 갈기)' },
+  'necrozma-dawn': { base: 'necrozma', ko: '네크로즈마 (새벽의 날개)' },
+  'necrozma-ultra': { base: 'necrozma', ko: '울트라네크로즈마' },
+}
 /** 메가스톤 없이 기술로 메가진화 */
 const MOVE_MEGA = { 'rayquaza-mega': 'dragon-ascent' }
 
@@ -141,10 +149,10 @@ for (const p of pokemon) {
   }
 }
 
-for (const [id, base] of Object.entries(BATTLE_FORMS)) {
+for (const [id, { base, ko }] of [...Object.entries(BATTLE_FORMS).map(([id, base]) => [id, { base }]), ...Object.entries(STORY_FORMS)]) {
   const p = pokemon.find((x) => x.identifier === id)
   if (!p || !inDex.has(base)) throw new Error(`${id}: 폼 데이터 없음`)
-  forms[id] = { base, kind: 'battle', ko: nameKo[p.species_id], types: typesBy[p.id], stats: statsBy[p.id], ability: Number(abilBy[p.id][0]) }
+  forms[id] = { base, kind: 'battle', ko: ko ?? nameKo[p.species_id], types: typesBy[p.id], stats: statsBy[p.id], ability: Number(abilBy[p.id][0]) }
 }
 
 await writeFile(OUT, JSON.stringify({ forms, abilities: extraAbilities }))

@@ -9,7 +9,7 @@ import type { Weather } from '../core/battle'
 import type { Phase } from '../core/dayNight'
 import { ENCOUNTERS, type EncounterSet } from './encounters'
 import { KANTO_JOHTO_MAP, KANTO_MAP } from './maps/kantoJohto'
-import { LEGACY_REGIONS, LEGACY_RENAMES, LEGACY_V1, LEGACY_V2, LEGACY_V3, LEGACY_V4, LEGACY_V5, LEGACY_V6, LEGACY_V7, LEGACY_V8 } from './legacyStages'
+import { LEGACY_REGIONS, LEGACY_RENAMES, LEGACY_V1, LEGACY_V2, LEGACY_V3, LEGACY_V4, LEGACY_V5, LEGACY_V6, LEGACY_V7, LEGACY_V8, LEGACY_V9 } from './legacyStages'
 import type { RegionMap } from './maps/types'
 
 /** 이전 저장 데이터의 스테이지 이름 → 지금 이름 ("Kindle Road (수상)" → "저녁 노을 길 (수상)") */
@@ -118,37 +118,6 @@ const SINNOH = [
   '귀혼동굴',
   '하드마운틴',
 ]
-const ALOLA = [
-  ...routes(1, 2),
-  '우거진 동굴',
-  ...routes(3),
-  '멜레멜레 화원',
-  '바다연결동굴',
-  '텐캐럿힐',
-  ...routes(4, 5),
-  '잔잔한물가언덕',
-  ...routes(6),
-  '셰이드정글',
-  ...routes(7),
-  '벨라화산공원',
-  ...routes(8),
-  '나시・아일랜드',
-  ...routes(10),
-  '호쿠라니큰산',
-  ...routes(11, 12, 13),
-  '하이나사막',
-  ...routes(14, 15, 16),
-  '울라울라 화원',
-  ...routes(17),
-  '포니들판',
-  '포니옛길',
-  '포니수림',
-  '포니대협곡',
-  '라나키라마운틴',
-  '포니광야',
-  '포니험로',
-  '엔드케이브',
-]
 const GALAR = [
   ...routes(1, 2),
   '화창한 초원',
@@ -223,7 +192,7 @@ const RAW: {
   { key: 'kalos-xy', gens: [6], name: '칼로스지방', version: 'X·Y', unlocks: 'mega' },
   { key: 'hoenn-oras', gens: [6], name: '호연지방', version: '오메가루비·알파사파이어', unlocks: 'mega' },
   { key: 'alola-sm', gens: [7], name: '알로라지방', version: '썬·문', unlocks: 'z' },
-  { key: 'alola-usum', gens: [7], name: '알로라지방', version: '울트라썬·울트라문', unlocks: 'z', stages: ALOLA },
+  { key: 'alola-usum', gens: [7], name: '알로라지방', version: '울트라썬·울트라문', unlocks: 'z' },
   { key: 'kanto-lgpe', gens: [7], name: '관동지방', version: '레츠고! 피카츄·레츠고! 이브이', unlocks: 'mega', stages: KANTO, map: KANTO_MAP },
   { key: 'galar-swsh', gens: [8], name: '가라르지방', version: '소드·실드', unlocks: 'dynamax', stages: GALAR },
   { key: 'sinnoh-bdsp', gens: [8], name: '신오지방', version: '브릴리언트 다이아몬드·샤이닝 펄', stages: SINNOH },
@@ -320,14 +289,14 @@ const stagesOfBase = (key: string, name: string | undefined) =>
  * - stageOrder 1·2 (지방을 작품별로 나누기 전): 관동·성도는 이름이 같은 스테이지로
  *   (관동 → 적·녹·청·피카츄, 성도 → 금·은), 나머지 지방은 해당 지방의 첫 스테이지로
  * - stageOrder 3·4 (버전별 / 구역·조우 방법별 분리 전): 그 스테이지에서 나뉜 스테이지들로 (base 가 같음)
- * - stageOrder 3~5 의 하나지방·3~6 의 칼로스지방·3~7 의 호연지방(오메가루비·알파사파이어)·3~8 의 알로라지방(썬·문) (출현 데이터가 없어 장소 이름만 있던 때): 그 장소의 스테이지들로
+ * - stageOrder 3~5 의 하나지방·3~6 의 칼로스지방·3~7 의 호연지방(오메가루비·알파사파이어)·3~8 의 알로라지방(썬·문)·3~9 의 알로라지방(울트라썬·울트라문) (출현 데이터가 없어 장소 이름만 있던 때): 그 장소의 스테이지들로
  */
 export function migrateLegacyStageId(oldId: string, stageOrder: number): string[] {
   const [r, n] = oldId.split('-').map(Number) as [number, number]
   if (stageOrder >= 3) {
     const key = REGIONS[r - 1]?.key
     const byOrder: Record<number, typeof LEGACY_V3> = { 3: LEGACY_V3, 4: LEGACY_V4 }
-    const names = key ? (byOrder[stageOrder]?.[key] ?? (stageOrder <= 5 ? LEGACY_V5[key] : undefined) ?? (stageOrder <= 6 ? LEGACY_V6[key] : undefined) ?? (stageOrder <= 7 ? LEGACY_V7[key] : undefined) ?? LEGACY_V8[key]) : undefined
+    const names = key ? (byOrder[stageOrder]?.[key] ?? (stageOrder <= 5 ? LEGACY_V5[key] : undefined) ?? (stageOrder <= 6 ? LEGACY_V6[key] : undefined) ?? (stageOrder <= 7 ? LEGACY_V7[key] : undefined) ?? (stageOrder <= 8 ? LEGACY_V8[key] : undefined) ?? LEGACY_V9[key]) : undefined
     if (!key || !names) return [oldId]
     const hit = stagesOfBase(key, renameLegacy(names[n - 1]))
     return hit.length ? hit : [REGIONS[r - 1]!.stages[0]?.id ?? oldId]
@@ -373,9 +342,9 @@ const TERRAIN_RULES: [Terrain, RegExp][] = [
   ['building', /탑|타워|저택|발전소|제철소|게이트|양옥집|하늘기둥|신전|기둥|Pillar|버려진배|고대의 성|하우스|콤비나트|하수도|도개교|뉴보라|래버러토리|원더브리지|호텔|철거지/],
   [
     'cave',
-    /동굴|터널|굴|지하도|탄갱|우물|(?<!풍요의 )사당|챔피언로드|태엽산|해변동혈|고대샛길|야콘로드|땅밑유적|의 방|길잡이의 공간|자이언트홀|달맞이산|은빛산|절구산|천관산(?! 기슭)|유성의 폭포|소용돌이섬|알프의 유적(?! \(바깥\))|Cave|미혹(?!의 숲)|귀혼|신수유적|강철섬|묘원|텐캐럿힐(?! 쪽)|엔드케이브/,
+    /동굴|터널|굴|지하도|탄갱|우물|(?<!풍요의 )사당|챔피언로드|태엽산|해변동혈|고대샛길|야콘로드|땅밑유적|의 방|길잡이의 공간|자이언트홀|달맞이산|은빛산|절구산|천관산(?! 기슭)|유성의 폭포|소용돌이섬|알프의 유적(?! \(바깥\))|Cave|미혹(?!의 숲)|귀혼|신수유적|강철섬|묘원|텐캐럿힐(?! 쪽)|엔드케이브|동굴의 세계/,
   ],
-  ['sand', /사막|해안|비치|Beach|Canyon|대협곡|Valley|리조트데저트/],
+  ['sand', /사막|해안|비치|Beach|Canyon|대협곡|Valley|리조트데저트|절벽의 세계/],
   ['forest', /숲|Forest|Bush|풍요의 사당|자연보호구역|정글(?! 쪽)|포니수림/],
 ]
 
@@ -398,6 +367,8 @@ const SINNOH_WEATHER: Record<string, Weather> = {
   예지호수: 'hail',
   '228번도로': 'sand',
 }
+// 하이나사막은 낮에 햇살이 강하고 저녁부터 모래바람, 라나키라마운틴은 저녁부터 싸라기눈, 17번도로는 늘 비, 나시·아일랜드는 낮에 비 (정해진 시간·날에만 가끔 비가 오는 곳은 뺌)
+const ALOLA_WEATHER: Record<string, PlaceWeather> = { 하이나사막: { day: 'sun', night: 'sand' }, 라나키라마운틴: { night: 'hail' }, '17번도로': 'rain', '나시·아일랜드': { day: 'rain' } }
 const FIELD_WEATHER: Record<string, Record<string, PlaceWeather>> = {
   'hoenn-rs': HOENN_WEATHER,
   'hoenn-e': HOENN_WEATHER,
@@ -407,8 +378,8 @@ const FIELD_WEATHER: Record<string, Record<string, PlaceWeather>> = {
   'unova-b2w2': { 리조트데저트: 'sand' },
   'kalos-xy': { '17번도로': 'hail' }, // 늘 눈보라가 치는 길
   'hoenn-oras': { '111번도로 (사막)': 'sand', '119번도로': 'rain', '120번도로': 'rain' }, // 6세대에는 안개가 배틀 날씨로 나오지 않음
-  // 하이나사막은 낮에 햇살이 강하고 저녁부터 모래바람, 라나키라마운틴은 저녁부터 싸라기눈, 17번도로는 늘 비, 나시·아일랜드는 낮에 비 (정해진 시간·날에만 가끔 비가 오는 곳은 뺌)
-  'alola-sm': { 하이나사막: { day: 'sun', night: 'sand' }, 라나키라마운틴: { night: 'hail' }, '17번도로': 'rain', '나시·아일랜드': { day: 'rain' } },
+  'alola-sm': ALOLA_WEATHER,
+  'alola-usum': ALOLA_WEATHER,
 }
 
 /** 낮·밤의 날씨가 다른 스테이지면 그 둘 (스테이지 목록 표시용) */

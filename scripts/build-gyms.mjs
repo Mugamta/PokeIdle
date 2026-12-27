@@ -149,6 +149,22 @@ const SM_TRIALS = (moon) => [
   trial('vast-poni', 7, '포니대협곡', '드래곤Z', '짜랑고우거', ALL_STATS, { after: ['hapu'] }),
 ]
 
+// 울트라썬·울트라문: 말리화의 시련이 생기고, 하푸우의 큰 시련은 포니대협곡의 시련과 네크로즈마 사건 뒤 나시·아일랜드에서. 첫 시련의 주인 포켓몬만 버전마다 다름
+const USUM_TRIALS = (moon) => [
+  trial('ilima', 1, '우거진 동굴', '노말Z', moon ? '알로라 레트라' : '형사구스', { def: 1 }, { captain: '일리마', pick: moon ? [2, 3] : [0, 1] }),
+  kahuna('hala', 1, '릴리마을', '격투Z', '할라', '섬의 왕', ['ilima']),
+  trial('lana', 2, '잔잔한물가언덕', '물Z', '깨비물거미', { spe: 1 }, { captain: '수련' }),
+  trial('kiawe', 3, '벨라화산공원', '불꽃Z', '알로라 텅구리', { spe: 1 }, { captain: '키아웨' }),
+  trial('mallow', 4, '셰이드정글', '풀Z', '라란티스', { spe: 1 }, { captain: '마오' }),
+  kahuna('olivia', 2, '아칼라외곽', '바위Z', '라이치', '섬의 여왕', ['lana', 'kiawe', 'mallow'], { alias: '생명의 유적' }),
+  trial('sophocles', 5, '호쿠라니큰산', '전기Z', '토게데마루', { def: 1 }, { captain: '마마네', alias: '호쿠라니천문대' }),
+  trial('acerola', 6, '슈퍼·메가싸네 철거지', '고스트Z', '따라큐', ALL_STATS, { captain: '아세로라' }),
+  kahuna('nanu', 3, '말리에시티', '악Z', '나누', '섬의 왕', ['sophocles', 'acerola']),
+  trial('vast-poni', 7, '포니대협곡', '드래곤Z', '짜랑고우거', ALL_STATS, { after: ['nanu'] }),
+  trial('mina', 8, '바다민족의 마을', '페어리Z', '에리본', ALL_STATS, { captain: '말리화', after: ['vast-poni'] }),
+  kahuna('hapu', 4, '나시·아일랜드', '땅Z', '하푸우', '섬의 여왕', ['mina']),
+]
+
 const GYMS = {
   'kanto-rby': ['red-blue', kanto(RBY)],
   'kanto-rby:yellow': ['yellow', kanto(RBY)],
@@ -167,6 +183,8 @@ const GYMS = {
   'hoenn-oras': ['omega-ruby-alpha-sapphire', ORAS_GYMS],
   'alola-sm': ['sun-moon', SM_TRIALS(false)],
   'alola-sm:moon': ['sun-moon', SM_TRIALS(true)],
+  'alola-usum': ['ultra-sun-ultra-moon', USUM_TRIALS(false)],
+  'alola-usum:moon': ['ultra-sun-ultra-moon', USUM_TRIALS(true)],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-league.mjs 와 같음) */

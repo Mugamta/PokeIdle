@@ -8,6 +8,10 @@ export function phaseAt(now: number): Phase {
   return Math.floor(now / PHASE_MS) % 2 === 0 ? 'day' : 'night'
 }
 
+/** 저녁 (루가루암 황혼의 모습): 낮의 마지막 1분. 원작의 오후 5시대 */
+export const DUSK_MS = 60 * 1000
+export const isDusk = (now: number): boolean => phaseAt(now) === 'day' && phaseRemaining(now) <= DUSK_MS
+
 /** 현재 단계가 끝날 때까지 남은 시간(ms) */
 export function phaseRemaining(now: number): number {
   return PHASE_MS - (now % PHASE_MS)

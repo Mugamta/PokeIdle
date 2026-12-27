@@ -7,10 +7,10 @@ import { findTown } from '../src/data/towns'
 describe('체육관 데이터', () => {
   const withGyms = REGIONS.filter((r) => gymsOf(r).length)
 
-  test('리그가 있는 지방은 모두 리그 전 체육관 8곳 (알로라는 시련 7개와 큰 시련 4개)', () => {
+  test('리그가 있는 지방은 모두 리그 전 체육관 8곳 (알로라는 시련 7개와 큰 시련 4개, 울트라썬·울트라문은 말리화의 시련까지 12개)', () => {
     for (const r of REGIONS.filter((r) => leagueOf(r))) {
       if (!isTrialRegion(r)) expect(requiredGyms(r).length, r.key).toBe(8)
-      else expect([requiredGyms(r).filter((g) => g.trial === 'trial').length, requiredGyms(r).filter((g) => g.trial === 'grand').length], r.key).toEqual([7, 4])
+      else expect([requiredGyms(r).filter((g) => g.trial === 'trial').length, requiredGyms(r).filter((g) => g.trial === 'grand').length], r.key).toEqual([r.key === 'alola-usum' ? 8 : 7, 4])
     }
   })
 

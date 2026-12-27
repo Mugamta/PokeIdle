@@ -214,6 +214,8 @@ const ALOLA = [
   [/iki town/i, '릴리마을'],
   [/verdant cavern/i, '우거진 동굴'],
   [/ten carat/i, '텐캐럿힐'],
+  [/sandy cave/i, '해변 동굴'],
+  [/seaward cave/i, '바다연결동굴'],
   [/kala'e/i, '칼라에만'],
   [/melemele sea/i, '멜레멜레해'],
   [/heahea/i, '환대시티'],
@@ -259,6 +261,7 @@ const REGIONS = {
   'kalos-xy': ['xy', 'x-y', KALOS],
   'hoenn-oras': ['omegarubyalphasapphire', 'omega-ruby-alpha-sapphire', HOENN_ORAS],
   'alola-sm': ['sunmoon', 'sun-moon', ALOLA],
+  'alola-usum': ['ultrasunultramoon', 'ultra-sun-ultra-moon', ALOLA],
 }
 
 const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -270,7 +273,7 @@ const ALIAS = { dragonsbreath: 'dragon-breath', softboiled: 'soft-boiled', selfd
 const moveOf = (name) => ALIAS[flat(name)] ?? moveIds.get(flat(name))
 
 /** 비전머신이 없어진 7세대부터는 페이지 이름이 다름 */
-const PAGE = { sunmoon: 'tm' }
+const PAGE = { sunmoon: 'tm', ultrasunultramoon: 'tm' }
 async function page(dir) {
   const name = PAGE[dir] ?? 'tmhm'
   const file = path.join(CACHE, `${dir}_${name}.html`)

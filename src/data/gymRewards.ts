@@ -58,6 +58,7 @@ const ITEM_REWARDS: Record<string, Record<string, string>> = {
     sophocles: 'electrium', acerola: 'ghostium', nanu: 'darkinium', hapu: 'groundium', 'vast-poni': 'dragonium',
   },
 }
+ITEM_REWARDS['alola-usum'] = { ...ITEM_REWARDS['alola-sm'], mina: 'fairium' }
 REWARDS['johto-c'] = REWARDS['johto-gs']!
 REWARDS['hoenn-e'] = REWARDS['hoenn-rs']!
 REWARDS['sinnoh-pt'] = REWARDS['sinnoh-dp']!

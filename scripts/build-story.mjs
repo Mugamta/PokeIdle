@@ -491,6 +491,120 @@ const SM = (() => {
   }
 })()
 
+// ---------- 알로라 (울트라썬·울트라문) ----------
+// 버전마다 상대가 다른 것: 울트라조사대(달스·미린)와 네크로즈마는 둘 다 차례로, 레인보우로켓단의 보스는 울트라썬의 엔트리
+const USUM = (() => {
+  // 자료(Serebii)의 순서는 썬·문과 같음 → [물, 풀, 불꽃] = 플레이어가 불꽃, 물, 풀
+  const byStarter = (id, n) => [n + 1, n + 2, n].map((i) => `${id}_${i}`)
+  const hau = (n) => [t('라이벌', '하우', ...byStarter('HAU', n))]
+  const p = (title, name, ...ids) => t(title, name, ...ids)
+  const g = (page, ...ns) => ns.map((n) => `${page}_${n}`)
+  const skull = (...ids) => grunts('스컬단', ...ids)
+  const rocket = (...ns) => grunts('레인보우로켓단', ...g("TEAMROCKET'SCASTLE", ...ns))
+  const boss = (title, name, n) => p(title, name, `TEAMRAINBOWROCKET_${n}`)
+  const employee = (...ns) => ns.map((n) => t('에테르재단', '직원', `AETHERPARADISE_${n}`))
+  const recon = (n) => [p('울트라조사대', '달스', `ULTRARECONSQUAD_${n}`), p('울트라조사대', '미린', `ULTRARECONSQUAD_${n + 1}`)]
+  const gym = (n) => ['금희', '경희', '공희', '송희', '관장'].map((name, i) => p('체육관오브관동', name, `MALIEGYM_${n + i}`))
+  const trainer = '포켓몬 트레이너'
+  const all = { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }
+  const eevee = (name, species, moves, level = 55) => custom('왕년의 트레이너', name, [{ species, level, iv: 30, moves }])
+  const necrozma = (name, form, level, moves, boost) => custom('빛을 빼앗는 포켓몬', name, [{ species: 'necrozma', form, level, iv: 31, moves, ...(boost && { boost }) }])
+  const gameFreak = (name, level, team) => custom('GAME FREAK', name, Object.entries(team).map(([species, moves]) => ({ species, level, iv: 30, moves })))
+  return {
+    'hau-1': hau(1),
+    'hau-2': hau(4),
+    hauoli: [...skull("HAU'OLICITY_1"), p('캡틴', '일리마', "HAU'OLICITY_2")],
+    'hau-3': hau(7),
+    'recon-1': recon(1),
+    'skull-bigwave': skull('BIGWAVEBEACH_1'),
+    'dexio-sina': [p(trainer, '덱시오', 'HEAHEACITY_1'), p(trainer, '지나', 'HEAHEACITY_2')],
+    'hau-4': hau(10),
+    'skull-paniola': skull('PANIOLATOWN_4'),
+    'gladion-1': [p('스컬단', '글라디오', 'GLADION_1')],
+    'recon-2': recon(3),
+    'skull-route6': skull('ROUTE6_1'),
+    'battle-royal': [t('라이벌', '하우', ...byStarter('HAU', 13)), p('스컬단', '글라디오', 'GLADION_2')],
+    'digletts-tunnel': skull(...g("DIGLETT'STUNNEL", 1, 2)),
+    'hau-5': [t('라이벌', '하우', ...byStarter("DIGLETT'STUNNEL", 3))],
+    'memorial-hill': skull('MEMORIALHILL_1'),
+    'plumeria-1': [p('스컬단 간부', '플루메리', 'TEAMSKULL_1')],
+    'aether-ub': [{ ...p('에테르파라다이스', '울트라비스트', 'AETHERFOUNDATION_1'), boost: { def: 2 } }],
+    'hau-6': hau(16),
+    'kanto-gym': gym(1),
+    'skull-malie': skull('MALIECITY_5'),
+    'guzma-1': [p('스컬단 보스', '구즈마', 'TEAMSKULL_2')],
+    'skull-route10': skull(...g('ROUTE10', 1, 2)),
+    'skull-route15': skull('ROUTE15_1'),
+    'plumeria-2': [p('스컬단 간부', '플루메리', 'TEAMSKULL_3')],
+    'po-town': skull('ROUTE17_2', 'ROUTE17_4', ...g('POTOWN', 2, 5, 6)),
+    'guzma-2': [...skull('SHADYHOUSE_8'), p('스컬단 보스', '구즈마', 'TEAMSKULL_4')],
+    'gladion-2': [p('스컬단', '글라디오', 'GLADION_3')],
+    'aether-invasion': [...employee(1, 5), p('에테르재단 지부장', '자우보', 'AETHERPARADISE_7'), ...employee(10, 13), p('에테르재단 지부장', '자우보', 'AETHERFOUNDATION_2')],
+    'recon-3': recon(5),
+    'guzma-3': [...skull(...g('AETHERPARADISE', 27, 28)), p('스컬단 보스', '구즈마', 'TEAMSKULL_5')],
+    'lusamine-1': [p('에테르재단 대표', '루자미네', 'AETHERFOUNDATION_3')],
+    'skull-poni': skull(...g('ANCIENTPONIPATH', 1, 2)),
+    'recon-4': recon(7),
+    'necrozma-1': [
+      necrozma('네크로즈마 (울트라썬)', 'necrozma-dusk', 50, ['sunsteel-strike', 'morning-sun', 'psycho-cut', 'night-slash']),
+      necrozma('네크로즈마 (울트라문)', 'necrozma-dawn', 50, ['moongeist-beam', 'moonlight', 'psychic', 'power-gem']),
+    ],
+    'ultra-necrozma': [necrozma('울트라네크로즈마', 'necrozma-ultra', 60, ['photon-geyser', 'smart-strike', 'power-gem', 'dragon-pulse'], all)],
+    'mina-petals-1': [p('캡틴', '말리화', 'SEAFOLKVILLAGE_1'), p('캡틴', '일리마', "HAU'OLICEMETERY_1"), p('캡틴', '마오', 'LUSHJUNGLE_2'), p('캡틴', '수련', 'LUSHJUNGLE_1')],
+    'mina-petals-2': [p('등산가', '키아웨의 동료', 'WELAVOLCANOPARK_1'), p('캡틴', '마마네', 'HOKULANIOBSERVATORY_1'), p('섬의 왕', '나누', 'AETHERHOUSE_2')],
+    'gladion-3': [p(trainer, '글라디오', ...byStarter('GLADION', 5))],
+    // 엔딩 후
+    'hala-2': [p('섬의 왕', '할라', 'IKITOWN_5')],
+    'ilima-2': [p('캡틴', '일리마', "HAU'OLICITY_5")],
+    'captains-akala': [p('캡틴', '수련', 'BROOKLETHILL_1'), p('캡틴', '키아웨', 'ROYALAVENUE_5'), p('캡틴', '마오', 'LUSHJUNGLE_3')],
+    'dexio-2': [p(trainer, '덱시오', 'PONIPLAINS_1')],
+    'dexio-3': [p(trainer, '덱시오', 'ROUTE16_1')],
+    'rainbow-gate': [...grunts('레인보우로켓단', ...g('AETHERPARADISE', 30, 33)), boss('에테르재단 지부장', '자우보', 1)],
+    'rainbow-aqua': [...rocket(6, 10), boss('아쿠아단 보스', '아강', 2)],
+    'rainbow-magma': [...rocket(15, 17), boss('마그마단 보스', '마적', 3)],
+    'rainbow-galactic': [...rocket(23, 26), boss('갤럭시단 보스', '태홍', 4)],
+    'rainbow-flare': [...rocket(30, 32), boss('플레어단 보스', '플라드리', 6)],
+    'rainbow-plasma': [boss('플라스마단 보스', '게치스', 8)],
+    'rainbow-giovanni': [boss('레인보우로켓단 보스', '비주기', 10)],
+    'faba-2': [p('에테르재단', '자우보', 'AETHERFOUNDATION_5')],
+    'kanto-gym-2': gym(7),
+    'ryuki-1': [p(trainer, '용규', 'MALIEGYM_12')],
+    'eevee-quest': [
+      eevee('샤미드 사용자', 'vaporeon', ['haze', 'muddy-water', 'last-resort', 'hydro-pump']),
+      eevee('쥬피썬더 사용자', 'jolteon', ['thunder-wave', 'discharge', 'last-resort', 'thunder']),
+      eevee('부스터 사용자', 'flareon', ['smog', 'lava-plume', 'last-resort', 'flare-blitz']),
+      eevee('에브이 사용자', 'espeon', ['morning-sun', 'psychic', 'last-resort', 'power-swap']),
+      eevee('블래키 사용자', 'umbreon', ['moonlight', 'mean-look', 'last-resort', 'guard-swap']),
+      eevee('리피아 사용자', 'leafeon', ['synthesis', 'sunny-day', 'last-resort', 'leaf-blade']),
+      eevee('글레이시아 사용자', 'glaceon', ['mirror-coat', 'hail', 'last-resort', 'blizzard']),
+      eevee('님피아 사용자의 손녀', 'sylveon', ['light-screen', 'moonblast', 'last-resort', 'psych-up'], 54),
+      eevee('이브이 사용자', 'eevee', ['baton-pass', 'double-edge', 'last-resort', 'trump-card'], 57),
+    ],
+    morimoto: [
+      gameFreak('모리모토', 57, {
+        gengar: ['shadow-ball', 'dark-pulse', 'sludge-bomb', 'psychic'],
+        machamp: ['dynamic-punch', 'stone-edge', 'poison-jab', 'dual-chop'],
+        dragonite: ['hurricane', 'draco-meteor', 'thunder', 'blizzard'],
+      }),
+      gameFreak('이와오', 56, {
+        kecleon: ['sucker-punch', 'shadow-claw', 'rock-slide', 'brick-break'],
+        ambipom: ['double-hit', 'dual-chop', 'u-turn', 'aerial-ace'],
+        blissey: ['fire-blast', 'thunder', 'blizzard', 'dazzling-gleam'],
+      }),
+    ],
+    'red-blue': [p(trainer, '레드', 'BATTLETREE_1'), p(trainer, '그린', 'BATTLETREE_2')],
+    'defense-hau': hau(25),
+    'defense-gladion': [p(trainer, '글라디오', ...byStarter('GLADION', 8))],
+    'defense-kukui': [p('포켓몬박사', '쿠쿠이박사', ...['ELITEFOUR_22', 'ELITEFOUR_23', 'ELITEFOUR_21'])],
+    'defense-guzma': [p(trainer, '구즈마', 'TEAMSKULL_7')],
+    'defense-plumeria': [p(trainer, '플루메리', 'TEAMSKULL_8')],
+    'defense-lusamine': [p('에테르재단 대표', '루자미네', 'ELITEFOUR_27')],
+    'defense-hapu': [p('섬의 여왕', '하푸우', 'ELITEFOUR_17')],
+    'defense-sophocles': [p('캡틴', '마마네', 'ELITEFOUR_18')],
+    'defense-ryuki': [p(trainer, '용규', 'ELITEFOUR_15')],
+  }
+})()
+
 const STORY = {
   'kanto-rby': ['red-blue', RBY],
   'johto-gs': ['gold-silver', GSC(false)],
@@ -506,6 +620,7 @@ const STORY = {
   'kalos-xy': ['x-y', XY],
   'hoenn-oras': ['omega-ruby-alpha-sapphire', ORAS],
   'alola-sm': ['sun-moon', SM],
+  'alola-usum': ['ultra-sun-ultra-moon', USUM],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-gyms.mjs 와 같음) */

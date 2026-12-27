@@ -96,8 +96,11 @@ describe('이벤트 데이터', () => {
       for (const id of Object.keys(events))
         for (const t of storyTrainers(key, id)!) {
           if (t.variants.length < 2) continue
-          // 글라디오(썬·문)는 실버디가 지닌 메모리만 다름
-          if (t.variants.every((v) => v.map((m) => m.species).join() === t.variants[0]!.map((m) => m.species).join())) continue
+          // 글라디오는 실버디가 지닌 메모리의 타입으로 고름
+          if (t.name === '글라디오') {
+            expect(t.variants.map((v) => v.find((m) => m.species === 'silvally')!.item), `${key} ${id}`).toEqual(['water-memory', 'grass-memory', 'fire-memory'])
+            continue
+          }
           expect(t.variants, `${key} ${id}`).toHaveLength(3)
           const types = ['벨', '사나', '하우'].includes(t.name) ? ['grass', 'fire', 'water'] : ['water', 'grass', 'fire']
           checked++

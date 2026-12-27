@@ -110,9 +110,9 @@ const HOENN_ORAS: FieldGate[] = [
   { place: '가뭄의 암굴', moves: ['surf'], side: true }, // 120번도로 호수 가운데
 ]
 
-// ---------- 알로라 (썬·문) ----------
+// ---------- 알로라 (썬·문 / 울트라썬·울트라문 같음) ----------
 // 비전 기술 대신 포켓라이드를 씀 (rides.ts: 바위깨기 = 켄타로스 러시, 파도타기 = 라프라스 스윔). 원작에서 길을 막는 것 중 곁길만 넣음
-const ALOLA_SM: FieldGate[] = [
+const ALOLA: FieldGate[] = [
   { place: '1번도로 (텐캐럿힐 쪽)', moves: ['rock-smash'], side: true }, // 길을 막은 큰 바위
   { place: '텐캐럿힐', moves: ['rock-smash'], side: true },
   { place: '칼라에만', moves: ['surf'], side: true }, // 멜레멜레해 너머
@@ -132,7 +132,8 @@ export const FIELD_GATES: Record<string, FieldGate[]> = {
   'unova-b2w2': UNOVA_B2W2,
   'kalos-xy': KALOS_XY,
   'hoenn-oras': HOENN_ORAS,
-  'alola-sm': ALOLA_SM,
+  'alola-sm': ALOLA,
+  'alola-usum': ALOLA,
 }
 
 export const REGION_VGS: Record<string, string[]> = {

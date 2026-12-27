@@ -1,4 +1,4 @@
-// 5~7세대(블랙·화이트, 블랙2·화이트2, X·Y, 오메가루비·알파사파이어, 썬·문) 주요 트레이너 → public/data/trainers/<버전 그룹>.json
+// 5~7세대(블랙·화이트, 블랙2·화이트2, X·Y, 오메가루비·알파사파이어, 썬·문, 울트라썬·울트라문) 주요 트레이너 → public/data/trainers/<버전 그룹>.json
 // 사용: node scripts/build-trainers-serebii.mjs   (--list 를 붙이면 번호·엔트리 목록만 보여 줌)
 //
 // 5세대부터는 디컴파일 자료가 없어 serebii.net 의 관장·사천왕·라이벌·플라스마단 페이지를 읽음 (scripts/.cache/serebii 에 저장해 두고 다시 받지 않음)
@@ -21,12 +21,22 @@ const UNOVA = { gen: 5, dex: 'bw', region: 'unova', grunts: /plasma|shadow|sage|
 const KALOS = { gen: 6, vg: '15', dex: 'xy', region: 'kalos', grunts: /flare|lysandre|xerosic|aliana|bryony|celosia|mable|calem|serena|tierno|trevor|shauna|korrina|sycamore|\baz\b|diantha|cherie|essentia|emma/i }
 const HOENN = { gen: 6, vg: '16', dex: 'xy', region: 'hoenn', grunts: /magma|aqua|maxie|archie|courtney|tabitha|shelly|matt\b|zinnia|steven|wallace|wally|brendan|may\b|lisia|chaz|norman|aarune/i }
 const ALOLA = { gen: 7, region: 'alola', grunts: /skull|guzma|plumeria|gladion|\bhau\b|aether|faba|lusamine|dexio|sina\b|kukui|molayne|looker|nanu|hapu|ilima|colress|ryuki|samson|\bred\b|\bblue\b|cynthia|wally|grimsley/i }
+// 울트라썬·울트라문에만 나오는 상대와 장소 (울트라조사대, 레인보우로켓단, 말리화의 시련, 관동체육관)
+const ULTRA = {
+  ...ALOLA,
+  grunts: new RegExp(`${ALOLA.grunts.source}|rocket|archie|maxie|cyrus|lysandre|ghetsis|giovanni|recon|dulse|zossie|soliera|phyco|mina\\b|\\blana\\b|mallow|kiawe|sophocles|acerola|olivia|\\bhala\\b|hiker david|kahili|kantonian`, 'i'),
+  places: ['bigwavebeach', 'sandycave', 'dividingpeaktunnel', 'heaheabeach', 'pikachuvalley', 'plainsgrotto', "ula'ulabeach", 'shadyhouse', 'altarofthesunne', 'mahalotrail', 'ultramegalopolis', 'megalotower', 'ultraforest', "teamrocket'scastle"],
+}
 const FILES = {
   'black-white': { ...UNOVA, versions: ['black', 'white'], dir: 'blackwhite', pages: ['gyms', 'elitefour', 'cheren', 'bianca', 'plasma', 'strongtrainers'] },
   'black-2-white-2': { ...UNOVA, versions: ['black-2', 'white-2'], dir: 'black2white2', pages: ['gyms', 'elitefour', 'rival', 'teamplasma', 'n', 'strongtrainers'] },
   'x-y': { ...KALOS, versions: ['x', 'y'], dir: 'xy', pages: ['gyms', 'elitefour', 'teamflare', 'az', 'looker'] },
   'omega-ruby-alpha-sapphire': { ...HOENN, versions: ['omega-ruby', 'alpha-sapphire'], dir: 'omegarubyalphasapphire', pages: ['gyms', 'elitefour', 'rival', 'wally', 'aquamagma', 'deltaepisode'] },
   'sun-moon': { ...ALOLA, dex: 'sm', section: 'sm', versions: ['sun', 'moon'], dir: 'sunmoon', pages: ['islandtrials', 'grandtrials', 'elitefour', 'hau', 'gladion', 'teamskull', 'aetherfoundation', 'ultrabeasts', 'specialbattle'] },
+  'ultra-sun-ultra-moon': {
+    ...ULTRA, dex: 'sm', section: 'usum', versions: ['ultra-sun', 'ultra-moon'], dir: 'ultrasunultramoon',
+    pages: ['islandtrials', 'grandtrials', 'elitefour', 'hau', 'gladion', 'teamskull', 'aetherfoundation', 'ultrareconsquad', 'teamrainbowrocket', 'maliegym'],
+  },
 }
 
 const PLACES = {
@@ -56,7 +66,7 @@ const PLACES = {
 const json = async (f) => JSON.parse(await readFile(path.join(DEX, f), 'utf8'))
 const species = new Map()
 /** 그림 이름의 뒷부분 → 도감에 따로 있는 모습 */
-const FORMS = { '741-p': 'oricorio-pom-pom', '741-pau': 'oricorio-pau', '741-s': 'oricorio-sensu', '745-m': 'lycanroc-midnight' }
+const FORMS = { '741-p': 'oricorio-pom-pom', '741-pau': 'oricorio-pau', '741-s': 'oricorio-sensu', '745-m': 'lycanroc-midnight', '745-d': 'lycanroc-dusk' }
 for (const p of await json('index.json')) {
   if (!species.has(p.num)) species.set(p.num, p)
   if (p.area === 'alola') species.set(`${p.num}-a`, p)
@@ -106,7 +116,8 @@ function lastMoves(table, num, level) {
 /** 한 트레이너 표 → 엔트리 */
 function parseTable(html, where, dex, table) {
   const icons = [...html.matchAll(new RegExp(`<a href="/pokedex-${dex}/(\\d+)\\.shtml"><img src="([^"]*)"`, 'g'))]
-  const nums = icons.map((m) => +m[1])
+  // 링크가 다른 포켓몬으로 걸린 곳이 있어 그림의 번호를 씀 (울트라썬·울트라문 짜랑고우거의 동료 음번)
+  const nums = icons.map((m) => +(m[2].match(/(\d{3})(?:-[a-z0-9]+)?\.png$/)?.[1] ?? m[1]))
   const forms = icons.map((m) => m[2].match(/\d+-([a-z]+)\.png$/)?.[1])
   const levels = [...html.matchAll(/Level\s*(\d+)/g)].map((m) => +m[1])
   const abils = [...html.matchAll(/\/abilitydex\/([a-z0-9]+)\.shtml/g)].map((m) => m[1])
@@ -153,10 +164,10 @@ function ofSection(html, section) {
 }
 
 const list = process.argv.includes('--list')
-for (const [file, { gen, vg, dex, region, grunts, versions, dir, pages, section }] of Object.entries(FILES)) {
+for (const [file, { gen, vg, dex, region, grunts, versions, dir, pages, section, places = [] }] of Object.entries(FILES)) {
   const trainers = []
   const table = vg && (await levelMoves(vg))
-  for (const [from, name] of [...pages.map((p) => [dir, p]), ...PLACES[region].map((p) => [`pokearth/${region}`, p])]) {
+  for (const [from, name] of [...pages.map((p) => [dir, p]), ...[...PLACES[region], ...places].map((p) => [`pokearth/${region}`, p])]) {
     const place = from !== dir
     const html = ofSection(await page(from, name), place && section)
     let n = 0

@@ -19,8 +19,8 @@ import { DEX_FORMS } from './dex-forms.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE = path.join(ROOT, 'scripts', '.cache', 'sprites')
-/** Showdown 의 기본 이름이 다른 모습의 도트인 것 (메테노: 기본 이름이 빨강 코어) */
-const SD_NAMES = { 'minior-red-meteor': 'minior-meteor', 'minior-red': 'minior' }
+/** Showdown 의 이름이 다른 것 (메테노: 기본 이름이 빨강 코어, 네크로즈마: 황혼의 갈기 Dusk Mane·새벽의 날개 Dawn Wings) */
+const SD_NAMES = { 'minior-red-meteor': 'minior-meteor', 'minior-red': 'minior', 'necrozma-dusk': 'necrozma-duskmane', 'necrozma-dawn': 'necrozma-dawnwings' }
 const OUT_IMG = path.join(ROOT, 'public', 'sprites')
 const OUT_JSON = path.join(ROOT, 'public', 'data', 'sprites.json')
 const CREDITS_MD = path.join(ROOT, 'CREDITS.md')
@@ -250,7 +250,7 @@ async function main() {
     if (!p) continue
     const list = (variants[id] = [])
     formNum.set(id, p.num)
-    const suffix = id.match(/-(mega(?:-[xyz])?|primal|school|red|zen)$/)[1].replace(/-/g, '_') // mega, mega_x, primal (전투 중에 바뀌는 모습: school, red, zen)
+    const suffix = id.match(/-(mega(?:-[xyz])?|primal|school|red|zen|dusk|dawn|ultra)$/)[1].replace(/-/g, '_') // mega, mega_x, primal (전투 중에 바뀌는 모습: school, red, zen / 네크로즈마: dusk, dawn, ultra)
     const pmdName = suffix.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join('_') // Mega, Mega_X, Primal
     const n4 = String(p.num).padStart(4, '0')
     const sub = Object.entries(tracker[n4]?.subgroups ?? {}).find(([, g]) => g.name === pmdName)

@@ -447,6 +447,13 @@ const ALOLA_SM = [
   ['포니대협곡', 'vast-poni-canyon'],
   ['라나키라마운틴', 'mount-lanakila'],
 ]
+/** 울트라썬·울트라문: 새 장소(해변 동굴·경계터널)가 있고, 라나키라마운틴 산기슭은 카푸마을에서 바로 감. 울라울라비치(썬·문의 울라울라 뒤쪽 해안)에는 풀숲·물가 출현이 없음 */
+const ALOLA_USUM = ALOLA_SM.filter(([ko]) => ko !== '울라울라 뒤쪽 해안').flatMap((s) => {
+  if (s[0] === '우거진 동굴') return [['해변 동굴', 'sandy-cave'], s] // 하우올리시티 옆 빅웨이브비치
+  if (s[0] === '8번도로') return [['경계터널', 'dividing-peak-tunnel'], s] // 7번도로 ↔ 8번도로
+  if (s[0] === '카푸마을') return [s, ['라나키라마운틴 (산기슭)', 'mount-lanakila-foot']]
+  return [s]
+})
 /** 엔딩 후에 길이 열리는 포니섬 안쪽 */
 const ALOLA_SM_POST = [
   ['포니수림', 'poni-grove'],
@@ -455,6 +462,14 @@ const ALOLA_SM_POST = [
   ['엔드케이브', 'resolution-cave'],
   ['포니해안', 'poni-coast'],
   ['포니험로', 'poni-gauntlet'],
+]
+/** 울트라워프라이드로 가는 울트라스페이스제로 (Lv.60): 홀의 색마다 다른 세계 */
+const ALOLA_USUM_POST = [
+  ...ALOLA_SM_POST,
+  ['울트라스페이스제로 (절벽의 세계)', 'ultra-space-cliff'], // 빨간 홀
+  ['울트라스페이스제로 (물의 세계)', 'ultra-space-water'], // 파란 홀
+  ['울트라스페이스제로 (평지의 세계)', 'ultra-space-plain'], // 초록 홀
+  ['울트라스페이스제로 (동굴의 세계)', 'ultra-space-cave'], // 노란 홀
 ]
 
 /**
@@ -481,4 +496,5 @@ export const GROUPS = [
   { key: 'kalos-xy', versions: ['x', 'y'], vg: 'x-y', byLevel: true, stages: [...KALOS, ...KALOS_POST] },
   { key: 'hoenn-oras', versions: ['omega-ruby', 'alpha-sapphire'], vg: 'omega-ruby-alpha-sapphire', byLevel: true, stages: [...HOENN_ORAS, ...HOENN_ORAS_POST] },
   { key: 'alola-sm', versions: ['sun', 'moon'], vg: 'sun-moon', byLevel: true, road: '라나키라마운틴', stages: [...ALOLA_SM, ...ALOLA_SM_POST] },
+  { key: 'alola-usum', versions: ['ultra-sun', 'ultra-moon'], vg: 'ultra-sun-ultra-moon', byLevel: true, road: '라나키라마운틴', stages: [...ALOLA_USUM, ...ALOLA_USUM_POST] },
 ]

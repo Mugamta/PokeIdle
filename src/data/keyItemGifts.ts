@@ -188,8 +188,8 @@ const HOENN_ORAS: KeyItemGift[] = [
   hm('waterfall', { town: '루네시티' }, '체육관 관장 윤진', '각성의 사당', '원작: 루네 체육관을 이긴 뒤'),
 ]
 
-// 알로라 (썬·문). 비전머신이 없고 포켓라이드가 그 일을 함. 출처: serebii.net (SM Poké Ride, Fishing)
-const ALOLA_SM: KeyItemGift[] = [
+// 알로라 (썬·문 / 울트라썬·울트라문 같음). 비전머신이 없고 포켓라이드가 그 일을 함. 출처: serebii.net (SM·USUM Poké Ride, Fishing)
+const ALOLA: KeyItemGift[] = [
   { item: 'ride-tauros', town: '릴리마을', npc: '섬의 왕 할라', gate: '3번도로', note: '원작: 할라의 큰 시련을 끝낸 뒤' },
   { item: 'ride-lapras', stage: '잔잔한물가언덕', npc: '캡틴 수련', gate: '잔잔한물가언덕' },
   { item: 'super-rod', stage: '잔잔한물가언덕', npc: '캡틴 수련', gate: '잔잔한물가언덕', note: '원작의 낚싯대는 한 종류뿐이라 이 게임에서는 대단한낚싯대로 받음 · 원작: 시련을 끝낸 뒤' },
@@ -212,8 +212,9 @@ export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'unova-b2w2': UNOVA_B2W2,
   'kalos-xy': KALOS_XY,
   'hoenn-oras': HOENN_ORAS,
-  'alola-sm': ALOLA_SM,
-  // 울트라썬·울트라문 이후: 출현 데이터가 없어 낚싯대는 쓸 곳이 없으므로 자전거만
+  'alola-sm': ALOLA,
+  'alola-usum': ALOLA,
+  // 출현 데이터가 아직 없어 낚싯대는 쓸 곳이 없으므로 자전거만
   'galar-swsh': [
     { item: 'bicycle', stage: '5번도로', npc: '다리 위에서 도와준 사람', gate: '5번도로', note: '원작: 로토무자전거 (9번도로에서 물 위를 달리게 개조)' },
   ],

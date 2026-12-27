@@ -6,7 +6,7 @@ import { speciesOf } from '../core/battle'
 import { leagueLineup, leagueOf, leagueRequiredStages, leaguesOf, requiredLeagueRegion } from '../data/league'
 import { findStage, roadOf, type Region } from '../data/stages'
 import { badgeId, gymFoe, isTrialRegion, requiredGyms } from '../data/gyms'
-import { pickVariant, useGameStore } from '../stores/game'
+import { useGameStore } from '../stores/game'
 import HpBar from './HpBar.vue'
 import PokeSprite from './PokeSprite.vue'
 
@@ -41,7 +41,7 @@ const variant = computed(() => {
   const champ = trainers.value[trainers.value.length - 1]
   if (!champ) return 0
   if (game.league?.region === home.value?.key) return game.league!.variant
-  return pickVariant(champ, game.party[0]?.species)
+  return game.leagueVariant(home.value!.key, champ)
 })
 const teamOf = (i: number) => {
   const t = trainers.value[i]!

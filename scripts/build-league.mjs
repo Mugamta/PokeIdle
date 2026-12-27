@@ -33,6 +33,15 @@ const SM = [
   elite('ELITEFOUR_4', '카일리'),
   { ids: ['ELITEFOUR_6', 'ELITEFOUR_7', 'ELITEFOUR_5'], name: '쿠쿠이박사', title: '포켓몬박사', iv: 30, champion: true },
 ]
+// 울트라썬·울트라문: 멀레인이 사천왕이 되고, 챔피언 자리에서 하우와 첫 챔피언을 정하는 승부
+const USUM = [
+  elite('ELITEFOUR_1', '멀레인'),
+  elite('ELITEFOUR_2', '라이치'),
+  elite('ELITEFOUR_3', '아세로라'),
+  elite('ELITEFOUR_4', '카일리'),
+  // 하우는 플레이어에게 약한 스타팅을 가짐 → byStarter: 플레이어가 [불꽃, 물, 풀] 을 고름
+  { ids: ['ELITEFOUR_6', 'ELITEFOUR_7', 'ELITEFOUR_5'], name: '하우', title: '포켓몬 트레이너', iv: 30, champion: true, byStarter: true },
+]
 
 // [작품 파일, [트레이너 id 또는 id 목록(스타팅별 변형)] ]
 const LEAGUES = {
@@ -99,6 +108,8 @@ const LEAGUES = {
   // 쿠쿠이박사는 플레이어의 스타팅에 유리한 포켓몬을 가짐 → [물, 풀, 불꽃]
   'alola-sm': ['sun-moon', SM],
   'alola-sm:moon': ['sun-moon', SM],
+  'alola-usum': ['ultra-sun-ultra-moon', USUM],
+  'alola-usum:moon': ['ultra-sun-ultra-moon', USUM],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 */
@@ -131,6 +142,7 @@ for (const [key, [file, ids]] of Object.entries(LEAGUES)) {
       title: x.title ?? t.classKo ?? t.class,
       champion: x.champion ?? /champion/i.test(t.class),
       ...(x.heal && { heal: true }),
+      ...(x.byStarter && { byStarter: true }),
       variants: list.map((v) => v.team.map((m) => mon(v, m, x.iv))),
     }
   })

@@ -7,6 +7,7 @@
 // - 그림자(흔들리는 풀숲·덤불, 하늘, 물보라), 낚시 포인트의 거품, 나무열매나무, 쫓아가면 만나는 꼬시레 → 가끔 생기는 자리 (build-encounters.mjs 의 SPOT_METHODS)
 // - 난입 배틀에서만 나오는 포켓몬도 가끔 생기는 자리와 같이 다룸. 날씨가 있어야 난입하는 포켓몬은 성립하지 않는 조건으로 넣음 → 특수 출현 0.1%
 // - 섬스캔·고정 심볼·선물·교환은 콘텐츠 목록(src/data/contents.ts)에 있어 뺌
+// - 울트라스페이스제로는 출현표가 아니라 한 마리씩 서 있는 포켓몬 목록이라 ULTRA_WILDS 에 직접 적음 (전설의 포켓몬은 콘텐츠 목록)
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -35,7 +36,7 @@ const SOS = { walk: 'sos-walk', surf: 'surf-spots', 'super-rod': 'super-rod-spot
 /** 도감에 따로 있는 모습의 그림 이름 → 포켓몬 id. 여기 없는 모습(플라베베의 꽃 색 등)은 기본 모습으로 */
 const FORMS = { '741-p': 'oricorio-pom-pom', '741-pau': 'oricorio-pau', '741-s': 'oricorio-sensu', '745-m': 'lycanroc-midnight', '745-d': 'lycanroc-dusk' }
 
-/** 구역 이름(anchor)·최저 레벨 → 구역 slug. '' 이면 장소와 같은 구역, null 이면 뺌 (다른 장소로 나눈 곳) */
+/** 구역 이름(anchor)·최저 레벨·버전 → 구역 slug. '' 이면 장소와 같은 구역, null 이면 뺌 (다른 장소로 나눈 곳) */
 const same = () => ''
 const PLACES = {
   // 1번도로의 남쪽(텐캐럿힐 앞)은 레벨이 높음 (타우로스를 타고 바위를 부수어야 갈 수 있음)
@@ -77,13 +78,25 @@ const PLACES = {
   'seafolk-village': ['seafolkvillage'],
   'ancient-poni-path': ['ancientponipath'],
   'vast-poni-canyon': ['vastponicanyon', (a) => ({ inside: 'inside', '2f': 'inside', '2fdeep': 'inside', '3f': 'inside', b1f: 'b1f', top: 'outside', undertree: 'outside' })[a]],
-  'mount-lanakila': ['mountlanakila', (a) => ({ '': 'mountainside', mountainside: 'mountainside', 'mid-point': 'mountainside', outside: 'mountainside', cave: 'cave', westroom: 'cave' })[a]],
+  // 울트라썬·울트라문은 산기슭의 레벨이 낮고, 카푸마을에서 바로 갈 수 있음 (썬·문은 리그 직전)
+  'mount-lanakila-foot': ['mountlanakila', (a, _, v) => (a === '' && v.startsWith('ultra') ? '' : null)],
+  'mount-lanakila': ['mountlanakila', (a, _, v) => ({ '': v.startsWith('ultra') ? null : 'mountainside', mountainside: 'mountainside', 'mid-point': 'mountainside', outside: 'mountainside', cave: 'cave', westroom: 'cave' })[a]],
   'poni-grove': ['ponigrove'],
   'poni-plains': ['poniplains'],
   'poni-meadow': ['ponimeadow'],
   'resolution-cave': ['resolutioncave', same],
   'poni-coast': ['ponicoast'],
   'poni-gauntlet': ['ponigauntlet'],
+  // 울트라썬·울트라문에서 새로 생긴 곳. 경계터널은 풀숲이 없고 켈리몬·꼬시레만 튀어나옴 (나무열매나무만 있는 나무열매 밭·울라울라비치는 뺌)
+  'sandy-cave': ['sandycave'],
+  'dividing-peak-tunnel': ['dividingpeaktunnel', same, { 'chase-ambush': 'rustling-bush-ambush' }],
+}
+/** 울트라스페이스제로: 홀의 색(세계)마다 다섯 마리 중 하나가 서 있음. 두 버전이 같음 */
+const ULTRA_WILDS = {
+  'ultra-space-cliff': ['swellow', 'altaria', 'yanmega', 'sigilyph', 'swanna'],
+  'ultra-space-water': ['quagsire', 'lombre', 'floatzel', 'stunfisk', 'barbaracle'],
+  'ultra-space-plain': ['nuzleaf', 'grumpig', 'drapion', 'audino', 'heliolisk'],
+  'ultra-space-cave': ['magcargo', 'medicham', 'hippowdon', 'abomasnow', 'crustle'],
 }
 
 async function page(name) {
@@ -106,7 +119,6 @@ function speciesOf(num, form) {
   const base = dex.get(num)
   const id = FORMS[`${num}-${form}`] ?? (form === 'a' ? `${base.id}-alola` : base.id)
   if (byId.has(id)) return byId.get(id)
-  if (form === 'd') return base // 황혼의 모습은 아직 도감에 없음
   throw new Error(`도감에 없는 모습: ${num}-${form}`)
 }
 
@@ -153,10 +165,11 @@ const result = { locations: {}, species: {} }
 const info = new Map((await readFile(path.join(ROOT, '.cache', 'csv', 'pokemon_species.csv'), 'utf8')).trim().split(/\r?\n/).slice(1).map((l) => l.split(',')).map((c) => [+c[0], c]))
 const cols = (await readFile(path.join(ROOT, '.cache', 'csv', 'pokemon_species.csv'), 'utf8')).split(/\r?\n/)[0].split(',')
 const flag = (num, key) => info.get(num)[cols.indexOf(key)] === '1'
-for (const [slug, [name, rename = (a) => a]] of Object.entries(PLACES)) {
+for (const [slug, [name, rename = (a) => a, methods = {}]] of Object.entries(PLACES)) {
   let list = rows(await page(name), name)
+  for (const r of list) r.method = methods[r.method] ?? r.method
   for (const r of list) {
-    const label = rename(r.area, r.min)
+    const label = rename(r.area, r.min, r.version)
     if (label === undefined) throw new Error(`${name}: 구역 이름 없음 "${r.area}"`)
     r.label = label
   }
@@ -176,6 +189,14 @@ for (const [slug, [name, rename = (a) => a]] of Object.entries(PLACES)) {
   }
   result.locations[slug] = out
   if (process.argv.includes('--list')) console.log(slug, [...new Set(out.map((r) => `${r.area.slice(slug.length)}|${r.method}`))].join(' '))
+}
+for (const [slug, mons] of Object.entries(ULTRA_WILDS)) {
+  result.locations[slug] = mons.flatMap((id) => {
+    const p = byId.get(id)
+    if (!p) throw new Error(`${slug}: 도감에 없는 포켓몬 ${id}`)
+    result.species[id] = { num: p.num, ko: p.ko, legendary: false, captureRate: p.capture }
+    return ['ultra-sun', 'ultra-moon'].map((version) => ({ area: slug, pokemon: id, version, method: slug === 'ultra-space-water' ? 'surf' : 'walk', min: 60, max: 60, chance: 20, conditions: [] }))
+  })
 }
 /** 난입 배틀 전용인지 볼 때 함께 보는 방법 (낚시와 거품은 한 물가) */
 function kindOf(m) {

@@ -187,12 +187,12 @@ const foe = computed(() => {
   const e = game.enemy ?? fallen.value
   if (!e) return null
   const info = hpInfo(e.species, e.level, e.ivs, e.evs ?? [0, 0, 0, 0, 0, 0], e.nature, e.hp)
-  // 트레이너의 메가진화한 포켓몬
+  // 트레이너의 메가진화한 포켓몬. 스토리의 네크로즈마(kind 'battle')는 트레이너 없이 그 자신이 상대라 이름표를 붙이지 않음
   const form = e.form ? formOf(e.form) : undefined
   if (info && form) info.name = form.ko
   // 특성으로 바뀐 모습 (군집의 모습 등)
   const now = info ? battleForm({ species: e.species, ability: e.ability, level: e.level, hp: info.hp }, info.max) : undefined
-  return { enemy: e, info, sprite: form?.id ?? now?.id ?? e.species, mega: !!form }
+  return { enemy: e, info, sprite: form?.id ?? now?.id ?? e.species, mega: !!form && form.kind !== 'battle', itself: form?.kind === 'battle' }
 })
 const foeFallen = computed(() => !game.enemy && !!fallen.value)
 /** 상대 기술 (강화상점 상대 기술 표시 개선, HP 바 아래). 2단계면 남은 PP까지
@@ -285,7 +285,7 @@ const foeItem = computed(() => {
       <div class="box foe-box">
         <div class="line">
           <span v-if="foe.enemy.trainer?.title === TOTEM" class="boss-tag" :title="isTotem(foe.enemy) ? TOTEM : '주인 포켓몬이 부른 동료'">{{ isTotem(foe.enemy) ? '주인' : '동료' }}</span>
-          <span v-else-if="foe.enemy.trainer" class="boss-tag" :title="`${foe.enemy.trainer.title} ${foe.enemy.trainer.name}의 포켓몬`">{{ foe.enemy.trainer.name }}</span>
+          <span v-else-if="foe.enemy.trainer && !foe.itself" class="boss-tag" :title="`${foe.enemy.trainer.title} ${foe.enemy.trainer.name}의 포켓몬`">{{ foe.enemy.trainer.name }}</span>
           <span v-else-if="foe.enemy.boss" class="boss-tag">BOSS</span>
           <span
             v-else
