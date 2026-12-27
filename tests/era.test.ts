@@ -170,6 +170,8 @@ describe('세대 규칙', () => {
     expect(game.eraGen).toBe(6)
     // 리그가 있는 지방을 모두 제패하면 마지막 리그 세대 + 1
     game.leagueCleared.push('kalos-xy')
+    expect(game.eraGen).toBe(6)
+    game.leagueCleared.push('hoenn-oras')
     expect(game.eraGen).toBe(7)
   })
 

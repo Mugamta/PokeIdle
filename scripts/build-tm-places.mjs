@@ -91,6 +91,25 @@ const HOENN = [
   [/dewford/i, '무로마을'],
   [/aqua hideout|magma hideout/i, '해안시티'],
 ]
+// 오메가루비·알파사파이어 (뉴보라의 부탁을 들어주고 받는 10만볼트는 이벤트 보상: contents.ts)
+const HOENN_ORAS = [
+  [/new mauville mission/i, null],
+  [/sea mauville/i, '씨보라'],
+  [/ss tidal/i, null], // 엔딩 후
+  [/mirage island/i, '환상섬'],
+  [/mirage forest/i, '환상숲'],
+  [/mirage cave/i, '환상동굴'],
+  [/mirage mountain/i, '환상산'],
+  [/sky pillar/i, '하늘기둥'],
+  [/battle resort/i, '배틀리조트'],
+  [/scorched slab/i, '가뭄의 암굴'],
+  [/jagged pass/i, '울퉁불퉁산길'],
+  [/mt\. chimney/i, '112번도로'], // 굴뚝산 (로프웨이)
+  [/lavaridge/i, '용암마을'],
+  [/mossdeep/i, '이끼시티'],
+  [/ever grande/i, '그랜드시티'],
+  ...HOENN,
+]
 const SINNOH = [
   [/exchange at fight area|battle tower pri[cz]e/i, null],
   [/oreburgh gate/i, '무쇠게이트'],
@@ -200,6 +219,7 @@ const REGIONS = {
   'unova-bw': ['blackwhite', 'black-white', UNOVA],
   'unova-b2w2': ['black2white2', 'black-2-white-2', UNOVA],
   'kalos-xy': ['xy', 'x-y', KALOS],
+  'hoenn-oras': ['omegarubyalphasapphire', 'omega-ruby-alpha-sapphire', HOENN_ORAS],
 }
 
 const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '')

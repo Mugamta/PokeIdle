@@ -28,6 +28,7 @@ const wanted = new Map()
 for (const g of GROUPS)
   for (const [, slugs] of g.stages)
     for (const slug of [slugs].flat()) {
+      if (slug.startsWith('oras-')) continue // serebii에서 읽음 (fetch-encounters-serebii.mjs)
       if (!wanted.has(slug)) wanted.set(slug, new Set())
       g.versions.forEach((v) => wanted.get(slug).add(v))
     }

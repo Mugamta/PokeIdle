@@ -5242,5 +5242,344 @@
     ]
    ]
   }
+ ],
+ "hoenn-oras": [
+  {
+   "id": "ELITEFOUR_1",
+   "name": "혁진",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "mightyena",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "swagger",
+       "take-down",
+       "sucker-punch",
+       "crunch"
+      ]
+     },
+     {
+      "species": "shiftry",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "fake-out",
+       "feint-attack",
+       "extrasensory",
+       "leaf-blade"
+      ]
+     },
+     {
+      "species": "cacturne",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "leech-seed",
+       "payback",
+       "needle-arm",
+       "spiky-shield"
+      ]
+     },
+     {
+      "species": "sharpedo",
+      "level": 50,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "poison-fang",
+       "aqua-jet",
+       "slash"
+      ]
+     },
+     {
+      "species": "absol",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "aerial-ace",
+       "night-slash",
+       "psycho-cut",
+       "slash"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_2",
+   "name": "회연",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "dusclops",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "shadow-punch",
+       "confuse-ray",
+       "curse",
+       "future-sight"
+      ]
+     },
+     {
+      "species": "banette",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "spite",
+       "will-o-wisp",
+       "feint-attack"
+      ]
+     },
+     {
+      "species": "sableye",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "shadow-claw",
+       "foul-play",
+       "power-gem",
+       "fake-out"
+      ]
+     },
+     {
+      "species": "banette",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "grudge",
+       "toxic",
+       "psychic"
+      ]
+     },
+     {
+      "species": "dusknoir",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "hex",
+       "fire-punch",
+       "ice-punch",
+       "thunder-punch"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_3",
+   "name": "미혜",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "glalie",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "light-screen",
+       "ice-shard",
+       "hail",
+       "crunch"
+      ]
+     },
+     {
+      "species": "froslass",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "confuse-ray",
+       "blizzard",
+       "hail",
+       "ominous-wind"
+      ]
+     },
+     {
+      "species": "glalie",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "protect",
+       "ice-shard",
+       "hail",
+       "freeze-dry"
+      ]
+     },
+     {
+      "species": "froslass",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "draining-kiss",
+       "blizzard",
+       "hail",
+       "shadow-ball"
+      ]
+     },
+     {
+      "species": "walrein",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "surf",
+       "body-slam",
+       "blizzard",
+       "sheer-cold"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_4",
+   "name": "권수",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "altaria",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "aerial-ace",
+       "cotton-guard",
+       "dragon-pulse",
+       "moonblast"
+      ]
+     },
+     {
+      "species": "flygon",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "earthquake",
+       "dragon-claw",
+       "rock-slide",
+       "supersonic"
+      ]
+     },
+     {
+      "species": "kingdra",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "dragon-pulse",
+       "surf",
+       "yawn",
+       "ice-beam"
+      ]
+     },
+     {
+      "species": "flygon",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "flamethrower",
+       "boomburst",
+       "dragon-pulse",
+       "screech"
+      ]
+     },
+     {
+      "species": "salamence",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "dragon-rush",
+       "zen-headbutt",
+       "crunch",
+       "thunder-fang"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_5",
+   "name": "성호",
+   "title": "챔피언",
+   "champion": true,
+   "variants": [
+    [
+     {
+      "species": "skarmory",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "toxic",
+       "aerial-ace",
+       "spikes",
+       "steel-wing"
+      ]
+     },
+     {
+      "species": "claydol",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "reflect",
+       "light-screen",
+       "extrasensory",
+       "earth-power"
+      ]
+     },
+     {
+      "species": "aggron",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "stone-edge",
+       "earthquake",
+       "iron-tail",
+       "dragon-claw"
+      ]
+     },
+     {
+      "species": "cradily",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "giga-drain",
+       "ancient-power",
+       "sludge-bomb",
+       "confuse-ray"
+      ]
+     },
+     {
+      "species": "armaldo",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "x-scissor",
+       "rock-blast",
+       "metal-claw",
+       "crush-claw"
+      ]
+     },
+     {
+      "species": "metagross",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "bullet-punch",
+       "zen-headbutt",
+       "meteor-mash",
+       "giga-impact"
+      ],
+      "item": "metagrossite"
+     }
+    ]
+   ]
+  }
  ]
 }

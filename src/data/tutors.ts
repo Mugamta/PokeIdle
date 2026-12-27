@@ -64,6 +64,12 @@ const B2W2_GREEN: Record<string, number> = {
   'worry-seed': 6, 'gastro-acid': 6, 'helping-hand': 8, 'after-you': 8, 'magic-room': 8, 'wonder-room': 8, spite: 8, recycle: 10, trick: 10,
   'stealth-rock': 10, outrage: 10, endeavor: 10, 'sleep-talk': 10, 'skill-swap': 10, snatch: 10,
 }
+// 오메가루비·알파사파이어 배틀리조트의 BP 가르침. 출처: serebii.net (ORAS Move Tutors). 목록에 없으면 8 BP
+const ORAS_BP: Record<number, string[]> = {
+  4: ['bind', 'snore', 'water-pulse', 'shock-wave', 'bug-bite', 'covet'],
+  12: ['knock-off', 'super-fang', 'dual-chop', 'aqua-tail', 'dragon-pulse', 'seed-bomb', 'heat-wave', 'last-resort', 'hyper-voice', 'foul-play', 'earth-power', 'icy-wind'],
+  16: ['endeavor', 'outrage', 'superpower', 'gunk-shot', 'sky-attack', 'focus-punch'],
+}
 const shardTutor = (region: string, place: string, gate: string, color: ShardColor, list: Record<string, number>) =>
   Object.fromEntries(Object.entries(list).map(([id, n]) => [id, { region, place, gate, cost: { shards: { [color]: n } } }]))
 
@@ -138,10 +144,18 @@ const VG: Record<number, VgTutors> = {
       'draco-meteor': { region: 'kalos-xy', place: '21번도로', gate: '21번도로', cost: FREE },
     },
   },
-  // 오메가루비·알파사파이어: 보라시티 BP 가르침
+  // 오메가루비·알파사파이어: 보라시티·루네시티 무료 가르침, 배틀리조트 BP 가르침. 출처: serebii.net (ORAS Move Tutors)
   16: {
-    default: { region: 'hoenn-oras', place: '보라시티 기술 가르침', gate: '117번도로', cost: { bp: 16 } }, // 확인필요 (비용)
-    moves: each([...ULTIMATE, ...PLEDGE, ...SPECIAL], { region: 'hoenn-oras', place: '호연지방 기술 가르침', gate: '117번도로', cost: FREE }),
+    default: { region: 'hoenn-oras', place: '배틀리조트', gate: '배틀리조트', cost: { bp: 8 } },
+    moves: {
+      ...Object.fromEntries(
+        Object.entries(ORAS_BP).flatMap(([bp, ids]) => ids.map((id): [string, TutorSource] => [id, { region: 'hoenn-oras', place: '배틀리조트', gate: '배틀리조트', cost: { bp: +bp } }])),
+      ),
+      ...each([...ULTIMATE, ...PLEDGE], { region: 'hoenn-oras', place: '보라시티', gate: '110번도로', cost: FREE }),
+      ...each(['secret-sword', 'relic-song'], { region: 'hoenn-oras', place: '보라시티 카페', gate: '110번도로', cost: FREE }),
+      'draco-meteor': { region: 'hoenn-oras', place: '루네시티', gate: '각성의 사당', cost: FREE },
+      'dragon-ascent': { region: 'hoenn-oras', place: '유성의 폭포', gate: '하늘기둥', cost: FREE }, // 에피소드 델타 뒤 전승자 할머니
+    },
   },
   // 썬·문: 궁극 기술·맹세 기술·용성군 무료
   17: { default: { region: 'alola-sm', place: '알로라지방 기술 가르침', gate: '텐캐럿힐', cost: FREE } }, // 확인필요 (장소)

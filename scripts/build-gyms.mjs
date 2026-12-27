@@ -76,6 +76,10 @@ const hoenn = (ids) => [
   [ids[7] === 'WALLACE' ? 'wallace' : 'juan', ids[7], '루네시티', '레인배지'],
 ]
 
+// 오메가루비·알파사파이어 (6세대). 체육관 순서·배지는 루비·사파이어와 같음
+const ORAS_NAMES = ['원규', '철구', '암페어', '민지', '종길', '은송', '풍&란', '윤진']
+const ORAS_GYMS = hoenn([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `GYMS_${n}`)).map(([key, ...rest], i) => [i === 7 ? 'wallace' : key, ...rest, { name: ORAS_NAMES[i] }])
+
 const SINNOH_GYM = {
   roark: ['무쇠시티', '콜배지'],
   gardenia: ['영원시티', '포리스트배지'],
@@ -139,6 +143,7 @@ const GYMS = {
   'unova-bw:white': ['black-white', BW_GYMS('GYMS_11', '아이리스')],
   'unova-b2w2': ['black-2-white-2', B2W2_GYMS],
   'kalos-xy': ['x-y', XY_GYMS],
+  'hoenn-oras': ['omega-ruby-alpha-sapphire', ORAS_GYMS],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-league.mjs 와 같음) */

@@ -391,7 +391,7 @@ const SEVII: Content[] = [
   get(c('special', 'visit', '슬리퍼', '열매숲', '열매숲', '소녀를 데려간 포켓몬'), 'hypno', 'battle', { hypno: 30 }),
   get(c('gift', 'visit', '토게피 알', '5섬 물의 미로', '물의 미로'), 'togepi-egg', 'gift', { togepi: 5 }),
   get(
-    c('legend', 'special', '루기아 / 칠색조 / 데옥시스', '배꼽 바위 · 탄생의 섬', '챔피언로드', '원작은 배포 이벤트 전용'),
+    c('legend', 'special', '루기아 / 칠색조 / 테오키스', '배꼽 바위 · 탄생의 섬', '챔피언로드', '원작은 배포 이벤트 전용'),
     'event-islands',
     'battle',
     { lugia: 70, 'ho-oh': 70, 'deoxys-normal': 30 },
@@ -791,7 +791,7 @@ const HOENN_LEGENDS = (v: HoennVer): Content[] => [
   get(c('legend', 'gimmick', '레지스틸', '고대의 무덤', '120번도로', '점자 수수께끼'), 'registeel', 'battle', { registeel: 40 }, { cond: { quest: ['braille'] } }),
   get(c('legend', 'special', '라티아스 / 라티오스', '호연 각지 (배회)', '챔피언로드', '엔딩 후'), 'eon-duo', 'roam', { latias: 40, latios: 40 }, { cond: { league: true } }),
   get(c('legend', 'special', '지라치', '이벤트', '챔피언로드', '원작은 배포 이벤트 전용'), 'jirachi', 'gift', { jirachi: 5 }, MYTH),
-  get(c('legend', 'special', '데옥시스', '탄생의 섬', '챔피언로드', '원작은 배포 이벤트 전용'), 'deoxys', 'battle', { 'deoxys-normal': 30 }, MYTH),
+  get(c('legend', 'special', '테오키스', '탄생의 섬', '챔피언로드', '원작은 배포 이벤트 전용'), 'deoxys', 'battle', { 'deoxys-normal': 30 }, MYTH),
   ...(v === 'e'
     ? [
         get(
@@ -1386,6 +1386,191 @@ const KALOS_XY: Content[] = [
   c('minigame', 'special', '슈퍼트레이닝', '칼로스 각지', '2번도로', '기초 포인트 훈련'),
 ]
 
+// ======================= 호연 (오메가루비·알파사파이어) =======================
+// 출처: serebii.net 의 오메가루비·알파사파이어 페이지 (Pokéarth Hoenn, Gift·Interactable·Legendary Pokémon, Team Magma & Aqua, Delta Episode, Mega Evolutions, TM/HM, Items)
+// 한국어 이름은 포켓몬 위키(ko.fandom.com). 버전마다 다른 것(조직·전설 등)은 두 버전을 모두 넣음
+const ORAS_DESERT_FOSSILS = { lileep: 'root-fossil', anorith: 'claw-fossil' }
+/** 환상의 장소의 바위에서 나오는 화석 */
+const ORAS_MIRAGE_FOSSILS = { omanyte: 'helix-fossil', kabuto: 'dome-fossil', aerodactyl: 'old-amber', cranidos: 'skull-fossil', shieldon: 'armor-fossil', ...UNOVA_FOSSILS }
+/** 그란돈·가이오가 사건 뒤 호연 곳곳에서 찾을 수 있는 메가스톤 */
+const ORAS_PRIMAL_STONES = [
+  'venusaurite', 'charizardite-x', 'charizardite-y', 'kangaskhanite', 'aerodactylite', 'mewtwonite-x', 'mewtwonite-y', 'ampharosite', 'scizorite', 'houndoominite', 'tyranitarite', 'gardevoirite', 'abomasite', 'lopunnite', 'pinsirite',
+]
+/** 에피소드 델타 뒤에 받는 메가스톤 */
+const ORAS_DELTA_STONES = ['blastoisinite', 'gengarite', 'salamencite', 'galladite', 'metagrossite']
+/** 메가스톤 하나 찾기 */
+const megaStone = (name: string, id: string, place: string, gate: string, desc: string, text: string, cond?: ContentCond): Content =>
+  quest(c('item', 'gimmick', name, place, gate, desc), id, text, { reward: [[id, 1]], ...(cond && { cond }) })
+
+const HOENN_ORAS: Content[] = [
+  c('gym', 'special', '금탄 체육관 (원규)', '금탄도시', '104번도로', '바위 타입 · 박물관처럼 꾸민 체육관'),
+  c('gym', 'special', '무로 체육관 (철구)', '무로마을', '금잔터널', '격투 타입'),
+  c('gym', 'special', '보라 체육관 (암페어)', '보라시티', '110번도로', '전기 타입 · 스위치 퍼즐'),
+  c('gym', 'special', '용암 체육관 (민지)', '용암마을', '울퉁불퉁산길', '불꽃 타입'),
+  c('gym', 'special', '등화 체육관 (종길)', '등화도시', '102번도로', '노말 타입 · 아버지'),
+  c('gym', 'special', '검방울 체육관 (은송)', '검방울시티', '119번도로', '비행 타입'),
+  c('gym', 'special', '이끼 체육관 (풍&란)', '이끼시티', '여울의 동굴', '에스퍼 타입 · 더블배틀'),
+  c('gym', 'special', '루네 체육관 (윤진)', '루네시티', '각성의 사당', '물 타입 · 밟으면 금이 가는 얼음 바닥'),
+
+  quest(c('event', 'visit', '털보박사 구출', '101번도로', '101번도로', '스타팅 포켓몬'), 'birch', '야생 포켓몬에게 쫓기던 털보박사를 구해 주었다. 박사가 포켓몬을 한 마리 골라 가져가라고 한다.'),
+  duel(c('event', 'special', '라이벌 봄이 (103번도로)', '103번도로', '103번도로'), 'rival-1', '봄이를 이겼다! 연구소로 돌아가자 봄이가 몬스터볼을 나누어 주었다.', { reward: [['poke-ball', 10]] }),
+  duel(c('event', 'visit', '등화숲 데봉 직원', '등화숲', '등화숲', '연구 서류를 노리는 마그마단(오메가루비)·아쿠아단(알파사파이어)'), 'petalburg-woods', '데봉 코포레이션의 직원을 구하고 답례로 학습장치를 받았다.', { reward: [['exp-share', 1]] }),
+  duel(c('event', 'gimmick', '금잔터널 데봉화물', '금잔터널', '금잔터널', '도둑맞은 화물 되찾기'), 'rusturf', '도둑맞은 데봉화물을 되찾고 피코를 구했다. 데봉 직원이 답례로 리피드볼을 건네주었다.', { reward: [['repeat-ball', 1]] }),
+  quest(c('event', 'visit', '성호에게 줄 편지', '바위 동굴', '바위 동굴', '데봉 사장의 부탁 · 원시의 모습이 그려진 벽화'), 'steven-letter', '바위 동굴 깊은 곳의 벽화 앞에서 성호를 만나 편지를 전했다. 답례로 기술머신을 받았다.', {
+    reward: [['move:steel-wing', 1]],
+    cond: { quest: ['rusturf'] },
+  }),
+  duel(c('event', 'visit', '바다의 과학박물관', '잿빛도시', '110번도로', '데봉화물을 노리는 조직'), 'museum', '해양관장에게 데봉화물을 전했다. 조무래기 한 사람이 기술머신을 주고 달아났다.', {
+    reward: [['move:thief', 1]],
+    cond: { quest: ['rusturf'] },
+  }),
+  rival('봄이', '110번도로', '110번도로', 'rival-3', '봄이가 숨겨진 도구를 찾아 주는 다우징머신 쓰는 법을 알려 주었다.'),
+  duel(c('event', 'special', '민진 (보라시티)', '보라시티', '110번도로', '체육관 앞에서 만난 민진'), 'wally-1', '민진은 아직 부족하다는 것을 깨닫고 잔디마을로 돌아가 더 강해지겠다고 했다.'),
+  duel(c('event', 'gimmick', '유성의 폭포의 운석', '유성의 폭포', '유성의 폭포', '운석을 노리는 마그마단(오메가루비)·아쿠아단(알파사파이어)'), 'meteor-falls', '간부는 빼앗은 운석을 들고 굴뚝산으로 달아났다.'),
+  duel(c('event', 'gimmick', '굴뚝산 정상 (오메가루비 · 마그마단)', '굴뚝산', '112번도로', '로프웨이 · 운석으로 화산을 깨우려는 마적'), 'chimney-magma', '메가진화한 폭타를 쓰러뜨리고, 마그마단이 화산에 쓰려던 운석을 되찾았다.', { cond: { quest: ['meteor-falls'] } }),
+  duel(c('event', 'gimmick', '굴뚝산 정상 (알파사파이어 · 아쿠아단)', '굴뚝산', '112번도로', '로프웨이 · 운석으로 화산을 잠재우려는 아강'), 'chimney-aqua', '메가진화한 샤크니아를 쓰러뜨리고, 아쿠아단이 화산에 쓰려던 운석을 되찾았다.', { cond: { quest: ['meteor-falls'] } }),
+  quest(c('event', 'gimmick', '뉴보라 발전기', '뉴보라', '뉴보라', '배지 5개를 모으면 암페어가 지하의열쇠를 맡김'), 'new-mauville', '발전기를 멈추어 보라시티를 지켰다. 암페어가 기술머신을 선물했고, 안쪽에서 천둥의돌과 금속코트도 주웠다.', {
+    reward: [['move:thunderbolt', 1], ['thunder-stone', 1], ['metal-coat', 1]],
+    cond: { badges: 5 },
+  }),
+  duel(c('event', 'gimmick', '남쪽의 외딴섬', '남쪽의 외딴섬', '118번도로', '성호와 함께 라티오스·라티아스를 지킴 · 등화 체육관을 이긴 뒤'), 'southern-island', '조직을 물리치자 성호가 키스톤이 박힌 메가뱅글을 건네주었다. 구해 준 라티오스와 라티아스도 함께 가고 싶어 한다.', {
+    reward: [['latiosite', 1], ['latiasite', 1]],
+    cond: { badges: 5 },
+  }),
+  duel(c('event', 'gimmick', '날씨연구소 구출', '119번도로 날씨연구소', '119번도로', '연구소를 점거한 마그마단(오메가루비)·아쿠아단(알파사파이어)'), 'weather-institute', '날씨연구소를 되찾았다. 연구원이 날씨에 따라 모습이 바뀌는 포켓몬을 맡아 달라고 한다.'),
+  rival('봄이', '119번도로', '119번도로', 'rival-4', '봄이는 하늘을 날아 다음 도시로 가 보자고 했다.', { quest: ['weather-institute'] }),
+  duel(c('event', 'special', '비밀기지마스터 성한', '검방울시티', '119번도로', '비밀기지 만드는 법을 알려 준 여행자'), 'aarune-1', '성한은 더 멋진 비밀기지를 만들어 보라며 웃었다.'),
+  rival('봄이', '해안시티', '121번도로', 'rival-5', '봄이는 미로마을로 돌아가 아버지의 연구를 돕겠다고 했다.'),
+  duel(c('event', 'gimmick', '송화산 구슬', '송화산 정상', '송화산', '주홍구슬과 쪽빛구슬을 노리는 간부'), 'mt-pyre', '간부는 막았지만 구슬 하나는 이미 빼앗긴 뒤였다. 노부부가 남은 구슬을 맡겼다.'),
+  duel(c('event', 'gimmick', '잠수정 해구 1호', '잿빛도시 항구', '송화산', '해양관장의 잠수정을 노리는 조직'), 'harbor', '조무래기들이 시간을 버는 사이 잠수정을 빼앗겼다. 조직의 아지트는 해안시티에 있는 듯하다.', { cond: { quest: ['mt-pyre'] } }),
+  duel(c('event', 'gimmick', '마그마단아지트·아쿠아단아지트', '해안시티', '121번도로', '워프 패널 · 잠수정 · 오메가루비는 마그마단, 알파사파이어는 아쿠아단'), 'hideout', '간부를 이겼지만 단원들은 잠수정을 타고 떠났다. 보물 방에서 마스터볼을 찾았다.', {
+    reward: [['master-ball', 1]],
+    cond: { quest: ['harbor'] },
+  }),
+  quest(c('event', 'visit', '이끼 우주센터', '이끼시티 우주센터', '여울의 동굴'), 'space-visit', '우주 개발 이야기를 들려준 선원이 태양의돌을 주었다.', { reward: [['sun-stone', 1]] }),
+  duel(c('event', 'gimmick', '해저 동굴 (오메가루비 · 마그마단)', '해저 동굴', '해저 동굴', '다이빙 · 바위 퍼즐'), 'seafloor-magma', '마적이 깨운 그란돈이 각성의 사당으로 사라졌다. 호연 전체에 뜨거운 햇살이 내리쬔다.', { cond: { quest: ['hideout'] } }),
+  duel(c('event', 'gimmick', '해저 동굴 (알파사파이어 · 아쿠아단)', '해저 동굴', '해저 동굴', '다이빙 · 바위 퍼즐'), 'seafloor-aqua', '아강이 깨운 가이오가가 각성의 사당으로 사라졌다. 호연 전체에 큰비가 쏟아진다.', { cond: { quest: ['hideout'] } }),
+  quest(c('event', 'gimmick', '점자 수수께끼 (고시의 석실)', '134번수로 해저', '134번수로', '시라칸과 고래왕 · 다이빙 필요'), 'braille', '점자의 가르침대로 시라칸과 고래왕을 보이자 땅이 울리며 호연 어딘가의 문 세 개가 열렸다.', {
+    cond: { caught: ['relicanth', 'wailord'], move: 'dive' },
+  }),
+  duel(c('event', 'special', '민진 (챔피언로드)', '챔피언로드', '챔피언로드', '엘레이드가 메가진화함'), 'wally-2', '민진은 이기지 못했지만 언젠가 꼭 따라잡겠다며 각성의돌을 건네주었다.', { reward: [['dawn-stone', 1]] }),
+  // 엔딩 후: 에피소드 델타
+  duel(c('event', 'special', '에피소드 델타 ① 등화도시', '등화도시', '챔피언로드', '엔딩 후 · 민진의 키스톤을 노리는 간부'), 'delta-admins', '구열과 해조는 유성의 폭포로 떠났다. 그사이 민진의 키스톤은 이미 사라지고 없었다. 성호가 커다란 운석이 별을 향해 오고 있다고 알려 왔다.', { cond: { league: true } }),
+  duel(c('event', 'special', '에피소드 델타 ② 피아나', '바위 동굴', '바위 동굴', '엔딩 후 · 벽화 앞에서 만난 유성의 민족'), 'delta-cave', '피아나는 운석 조각을 건네고, 상상력이 부족하다는 말을 남기고 떠났다.', { cond: { quest: ['delta-admins'] } }),
+  duel(c('event', 'gimmick', '에피소드 델타 ③ 우주센터', '이끼시티 우주센터', '여울의 동굴', '엔딩 후 · 데봉에서 훔친 부품을 되찾음'), 'space-center', '피아나가 전이 장치를 부수었다. 운석을 이 별에서 옮기면 다른 세계가 위험해진다고 한다. 키스톤을 빼앗긴 마적과 아강은 메가스톤을 너에게 맡겼다.', {
+    reward: [['cameruptite', 1], ['sharpedonite', 1]],
+    cond: { quest: ['delta-cave'] },
+  }),
+  duel(c('event', 'special', '에피소드 델타 ④ 윤진', '하늘기둥', '하늘기둥', '엔딩 후 · 하늘기둥에 오를 자격을 시험함'), 'delta-wallace', '윤진이 하늘기둥의 문을 열었다. 꼭대기에서 피아나가 레쿠쟈를 부르고 있다.', { cond: { quest: ['space-center'] } }),
+  duel(c('event', 'special', '에피소드 델타 ⑤ 전승자 피아나', '하늘기둥 꼭대기', '하늘기둥', '엔딩 후 · 레쿠쟈를 잡은 뒤 · 보만다가 메가진화함'), 'delta-zinnia', '레쿠쟈의 등에 올라 우주로 날아가 운석을 부수었다. 쪼개진 운석 속에서 이상한 삼각형이 나타났다!', { cond: { quest: ['delta-wallace'], caught: ['rayquaza'] } }),
+  duel(c('event', 'special', '라이벌 봄이 (103번도로 · 엔딩 후)', '103번도로', '챔피언로드', '엔딩 후 · 스타팅 포켓몬이 메가진화함'), 'rival-6', '봄이는 처음 만난 날을 떠올리며, 앞으로도 좋은 라이벌로 지내자고 했다.', { cond: { league: true } }),
+  duel(c('event', 'special', '비밀기지마스터 성한 (엔딩 후)', '검방울시티', '챔피언로드', '엔딩 후 · 원작: 비밀기지 플래티넘 랭크의 보상 한카리아스나이트'), 'aarune-2', '성한이 최고의 비밀기지 주인으로 인정하며 한카리아스나이트를 건네주었다.', { reward: [['garchompite', 1]], cond: { league: true, quest: ['aarune-1'] } }),
+  quest(c('event', 'visit', '해변에 쓰러진 핸섬', '배틀리조트', '배틀리조트', '에피소드 델타 뒤 · 기억을 잃은 핸섬'), 'looker', '해변에 쓰러져 있던 핸섬을 오두막으로 데려다주었다. 핸섬이 답례로 다부니나이트를 건네주었다.', { reward: [['audinite', 1]], cond: { quest: ['delta-zinnia'] } }),
+  duel(c('event', 'special', '민진 (배틀하우스 앞)', '배틀리조트', '배틀리조트', '에피소드 델타 뒤'), 'wally-3', '민진은 배틀하우스에서 더 강해져서 다시 도전하겠다고 했다.', { cond: { quest: ['delta-zinnia'] } }),
+  duel(c('event', 'special', '민진과 마지막 승부', '배틀리조트', '배틀리조트', '에피소드 델타 뒤 · Lv.79~81'), 'wally-4', '민진은 이제 누구의 등도 쫓지 않고 나란히 걷겠다며 웃었다.', { cond: { quest: ['wally-3'] } }),
+  c('event', 'special', '슈퍼 비밀기지', '호연 각지', '111번도로', '비밀의힘으로 기지 만들기 · 원작: 다른 사람의 기지도 찾아감'),
+
+  quest(c('item', 'visit', '고고고글', '용암마을 (봄이)', '울퉁불퉁산길', '용암 체육관을 이긴 뒤'), 'go-goggles', '봄이가 모래바람 속에서도 걸을 수 있는 고고고글을 주었다.', { cond: { badges: 4 } }),
+  from(c('item', 'gimmick', '메가뱅글', '남쪽의 외딴섬', '118번도로'), 'southern-island'),
+  quest(c('item', 'visit', '데봉스코프', '120번도로 (성호)', '120번도로', '원작: 고른 스타팅의 메가스톤도 함께 받음 (여기서는 상점에서 팖)'), 'devon-scope', '성호가 보이지 않는 포켓몬을 볼 수 있는 데봉스코프를 주었다.'),
+  quest(c('item', 'gimmick', '무한의피리', '루네시티 (성호)', '각성의 사당', '원시회귀한 그란돈·가이오가를 잡은 뒤 · 라티오스·라티아스를 불러 하늘을 남'), 'eon-flute', '성호가 무한의피리를 건네주었다. 피리를 불자 라티오스와 라티아스가 날아왔다. 이제 호연의 하늘을 마음껏 날 수 있다! 마적과 아강은 주홍구슬과 쪽빛구슬을 맡기고 떠났다.', { reward: [['red-orb', 1], ['blue-orb', 1]], cond: { caught: ['groudon', 'kyogre'] } }),
+  quest(c('item', 'gimmick', '탐지기와 방울', '씨보라', '씨보라', '다이빙 · 물에 잠긴 조종실 · 그란돈·가이오가 사건 뒤'), 'scanner', '물에 잠긴 방에서 탐지기를 찾아 해양관장에게 전했다. 답례로 받은 크리스탈방울과 해명의방울이 씨보라 쪽에서 울리는 소리에 응답한다.', { cond: { quest: ['eon-flute'], move: 'dive' } }),
+  quest(c('item', 'gimmick', '무한티켓', '등화도시 (종길)', '챔피언로드', '엔딩 후 · 원작은 배포 이벤트·엇갈림 통신으로 받음 · 남쪽의 외딴섬에서 다른 한 마리를 만남'), 'eon-ticket', '무한티켓을 들고 남쪽의 외딴섬에 다시 가서 마음의물방울을 찾았다.', { reward: [['soul-dew', 1]], cond: { league: true, quest: ['southern-island'] } }),
+  quest(c('item', 'visit', '선제공격손톱', '금탄도시 트레이너스쿨', '104번도로'), 'quick-claw', '트레이너스쿨 선생님이 선제공격손톱을 주었다.', { reward: [['quick-claw', 1]] }),
+  quest(c('item', 'visit', '실크스카프', '무로마을', '금잔터널'), 'silk-scarf', '유행에 밝은 엘리트 트레이너가 실크스카프를 주었다.', { reward: [['silk-scarf', 1]] }),
+  quest(c('item', 'visit', '평온의방울', '잿빛도시 포켓몬 애호가클럽', '110번도로', '원작: 친해진 포켓몬을 보여 주면 받음'), 'soothe-bell', '포켓몬과 사이가 좋아 보인다며 평온의방울을 주었다.', { reward: [['soothe-bell', 1]] }),
+  quest(c('item', 'visit', '부적금화', '미로마을 (엄마)', '울퉁불퉁산길', '등화 체육관을 이긴 뒤'), 'amulet-coin', '아버지를 이겼다는 소식에 엄마가 부적금화를 건네주었다.', { reward: [['amulet-coin', 1]], cond: { badges: 5 } }),
+  quest(c('item', 'visit', '진화의휘석', '123번도로 낚시꾼의 오두막', '123번도로'), 'eviolite', '낚시꾼의 문제에 "잉어킹"이라고 답하고 진화의휘석을 받았다.', { reward: [['eviolite', 1]] }),
+  quest(c('item', 'gimmick', '먹다남은음식', '타이드립호', '챔피언로드', '에피소드 델타 뒤 · 잿빛도시·해안시티·배틀리조트를 잇는 배'), 'leftovers', '타이드립호의 선실에서 먹다남은음식을 찾았다.', { reward: [['leftovers', 1]], cond: { quest: ['delta-zinnia'] } }),
+  megaStone('강철톤나이트', 'steelixite', '바위 동굴', '바위 동굴', '원작: 마하자전거로 미끄러운 비탈을 오름', '미끄러운 비탈 위에서 강철톤나이트를 찾았다.'),
+  megaStone('보스로라나이트', 'aggronite', '금잔터널', '금잔터널', '바위깨기로 길을 뚫음', '터널을 막은 바위를 부수고 보스로라나이트를 찾았다.', { move: 'rock-smash' }),
+  megaStone('후디나이트', 'alakazite', '잿빛도시 시장', '110번도로', '', '시장 구석에서 후디나이트를 찾았다.'),
+  megaStone('썬더볼트나이트', 'manectite', '110번도로 사이클링로드', '110번도로', '', '사이클링로드에서 썬더볼트나이트를 찾았다.'),
+  megaStone('입치트나이트', 'mawilite', '잔디마을', '117번도로', '', '마을 구석에서 입치트나이트를 찾았다.'),
+  megaStone('피죤투나이트', 'pidgeotite', '금탄도시 데봉 코포레이션', '117번도로', '잔디마을에서 버섯꼬를 찾아 주고 받은 돌을 데봉 사장에게 보여 줌', '데봉 사장이 돌을 살펴보더니 피죤투나이트라고 알려 주었다.'),
+  megaStone('독침붕나이트', 'beedrillite', '씨보라', '씨보라', '다이빙이 필요함', '물에 잠긴 복도 끝에서 독침붕나이트를 찾았다.', { move: 'dive' }),
+  megaStone('파비코리나이트', 'altarianite', '해안시티 포켓몬 애호가클럽', '121번도로', '파비코리를 보여 줌', '파비코리를 보여 주자 수집가가 파비코리나이트를 주었다.', { caught: ['altaria'] }),
+  megaStone('앱솔나이트', 'absolite', '사파리존', '사파리존', '원작: 곡예자전거로 오르는 언덕 위', '높은 언덕 위에서 앱솔나이트를 찾았다.'),
+  quest(c('item', 'gimmick', '요가램나이트 · 다크펫나이트', '송화산', '송화산'), 'mt-pyre-stones', '송화산을 오르다 요가램나이트와 다크펫나이트를 찾았다.', { reward: [['medichamite', 1], ['banettite', 1]] }),
+  megaStone('갸라도스나이트', 'gyaradosite', '123번도로 낚시꾼의 오두막', '123번도로', '', '오두막의 포챠나를 쓰다듬자 입에 물고 있던 갸라도스나이트를 내려놓았다.'),
+  quest(c('item', 'gimmick', '야도란나이트 · 얼음귀신나이트', '여울의 동굴', '여울의 동굴', '원작: 야도란나이트는 여울의소금과 여울조개껍질 네 개씩과 교환'), 'shoal-stones', '소금과 조개껍질을 모아 준 답례로 야도란나이트를 받고, 얼음에 덮인 안쪽 방에서 얼음귀신나이트를 찾았다.', { reward: [['slowbronite', 1], ['glalitite', 1]] }),
+  megaStone('헤라크로스나이트', 'heracronite', '127번수로', '127번수로', '', '남동쪽 모래사장에서 헤라크로스나이트를 찾았다.'),
+  megaStone('깜까미나이트', 'sablenite', '루네시티', '각성의 사당', '', '각성의 사당 입구 근처에서 깜까미나이트를 찾았다.'),
+  quest(c('item', 'gimmick', '호연 각지의 메가스톤', '호연 각지', '각성의 사당', '그란돈·가이오가 사건 뒤 · 원작: 곳곳에 떨어져 있음'), 'primal-stones', '원시의 힘이 휩쓸고 간 호연 곳곳에서 빛나는 메가스톤을 찾아냈다.', {
+    reward: ORAS_PRIMAL_STONES.map((id) => [id, 1]),
+    cond: { quest: ['eon-flute'] },
+  }),
+  quest(c('item', 'gimmick', '에피소드 델타의 메가스톤', '호연 각지', '하늘기둥', '에피소드 델타 뒤 · 원작: 메타그로스나이트는 성호를 다시 이긴 뒤'), 'delta-stones', '여행에서 만난 사람들이 고맙다며 메가스톤을 하나씩 건네주었다.', {
+    reward: ORAS_DELTA_STONES.map((id) => [id, 1]),
+    cond: { quest: ['delta-zinnia'] },
+  }),
+
+  get(c('gift', 'visit', '나무지기 / 아차모 / 물짱이', '101번도로', '101번도로'), 'starters', 'gift', { treecko: 5, torchic: 5, mudkip: 5 }, { pick: true }),
+  get(c('gift', 'visit', '피카츄', '잿빛도시 콘테스트회장', '110번도로', '원작: 콘테스트 라이브에 처음 나간 뒤 받는, 옷을 갈아입는 피카츄'), 'cosplay-pikachu', 'gift', { pikachu: 20 }),
+  get(c('gift', 'visit', '마자 알', '용암마을 할머니', '울퉁불퉁산길'), 'wynaut-egg', 'gift', { wynaut: 1 }),
+  get(c('gift', 'gimmick', '라티오스 / 라티아스', '남쪽의 외딴섬', '118번도로', '오메가루비는 라티오스, 알파사파이어는 라티아스 · 다른 한 마리는 무한티켓으로 만남'), 'eon-duo', 'gift', { latios: 30, latias: 30 }, { cond: { quest: ['southern-island'] } }),
+  get(c('gift', 'visit', '캐스퐁', '119번도로 날씨연구소', '119번도로', '연구소를 구한 뒤'), 'castform', 'gift', { castform: 30 }, { cond: { quest: ['weather-institute'] } }),
+  get(c('gift', 'visit', '토게피 알', '용암마을 할머니', '각성의 사당', '그란돈·가이오가 사건 뒤'), 'togepi-egg', 'gift', { togepi: 1 }, { cond: { quest: ['eon-flute'] } }),
+  get(c('gift', 'gimmick', '성도 스타팅 포켓몬', '101번도로 털보박사', '챔피언로드', '엔딩 후'), 'johto-starters', 'gift', { chikorita: 5, cyndaquil: 5, totodile: 5 }, { pick: true, cond: { league: true } }),
+  get(c('gift', 'gimmick', '하나 스타팅 포켓몬', '101번도로 털보박사', '하늘기둥', '에피소드 델타 뒤'), 'unova-starters', 'gift', UNOVA_STARTERS, { pick: true, cond: { quest: ['delta-zinnia'] } }),
+  get(c('gift', 'gimmick', '신오 스타팅 포켓몬', '101번도로 털보박사', '하늘기둥', '에피소드 델타 뒤 · 원작: 포켓몬리그를 다시 제패한 뒤'), 'sinnoh-starters', 'gift', { turtwig: 5, chimchar: 5, piplup: 5 }, { pick: true, cond: { quest: ['delta-zinnia'] } }),
+  get(c('gift', 'visit', '메탕', '이끼시티 성호의 집', '하늘기둥', '에피소드 델타 뒤'), 'beldum', 'gift', { beldum: 1 }, { cond: { quest: ['delta-zinnia'] } }),
+  get(c('gift', 'visit', '폭타 / 샤크니아', '배틀리조트', '배틀리조트', '에피소드 델타 뒤 · 조직을 떠난 두 단원에게서'), 'deserters', 'gift', { camerupt: 40, sharpedo: 40 }, { cond: { quest: ['delta-zinnia'] } }),
+  get(c('gift', 'gimmick', '게임 내 교환', '호연 각지', '104번도로', '파티의 포켓몬을 건네주고 교환'), 'trades', 'trade', trades({ makuhita: 'slakoth', skitty: 'spinda', corsola: 'bellossom' })),
+
+  get(c('fossil', 'gimmick', '뿌리화석 / 발톱화석', '111번도로 사막', '111번도로', '고고고글 필요 · 둘 중 하나'), 'desert-fossil', 'fossil', fossils(20, ORAS_DESERT_FOSSILS), { pick: true, cond: { quest: ['go-goggles'] } }),
+  get(c('fossil', 'gimmick', '환상의 장소의 화석', '환상섬 등 환상의 장소', '환상섬', '바위깨기로 부순 바위에서 나옴 · 원작: 버전마다 나오는 화석이 다름'), 'mirage-fossil', 'fossil', fossils(20, ORAS_MIRAGE_FOSSILS), { pick: true, cond: { move: 'rock-smash' } }),
+  get(c('fossil', 'visit', '화석 복원', '금탄도시 데봉 코포레이션', '104번도로'), 'restore', 'restore', fossils(20, { ...ORAS_DESERT_FOSSILS, ...ORAS_MIRAGE_FOSSILS })),
+
+  get(c('special', 'visit', '찌리리공 함정', '뉴보라', '뉴보라'), 'voltorb-trap', 'battle', { voltorb: 20 }),
+  get(c('special', 'visit', '붐볼 함정', '해안시티 조직 아지트', '121번도로'), 'electrode-trap', 'battle', { electrode: 40 }, { cond: { quest: ['harbor'] } }),
+  get(c('special', 'gimmick', '켈리몬', '119·120번도로', '120번도로', '데봉스코프 필요 · 원작: 용암마을 Lv.40, 이끼 우주센터 Lv.45도 있음'), 'kecleon', 'battle', { kecleon: 30 }, { cond: { quest: ['devon-scope'] } }),
+  get(c('special', 'gimmick', '화강돌', '씨보라', '씨보라', '그란돈·가이오가 사건 뒤 · 쐐기돌에 깃든 기척'), 'spiritomb', 'battle', { spiritomb: 50 }, { cond: { quest: ['eon-flute'], move: 'dive' } }),
+  get(
+    c('special', 'gimmick', '해초 숲의 포켓몬', '107·124·126·128~130번수로 해저', '124번수로', '해저의 해초 속에 숨어 있음'),
+    'seafloor',
+    'battle',
+    [{ p: 'chinchou', lv: 25 }, { p: 'clamperl', lv: 30 }, { p: 'lanturn', lv: 30 }, { p: 'relicanth', lv: 30, lvMax: 35 }],
+    { repeat: true, cond: { move: 'dive' } },
+  ),
+  get(
+    c('special', 'gimmick', '창공의 포켓몬', '호연의 하늘', '각성의 사당', '무한의피리로 하늘을 나는 동안 만남'),
+    'soaring',
+    'battle',
+    ['murkrow', 'taillow', 'wingull', 'pelipper', 'swablu', 'drifloon', 'braviary'].map((p) => ({ p, lv: 40, lvMax: 45 })),
+    { repeat: true, cond: { quest: ['eon-flute'] } },
+  ),
+  wild(c('special', 'visit', '무리배틀', '호연 각지', '102번도로', '원작: 다섯 마리가 한꺼번에 나옴 · 야생에서 낮은 확률로 나타남')),
+  wild(c('special', 'visit', '도감 내비 전용 포켓몬', '호연 각지', '101번도로', '원작: 그란돈·가이오가 사건 뒤 도감 내비로만 만남 · 야생에서 0.1% 확률로 나타남')),
+  wild(c('special', 'visit', '빈티나', '119번도로', '119번도로', '원작: 다리 밑 등 정해진 칸 · 여기서는 119번도로 낚시에서 나타남')),
+  wild(c('special', 'gimmick', '환상의 장소', '환상섬 · 환상숲 · 환상동굴 · 환상산', '챔피언로드', '원작: 날마다 하늘에서 한 곳씩 나타남 · 여기서는 엔딩 후 스테이지로 모두 갈 수 있음')),
+
+  get(c('legend', 'gimmick', '그란돈 / 가이오가', '각성의 사당', '각성의 사당', '오메가루비는 그란돈, 알파사파이어는 가이오가 · 원작: 원시회귀한 모습으로 싸움'), 'weather-duo', 'battle', { groudon: 45, kyogre: 45 }, { cond: { quest: ['seafloor-magma', 'seafloor-aqua'] } }),
+  get(c('legend', 'gimmick', '레쿠쟈', '하늘기둥 꼭대기', '하늘기둥', '에피소드 델타'), 'rayquaza', 'battle', { rayquaza: 70 }, { cond: { quest: ['delta-wallace'] } }),
+  get(c('legend', 'special', '테오키스', '우주', '하늘기둥', '에피소드 델타 · 레쿠쟈와 함께 운석을 부순 뒤'), 'deoxys', 'battle', { 'deoxys-normal': 80 }, { cond: { quest: ['delta-zinnia'] } }),
+  get(c('legend', 'gimmick', '레지락', '사막유적', '111번도로', '점자 수수께끼'), 'regirock', 'battle', { regirock: 40 }, { cond: { quest: ['braille'] } }),
+  get(c('legend', 'gimmick', '레지아이스', '작은 섬 옆굴', '105번수로', '점자 수수께끼'), 'regice', 'battle', { regice: 40 }, { cond: { quest: ['braille'] } }),
+  get(c('legend', 'gimmick', '레지스틸', '고대의 무덤', '120번도로', '점자 수수께끼'), 'registeel', 'battle', { registeel: 40 }, { cond: { quest: ['braille'] } }),
+  get(c('legend', 'gimmick', '레지기가스', '작은 섬 옆굴', '105번수로', '레지락·레지아이스·레지스틸 필요'), 'regigigas', 'battle', { regigigas: 50 }, { cond: { caught: ['regirock', 'regice', 'registeel'] } }),
+  get(c('legend', 'gimmick', '칠색조 / 루기아', '씨보라', '씨보라', '크리스탈방울(오메가루비 · 칠색조), 해명의방울(알파사파이어 · 루기아)'), 'tower-duo', 'battle', { 'ho-oh': 50, lugia: 50 }, { cond: { quest: ['scanner'] } }),
+  get(c('legend', 'gimmick', '히드런', '가뭄의 암굴', '가뭄의 암굴', '그란돈·가이오가 사건 뒤'), 'heatran', 'battle', { heatran: 50 }, { cond: { quest: ['eon-flute'] } }),
+  get(c('legend', 'gimmick', '라이코 / 앤테이 / 스이쿤', '미개척의 숲 (하늘에서)', '각성의 사당', '칠색조·루기아 필요 · 원작: 시각에 따라 한 마리씩'), 'beasts', 'battle', { raikou: 50, entei: 50, suicune: 50 }, { cond: { quest: ['eon-flute'], caught: ['ho-oh', 'lugia'] } }),
+  get(c('legend', 'gimmick', '유크시 / 엠라이트 / 아그놈', '미지의 동굴 (하늘에서)', '각성의 사당', '원작: 아주 친한 포켓몬 세 마리와 함께 · 시각에 따라 한 마리씩'), 'lake-trio', 'battle', { uxie: 50, mesprit: 50, azelf: 50 }, { cond: { quest: ['eon-flute'] } }),
+  get(c('legend', 'gimmick', '코바르온 / 테라키온 / 비리디온', '이름없는 평원 (하늘에서)', '각성의 사당', '원작: 기초 포인트를 다 채운 포켓몬 세 마리와 함께 · 요일마다 한 마리씩'), 'swords', 'battle', { cobalion: 50, terrakion: 50, virizion: 50 }, { cond: { quest: ['eon-flute'] } }),
+  get(c('legend', 'gimmick', '토네로스 / 볼트로스', '호연의 하늘 (먹구름)', '각성의 사당', '캐스퐁 필요 · 오메가루비는 토네로스, 알파사파이어는 볼트로스'), 'genies', 'battle', { 'tornadus-incarnate': 50, 'thundurus-incarnate': 50 }, { cond: { quest: ['eon-flute'], caught: ['castform'] } }),
+  get(c('legend', 'gimmick', '랜드로스', '호연의 하늘 (먹구름)', '각성의 사당', '토네로스·볼트로스 필요'), 'landorus', 'battle', { 'landorus-incarnate': 50 }, { cond: { quest: ['eon-flute'], caught: ['tornadus-incarnate', 'thundurus-incarnate'] } }),
+  get(c('legend', 'gimmick', '디아루가 / 펄기아', '크게 갈라진 곳 (하늘에서)', '각성의 사당', '유크시·엠라이트·아그놈 필요 · 오메가루비는 펄기아, 알파사파이어는 디아루가'), 'creation-duo', 'battle', { dialga: 50, palkia: 50 }, { cond: { quest: ['eon-flute'], caught: ['uxie', 'mesprit', 'azelf'] } }),
+  get(c('legend', 'gimmick', '기라티나', '크게 갈라진 곳 (하늘에서)', '각성의 사당', '디아루가·펄기아 필요'), 'giratina', 'battle', { 'giratina-altered': 50 }, { cond: { quest: ['eon-flute'], caught: ['dialga', 'palkia'] } }),
+  get(c('legend', 'gimmick', '레시라무 / 제크로무', '희미한 동굴 (하늘에서)', '각성의 사당', '오메가루비는 레시라무, 알파사파이어는 제크로무 · 원작: Lv.100 포켓몬과 함께'), 'tao-duo', 'battle', { reshiram: 50, zekrom: 50 }, { cond: { quest: ['eon-flute'] } }),
+  get(c('legend', 'gimmick', '큐레무', '비틀린 굴 (하늘에서)', '각성의 사당', '레시라무·제크로무 필요'), 'kyurem', 'battle', { kyurem: 50 }, { cond: { quest: ['eon-flute'], caught: ['reshiram', 'zekrom'] } }),
+  get(c('legend', 'gimmick', '크레세리아', '궁형의 섬 (하늘에서)', '각성의 사당', '원작: 아주 드물게 나타나는 섬'), 'cresselia', 'battle', { cresselia: 50 }, { cond: { quest: ['eon-flute'] } }),
+  get(c('legend', 'special', '지라치', '이벤트', '챔피언로드', '원작은 배포 이벤트 전용'), 'jirachi', 'gift', { jirachi: 5 }, MYTH),
+
+  tower(c('facility', 'special', '배틀하우스', '배틀리조트', '배틀리조트', '엔딩 후 연승')),
+  c('minigame', 'special', '포켓몬 콘테스트 라이브', '잿빛도시·잔디마을·단풍마을·해안시티', '110번도로', '루티아와 함께하는 콘테스트'),
+  c('minigame', 'special', '포켓파를레 · 슈퍼트레이닝', '호연 각지', '101번도로'),
+]
+
 // ======================= 지방별 =======================
 const CONTENTS: Record<string, Content[]> = {
   'kanto-rby': [
@@ -1485,19 +1670,8 @@ const CONTENTS: Record<string, Content[]> = {
   'unova-bw': UNOVA_BW,
   'unova-b2w2': UNOVA_B2W2,
   'kalos-xy': KALOS_XY,
+  'hoenn-oras': HOENN_ORAS,
   // ---- 출현 데이터가 아직 없는 지방: 큰 줄기만 (체육관 등은 출현 데이터를 넣을 때 나눔) ----
-  'hoenn-oras': [
-    c('gym', 'special', '호연지방 체육관 8곳', '호연 각지', '104번도로'), // 확인필요
-    c('event', 'gimmick', '아쿠아단·마그마단 스토리', '호연 각지', '104번도로'),
-    c('event', 'special', '델타 에피소드', '호연 각지', '챔피언로드'),
-    c('event', 'special', '비밀기지', '호연 각지', '111번도로'),
-    c('facility', 'special', '배틀하우스', '배틀리조트', '챔피언로드'), // 확인필요
-    c('minigame', 'special', '포켓몬 콘테스트 라이브', '호연 각지', '117번도로'),
-    c('legend', 'gimmick', '그란돈 / 가이오가', '각성의 사당', '해저 동굴'),
-    c('legend', 'gimmick', '레쿠쟈', '하늘기둥', '하늘기둥'),
-    c('legend', 'special', '환상의 비행', '호연 하늘', '하늘기둥'), // 확인필요
-    c('legend', 'gimmick', '레지 세 마리', '호연 각지', '134번도로'),
-  ],
   'alola-sm': [
     c('gym', 'special', '섬 순례 시련 · 대시련', '알로라 각지', '2번도로'),
     c('event', 'gimmick', '스컬단·에테르재단 스토리', '알로라 각지', '2번도로'),

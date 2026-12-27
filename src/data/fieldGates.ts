@@ -103,6 +103,13 @@ const KALOS_XY: FieldGate[] = [
   { place: '챔피언로드', moves: ['surf', 'strength'] },
 ]
 
+// ---------- 호연 (오메가루비·알파사파이어) ----------
+const HOENN_ORAS: FieldGate[] = [
+  ...HOENN,
+  { place: '씨보라', moves: ['surf'], side: true }, // 108번수로 가운데
+  { place: '가뭄의 암굴', moves: ['surf'], side: true }, // 120번도로 호수 가운데
+]
+
 export const FIELD_GATES: Record<string, FieldGate[]> = {
   'kanto-rby': KANTO,
   'kanto-frlg': KANTO_FRLG,
@@ -116,6 +123,7 @@ export const FIELD_GATES: Record<string, FieldGate[]> = {
   'unova-bw': UNOVA_BW,
   'unova-b2w2': UNOVA_B2W2,
   'kalos-xy': KALOS_XY,
+  'hoenn-oras': HOENN_ORAS,
 }
 
 export const REGION_VGS: Record<string, string[]> = {

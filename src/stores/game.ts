@@ -237,9 +237,9 @@ export const AUTO_GIMMICK_LABELS: Record<AutoGimmick, string> = { off: '안 씀'
 /**
  * 스테이지 순서 버전. 2 = 수상 스테이지를 레벨에 맞게 뒤로 옮김, 3 = 같은 지방도 작품별로 나눔,
  * 4 = 버전마다 출현표가 다른 스테이지를 버전별로 나눔, 5 = 구역(층)·조우 방법·버전 그룹별로도 나눔,
- * 6 = 하나지방, 7 = 칼로스지방에 출현 데이터를 넣음
+ * 6 = 하나지방, 7 = 칼로스지방, 8 = 호연지방(오메가루비·알파사파이어)에 출현 데이터를 넣음
  */
-const STAGE_ORDER = 7
+const STAGE_ORDER = 8
 
 /** 보스 등장 연출 시간 */
 export const BOSS_INTRO_MS = 2400

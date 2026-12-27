@@ -32,7 +32,7 @@ function beatAll(game: Game) {
 }
 
 describe('상대의 메가진화', () => {
-  test('챔피언 카르네의 가디안만 메가진화하고, 이기면 제패해 7세대로', () => {
+  test('챔피언 카르네의 가디안만 메가진화하고, 이기면 제패함 (6세대는 호연지방까지 제패해야 끝남)', () => {
     const game = gameIn('kalos-xy', { badges: true })
     expect(leagueOf(xy())!.map((t) => t.name)).toEqual(['파키라', '즈미', '간피', '드라세나', '카르네'])
     expect(game.startLeague('kalos-xy', false)).toBe(true)
@@ -40,7 +40,7 @@ describe('상대의 메가진화', () => {
     expect(foes.filter((f) => f.form)).toEqual([{ name: '카르네', species: 'gardevoir', form: 'gardevoir-mega', ability: 'pixilate' }])
     expect(foes.at(-1)!.species).toBe('gardevoir')
     expect(game.leagueCleared).toContain('kalos-xy')
-    expect(game.eraGen).toBe(7)
+    expect(game.eraGen).toBe(6)
     // 메가스톤은 떨어뜨리지 않음
     expect(game.items['gardevoirite'] ?? 0).toBe(0)
   })

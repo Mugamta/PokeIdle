@@ -2,7 +2,7 @@
 // 비전머신은 상점에서 팔지 않고 여기서만 받음 (받은 비전머신은 가방에 들어가고 몇 번이든 씀)
 // - town: 마을 화면의 NPC 건물에서 받음 / stage: 그 장소(스테이지)에 있을 때 콘텐츠 목록에서 받음
 // - gate: 이 스테이지에 도착한 적이 있어야 받을 수 있음 (원작의 선행 조건 대신. 콘텐츠 목록의 잠금 표시에도 씀)
-// 출처: serebii itemdex (Old Rod / Good Rod / Super Rod / Bicycle / Rotom Bike), X·Y·오메가루비·알파사파이어 자전거는 Bulbapedia (Bicycle Shop)
+// 출처: serebii itemdex (Old Rod / Good Rod / Super Rod / Bicycle / Rotom Bike), X·Y 자전거는 Bulbapedia (Bicycle Shop)
 // 비전머신 출처: 각 작품 공략 (Bulbapedia·serebii HM 목록). 이 게임에 머신 아이템이 없는 플래시·안개제거·바위오르기는 아직 없음
 // 자전거를 주지 않는 작품: 썬·문·울트라썬·울트라문(라이드기어), 레츠고(없음), 스칼렛·바이올렛(코라이돈·미라이돈), 레전드 아르세우스
 import type { RodId } from './encounters'
@@ -171,6 +171,20 @@ const KALOS_XY: KeyItemGift[] = [
   hm('waterfall', { stage: '19번도로' }, '사나', '19번도로', '원작: 친구들과 승부한 뒤'),
 ]
 
+// 오메가루비·알파사파이어. 출처: serebii.net (ORAS TM/HM, Pokéarth 의 도시별 도구)
+const HOENN_ORAS: KeyItemGift[] = [
+  { item: 'old-rod', town: '무로마을', npc: '체육관 옆의 낚시꾼', gate: '금잔터널' },
+  bike('보라시티', '110번도로', '원작: 마하자전거·곡예자전거 중 하나 (부탁 세 가지를 들어주면 나머지도)'),
+  { item: 'good-rod', stage: '118번도로', npc: '낚시꾼', gate: '118번도로' },
+  { item: 'super-rod', town: '이끼시티', npc: '낚시꾼의 집', gate: '여울의 동굴' },
+  hm('cut', { town: '금탄도시' }, '포켓몬센터 옆집', '116번도로'),
+  hm('rock-smash', { town: '보라시티' }, '민진의 친척 아저씨', '110번도로', '원작: 보라 체육관 앞에서 민진을 이긴 뒤'),
+  hm('strength', { stage: '112번도로' }, '봄이', '112번도로'),
+  hm('surf', { town: '등화도시' }, '민진의 아버지', '울퉁불퉁산길', '원작: 등화 체육관 관장(아버지)을 이긴 뒤'),
+  hm('fly', { stage: '119번도로' }, '봄이', '119번도로', '원작: 봄이와 승부한 뒤'),
+  hm('dive', { town: '이끼시티' }, '성호', '여울의 동굴', '원작: 이끼 체육관을 이긴 뒤'),
+  hm('waterfall', { town: '루네시티' }, '체육관 관장 윤진', '각성의 사당', '원작: 루네 체육관을 이긴 뒤'),
+]
 
 export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'kanto-rby': KANTO,
@@ -186,8 +200,8 @@ export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'unova-bw': UNOVA_BW,
   'unova-b2w2': UNOVA_B2W2,
   'kalos-xy': KALOS_XY,
-  // 그 밖의 6세대 이후: 출현 데이터가 없어 낚싯대는 쓸 곳이 없으므로 자전거만
-  'hoenn-oras': [bike('보라시티', '110번도로', '원작: 마하자전거·곡예자전거 중 하나 (부탁 세 가지를 들어주면 나머지도)')],
+  'hoenn-oras': HOENN_ORAS,
+  // 7세대 이후: 출현 데이터가 없어 낚싯대는 쓸 곳이 없으므로 자전거만
   'galar-swsh': [
     { item: 'bicycle', stage: '5번도로', npc: '다리 위에서 도와준 사람', gate: '5번도로', note: '원작: 로토무자전거 (9번도로에서 물 위를 달리게 개조)' },
   ],

@@ -76,6 +76,17 @@ const LEAGUES = {
       { ids: ['ELITEFOUR_5'], name: '카르네', title: '챔피언', iv: 30, champion: true },
     ],
   ],
+  // 첫 도전의 엔트리 (에피소드 델타 뒤에는 더 강한 엔트리로 바뀜). 성호의 메타그로스는 메가진화함
+  'hoenn-oras': [
+    'omega-ruby-alpha-sapphire',
+    [
+      elite('ELITEFOUR_1', '혁진'),
+      elite('ELITEFOUR_2', '회연'),
+      elite('ELITEFOUR_3', '미혜'),
+      elite('ELITEFOUR_4', '권수'),
+      { ids: ['ELITEFOUR_5'], name: '성호', title: '챔피언', iv: 30, champion: true },
+    ],
+  ],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 */

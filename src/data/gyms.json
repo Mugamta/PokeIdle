@@ -6792,5 +6792,362 @@
     ]
    ]
   }
+ ],
+ "hoenn-oras": [
+  {
+   "id": "roxanne",
+   "name": "원규",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "금탄도시",
+   "badge": "스톤배지",
+   "variants": [
+    [
+     {
+      "species": "geodude",
+      "level": 12,
+      "iv": 30,
+      "moves": [
+       "tackle",
+       "defense-curl",
+       "rock-tomb"
+      ]
+     },
+     {
+      "species": "nosepass",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "tackle",
+       "harden",
+       "rock-tomb"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "brawly",
+   "name": "철구",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "무로마을",
+   "badge": "너클배지",
+   "variants": [
+    [
+     {
+      "species": "machop",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "leer",
+       "karate-chop",
+       "seismic-toss",
+       "bulk-up"
+      ]
+     },
+     {
+      "species": "makuhita",
+      "level": 16,
+      "iv": 30,
+      "moves": [
+       "arm-thrust",
+       "knock-off",
+       "sand-attack",
+       "bulk-up"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "wattson",
+   "name": "암페어",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "보라시티",
+   "badge": "다이나모배지",
+   "variants": [
+    [
+     {
+      "species": "magnemite",
+      "level": 19,
+      "iv": 30,
+      "moves": [
+       "thunder-wave",
+       "tackle",
+       "volt-switch"
+      ]
+     },
+     {
+      "species": "voltorb",
+      "level": 19,
+      "iv": 30,
+      "moves": [
+       "rollout",
+       "charge",
+       "volt-switch"
+      ]
+     },
+     {
+      "species": "magneton",
+      "level": 21,
+      "iv": 30,
+      "moves": [
+       "supersonic",
+       "magnet-bomb",
+       "volt-switch"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "flannery",
+   "name": "민지",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "용암마을",
+   "badge": "히트배지",
+   "variants": [
+    [
+     {
+      "species": "slugma",
+      "level": 26,
+      "iv": 30,
+      "moves": [
+       "overheat",
+       "rock-throw",
+       "light-screen",
+       "sunny-day"
+      ]
+     },
+     {
+      "species": "numel",
+      "level": 26,
+      "iv": 30,
+      "moves": [
+       "earth-power",
+       "lava-plume",
+       "amnesia",
+       "sunny-day"
+      ]
+     },
+     {
+      "species": "torkoal",
+      "level": 28,
+      "iv": 30,
+      "moves": [
+       "overheat",
+       "body-slam",
+       "curse",
+       "sunny-day"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "norman",
+   "name": "종길",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "등화도시",
+   "badge": "밸런스배지",
+   "variants": [
+    [
+     {
+      "species": "slaking",
+      "level": 28,
+      "iv": 30,
+      "moves": [
+       "encore",
+       "retaliate",
+       "yawn",
+       "feint-attack"
+      ]
+     },
+     {
+      "species": "vigoroth",
+      "level": 28,
+      "iv": 30,
+      "moves": [
+       "fury-swipes",
+       "feint-attack",
+       "retaliate",
+       "encore"
+      ]
+     },
+     {
+      "species": "slaking",
+      "level": 30,
+      "iv": 30,
+      "moves": [
+       "chip-away",
+       "swagger",
+       "retaliate",
+       "feint-attack"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "winona",
+   "name": "은송",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "검방울시티",
+   "badge": "페더배지",
+   "variants": [
+    [
+     {
+      "species": "swellow",
+      "level": 33,
+      "iv": 30,
+      "moves": [
+       "quick-attack",
+       "aerial-ace",
+       "double-team",
+       "endeavor"
+      ]
+     },
+     {
+      "species": "pelipper",
+      "level": 33,
+      "iv": 30,
+      "moves": [
+       "water-pulse",
+       "roost",
+       "protect",
+       "aerial-ace"
+      ]
+     },
+     {
+      "species": "skarmory",
+      "level": 33,
+      "iv": 30,
+      "moves": [
+       "sand-attack",
+       "air-cutter",
+       "steel-wing",
+       "aerial-ace"
+      ]
+     },
+     {
+      "species": "altaria",
+      "level": 35,
+      "iv": 30,
+      "moves": [
+       "earthquake",
+       "dragon-breath",
+       "cotton-guard",
+       "roost"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "tate-and-liza",
+   "name": "풍&란",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "이끼시티",
+   "badge": "마인드배지",
+   "variants": [
+    [
+     {
+      "species": "lunatone",
+      "level": 45,
+      "iv": 30,
+      "moves": [
+       "light-screen",
+       "psychic",
+       "hypnosis",
+       "calm-mind"
+      ]
+     },
+     {
+      "species": "solrock",
+      "level": 45,
+      "iv": 30,
+      "moves": [
+       "sunny-day",
+       "rock-slide",
+       "psychic",
+       "solar-beam"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "wallace",
+   "name": "윤진",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "루네시티",
+   "badge": "레인배지",
+   "variants": [
+    [
+     {
+      "species": "luvdisc",
+      "level": 44,
+      "iv": 30,
+      "moves": [
+       "water-pulse",
+       "attract",
+       "sweet-kiss",
+       "draining-kiss"
+      ]
+     },
+     {
+      "species": "whiscash",
+      "level": 44,
+      "iv": 30,
+      "moves": [
+       "mud-sport",
+       "waterfall",
+       "zen-headbutt",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "sealeo",
+      "level": 44,
+      "iv": 30,
+      "moves": [
+       "encore",
+       "body-slam",
+       "aurora-beam",
+       "waterfall"
+      ]
+     },
+     {
+      "species": "seaking",
+      "level": 44,
+      "iv": 30,
+      "moves": [
+       "aqua-ring",
+       "rain-dance",
+       "waterfall",
+       "horn-drill"
+      ]
+     },
+     {
+      "species": "milotic",
+      "level": 46,
+      "iv": 30,
+      "moves": [
+       "hydro-pump",
+       "disarming-voice",
+       "recover",
+       "ice-beam"
+      ]
+     }
+    ]
+   ]
+  }
  ]
 }

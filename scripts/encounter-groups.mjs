@@ -5,8 +5,9 @@
 // - stages: 스토리 진행 순서. [스테이지 이름, PokeAPI location slug(들)]
 //   한국어 이름이 없는 장소(한국 미발매 작품 전용 장소)는 영문판 이름 그대로
 //   `// 확인필요` = 공식 한국어 표기 확인 안 됨
-// - 출현 데이터를 넣은 1~5세대와 X·Y만 여기서 정의. 나머지 지방은 src/data/stages.ts 에서 이름만 나열
-//   (PokeAPI에 있는 그 밖의 6세대 이후 데이터는 docs/TODO.md 참고)
+//   'oras-…' 는 serebii 페이지에서 읽은 장소 (fetch-encounters-serebii.mjs)
+// - 출현 데이터를 넣은 1~6세대만 여기서 정의. 나머지 지방은 src/data/stages.ts 에서 이름만 나열
+//   (PokeAPI에 있는 그 밖의 7세대 이후 데이터는 docs/TODO.md 참고)
 
 const r = (n) => [`${n}번도로`, n >= 19 && n <= 21 ? `kanto-sea-route-${n}` : `kanto-route-${n}`]
 const kr = (...ns) => ns.map(r)
@@ -145,6 +146,49 @@ const hoenn = ({ emerald = false } = {}) => [
   ...hr(132, 133, 134),
   ['챔피언로드', 'hoenn-victory-road'],
   ...(emerald ? [['사막의 지하도', 'desert-underpass'], ['아틀리에의 구멍', 'artisan-cave']] : []),
+]
+
+// ---------- 호연 (오메가루비·알파사파이어) ----------
+// 한국어 지명: WikiDex 목록 + 포켓몬 위키(ko.fandom)
+const orr = (...ns) => hr(...ns).map(([name], i) => [name, `oras-route-${ns[i]}`])
+const HOENN_ORAS = [
+  ...orr(101, 103, 102, 104),
+  ['등화숲', 'oras-petalburg-woods'],
+  ...orr(116),
+  ['금잔터널', 'oras-rusturf-tunnel'],
+  ...orr(105, 106),
+  ['바위 동굴', 'oras-granite-cave'],
+  ...orr(107, 108),
+  ['씨보라', 'oras-sea-mauville'],
+  ...orr(109, 110, 117, 112),
+  ['불꽃샛길', 'oras-fiery-path'],
+  ...orr(113, 114),
+  ['유성의 폭포', 'oras-meteor-falls'],
+  ...orr(115),
+  ['울퉁불퉁산길', 'oras-jagged-pass'],
+  ...orr(111), // 사막: 고고고글을 받은 뒤
+  ['뉴보라', 'oras-new-mauville'],
+  ...orr(118, 119, 120),
+  ['가뭄의 암굴', 'oras-scorched-slab'],
+  ...orr(121),
+  ['사파리존', 'oras-safari-zone'],
+  ['송화산', 'oras-mt-pyre'],
+  ...orr(122, 123, 124, 125),
+  ['여울의 동굴', 'oras-shoal-cave'],
+  ...orr(126, 127, 128),
+  ['해저 동굴', 'oras-seafloor-cavern'],
+  ['각성의 사당', 'oras-cave-of-origin'],
+  ...orr(129, 130, 131, 132, 133, 134),
+  ['챔피언로드', 'oras-victory-road'],
+]
+// 엔딩 후: 하늘기둥은 에피소드 델타에서 열림. 환상의 장소는 무한의피리로 창공을 날아서 감
+const HOENN_ORAS_POST = [
+  ['환상섬', 'oras-mirage-island'],
+  ['환상숲', 'oras-mirage-forest'],
+  ['환상동굴', 'oras-mirage-cave'],
+  ['환상산', 'oras-mirage-mountain'],
+  ['하늘기둥', 'oras-sky-pillar'],
+  ['배틀리조트', 'oras-battle-resort'],
 ]
 
 // ---------- 신오 ----------
@@ -367,4 +411,5 @@ export const GROUPS = [
   { key: 'unova-bw', versions: ['black', 'white'], vg: 'black-white', byLevel: true, stages: [...UNOVA_BW, ...UNOVA_BW_POST] },
   { key: 'unova-b2w2', versions: ['black-2', 'white-2'], vg: 'black-2-white-2', byLevel: true, stages: [...UNOVA_B2W2, ...UNOVA_B2W2_POST] },
   { key: 'kalos-xy', versions: ['x', 'y'], vg: 'x-y', byLevel: true, stages: [...KALOS, ...KALOS_POST] },
+  { key: 'hoenn-oras', versions: ['omega-ruby', 'alpha-sapphire'], vg: 'omega-ruby-alpha-sapphire', byLevel: true, stages: [...HOENN_ORAS, ...HOENN_ORAS_POST] },
 ]

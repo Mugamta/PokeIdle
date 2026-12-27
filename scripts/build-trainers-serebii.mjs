@@ -1,9 +1,9 @@
-// 5·6세대(블랙·화이트, 블랙2·화이트2, X·Y) 주요 트레이너 → public/data/trainers/<버전 그룹>.json
+// 5·6세대(블랙·화이트, 블랙2·화이트2, X·Y, 오메가루비·알파사파이어) 주요 트레이너 → public/data/trainers/<버전 그룹>.json
 // 사용: node scripts/build-trainers-serebii.mjs   (--list 를 붙이면 번호·엔트리 목록만 보여 줌)
 //
 // 5세대부터는 디컴파일 자료가 없어 serebii.net 의 관장·사천왕·라이벌·플라스마단 페이지를 읽음 (scripts/.cache/serebii 에 저장해 두고 다시 받지 않음)
 // - 악의 조직 조무래기 등은 장소 페이지(pokearth)에서 이름이 grunts 와 맞는 것만. 5세대는 두 작품이 한 페이지에 있어 두 파일에 같이 들어감 (레벨로 구분)
-//   X·Y 의 장소 페이지에는 기술이 없음 → 원작의 기본 규칙대로 그 레벨까지 배운 레벨업 기술 중 마지막 4개 (PokeAPI pokemon_moves.csv)
+//   6세대의 장소 페이지에는 기술이 없음 → 원작의 기본 규칙대로 그 레벨까지 배운 레벨업 기술 중 마지막 4개 (PokeAPI pokemon_moves.csv)
 // - id = "페이지_번호" (그 페이지에서 나오는 순서). label = 스타팅·버전에 따른 엔트리 구분 ("Snivy Chosen" 등)
 // - 개체값은 페이지에 없어 넣지 않음 → 쓰는 쪽(build-league·gyms·story)에서 정함
 import { existsSync } from 'node:fs'
@@ -18,10 +18,12 @@ const OUT = path.join(ROOT, '..', 'public', 'data', 'trainers')
 
 const UNOVA = { gen: 5, dex: 'bw', region: 'unova', grunts: /plasma|shadow|sage|colress|zinzolin/i }
 const KALOS = { gen: 6, vg: '15', dex: 'xy', region: 'kalos', grunts: /flare|lysandre|xerosic|aliana|bryony|celosia|mable|calem|serena|tierno|trevor|shauna|korrina|sycamore|\baz\b|diantha|cherie|essentia|emma/i }
+const HOENN = { gen: 6, vg: '16', dex: 'xy', region: 'hoenn', grunts: /magma|aqua|maxie|archie|courtney|tabitha|shelly|matt\b|zinnia|steven|wallace|wally|brendan|may\b|lisia|chaz|norman|aarune/i }
 const FILES = {
   'black-white': { ...UNOVA, versions: ['black', 'white'], dir: 'blackwhite', pages: ['gyms', 'elitefour', 'cheren', 'bianca', 'plasma', 'strongtrainers'] },
   'black-2-white-2': { ...UNOVA, versions: ['black-2', 'white-2'], dir: 'black2white2', pages: ['gyms', 'elitefour', 'rival', 'teamplasma', 'n', 'strongtrainers'] },
   'x-y': { ...KALOS, versions: ['x', 'y'], dir: 'xy', pages: ['gyms', 'elitefour', 'teamflare', 'az', 'looker'] },
+  'omega-ruby-alpha-sapphire': { ...HOENN, versions: ['omega-ruby', 'alpha-sapphire'], dir: 'omegarubyalphasapphire', pages: ['gyms', 'elitefour', 'rival', 'wally', 'aquamagma', 'deltaepisode'] },
 }
 
 const PLACES = {
@@ -34,6 +36,11 @@ const PLACES = {
     'route10', 'geosengetown', 'route11', 'reflectioncave', 'shalourcity', 'towerofmastery', 'route12', 'coumarinecity', 'route13', 'kalospowerplant', 'route14', 'laverrecity', 'pokeballfactory',
     'route15', 'dendemilletown', 'frostcavern', 'route16', 'route17', 'anistarcity', 'flarecafe', 'lysandrelabs', 'teamflarehq', 'route18', 'terminuscave', 'couriwaytown', 'route19', 'snowbellecity',
     'route20', 'pokemonvillage', 'route21', 'victoryroad', 'kiloudecity',
+  ],
+  hoenn: [
+    'route103', 'petalburgwoods', 'rustborocity', 'route116', 'rusturftunnel', 'granitecave', 'slateportcity', 'route110', 'mauvillecity', 'meteorfalls', 'mt.chimney', 'jaggedpass', 'lavaridgetown', 'route118',
+    'southernisland', 'route119', 'fortreecity', 'route120', 'mt.pyre', 'lilycovecity', 'magmahideout', 'aquahideout', 'mossdeepcity', 'route128', 'seafloorcavern', 'caveoforigin', 'sootopoliscity',
+    'victoryroad', 'evergrandecity', 'battleresort', 'skypillar', 'littleroottown', 'petalburgcity', 'seamauville', 'verdanturftown', 'route117', 'scorchedslab',
   ],
 }
 
@@ -86,7 +93,11 @@ function parseTable(html, where, dex, table) {
   const nums = [...html.matchAll(new RegExp(`<a href="/pokedex-${dex}/(\\d+)\\.shtml"><img`, 'g'))].map((m) => +m[1])
   const levels = [...html.matchAll(/Level\s*(\d+)/g)].map((m) => +m[1])
   const abils = [...html.matchAll(/\/abilitydex\/([a-z0-9]+)\.shtml/g)].map((m) => m[1])
-  const attacks = [...html.matchAll(/<b>Attacks<\/b>:([\s\S]*?)<\/td>/g)].map((m) => [...m[1].matchAll(/attackdex-(?:bw|xy)\/([a-z0-9-]+)\.shtml/g)].map((x) => x[1]))
+  const attacks = [...html.matchAll(/<b>Attacks<\/b>:([\s\S]*?)<\/td>/g)].map((m) => {
+    const links = [...m[1].matchAll(/attackdex-(?:bw|xy)\/([a-z0-9-]+)\.shtml/g)].map((x) => x[1])
+    // 기술 링크 없이 이름만 적힌 표도 있음 (오메가루비·알파사파이어 사천왕)
+    return links.length ? links : m[1].split(/<br\s*\/?>/).map(text).filter(Boolean)
+  })
   const holds = [...html.matchAll(/<b>Hold Item<\/b>:([\s\S]*?)<\/td>/g)].map((m) => m[1].match(/title="([^"]+)"/)?.[1] ?? m[1].match(/itemdex\/sprites\/([a-z0-9-]+)\.png/)?.[1])
   if (!nums.length) return null
   if (levels.length !== nums.length || (attacks.length && attacks.length !== nums.length)) throw new Error(`${where}: 포켓몬 ${nums.length}, 레벨 ${levels.length}, 기술 ${attacks.length}`)

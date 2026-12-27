@@ -45,6 +45,11 @@ const REWARDS: Record<string, Record<string, string>> = {
     viola: 'infestation', grant: 'rock-tomb', korrina: 'power-up-punch', ramos: 'grass-knot',
     clemont: 'thunderbolt', valerie: 'dazzling-gleam', olympia: 'calm-mind', wulfric: 'ice-beam',
   },
+  // 윤진은 원작처럼 비전머신 폭포오르기를 줌 (루네시티에서도 받을 수 있음: keyItemGifts.ts)
+  'hoenn-oras': {
+    roxanne: 'rock-tomb', brawly: 'bulk-up', wattson: 'volt-switch', flannery: 'overheat',
+    norman: 'retaliate', winona: 'roost', 'tate-and-liza': 'calm-mind', wallace: 'waterfall',
+  },
 }
 REWARDS['johto-c'] = REWARDS['johto-gs']!
 REWARDS['hoenn-e'] = REWARDS['hoenn-rs']!

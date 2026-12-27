@@ -21,6 +21,8 @@
 // - X·Y: 꽃밭·거친 땅은 풀숲과 같은 것으로 합침(METHOD_ALIAS). 풀숲보다 레벨이 훨씬 높은 꽃밭만 별도 스테이지 "OO (꽃밭)". 무리 배틀(horde)과 흔들리는 덤불·천장·하늘·쓰레기통에서 튀어나오는 것은
 //   같은 곳의 출현표에 5%(SPOT_RATE)로 섞음. 프렌드사파리는 타입마다 한 스테이지, 세 칸의 포켓몬이 모두 고르게 나옴
 //   짙은 풀숲과 엔딩 후 레벨인 층은 레벨이 맞는 육지 스테이지 뒤로 옮김 (group.byLevel)
+// - 오메가루비·알파사파이어: 무리 배틀은 X·Y와 같음. 도감내비에만 나오는 다른 지방 포켓몬은 특수 출현 0.1%.
+//   환상섬 등은 날마다 바뀌는 여덟 곳을 평균 냄. 긴 풀숲은 풀숲과 합침
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,6 +30,11 @@ import { GROUPS } from './encounter-groups.mjs'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const raw = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-raw.json'), 'utf8'))
+
+// 오메가루비·알파사파이어: serebii.net 의 표 (fetch-encounters-serebii.mjs)
+const serebii = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-serebii.json'), 'utf8'))
+Object.assign(raw.locations, serebii.locations)
+raw.species = { ...serebii.species, ...raw.species }
 
 const SPECIAL_RATE = 0.1
 /** 5세대 흔들리는 풀숲 등이 나올 비중 */
@@ -39,6 +46,7 @@ const VERSION_KO = {
   ruby: '루비', sapphire: '사파이어', emerald: '에메랄드', firered: '파이어레드', leafgreen: '리프그린',
   diamond: '디아루가', pearl: '펄기아', platinum: '플라티나', heartgold: '하트골드', soulsilver: '소울실버',
   black: '블랙', white: '화이트', 'black-2': '블랙2', 'white-2': '화이트2', x: 'X', y: 'Y',
+  'omega-ruby': '오메가루비', 'alpha-sapphire': '알파사파이어',
 }
 
 // 버전 → 버전 그룹 (야생 포켓몬 기술 배치)
@@ -47,6 +55,7 @@ const VERSION_VG = {
   ruby: 'ruby-sapphire', sapphire: 'ruby-sapphire', emerald: 'emerald', firered: 'firered-leafgreen', leafgreen: 'firered-leafgreen',
   diamond: 'diamond-pearl', pearl: 'diamond-pearl', platinum: 'platinum', heartgold: 'heartgold-soulsilver', soulsilver: 'heartgold-soulsilver',
   black: 'black-white', white: 'black-white', 'black-2': 'black-2-white-2', 'white-2': 'black-2-white-2', x: 'x-y', y: 'x-y',
+  'omega-ruby': 'omega-ruby-alpha-sapphire', 'alpha-sapphire': 'omega-ruby-alpha-sapphire',
 }
 
 // 육지 조우 방법 (각각 별도 스테이지) → 이름에 붙는 표기
@@ -113,6 +122,7 @@ const dimOf = (c) =>
   : c.startsWith('season-') ? 'season'
   : c.startsWith('friend-safari-slot-') ? 'safari-slot'
   : c.startsWith('trash-can-type-') ? 'trash'
+  : c.startsWith('mirage-day-') ? 'mirage'
   : c
 
 // 일반(비특수) 상황에서 각 조건 차원이 가질 수 있는 값. 여러 개면 평균
@@ -132,6 +142,7 @@ function normalOptions(dim, phase) {
     case 'season': return ['season-spring', 'season-summer', 'season-autumn', 'season-winter']
     case 'safari-slot': return ['friend-safari-slot-1', 'friend-safari-slot-2', 'friend-safari-slot-3']
     case 'trash': return ['trash-can-type-daily']
+    case 'mirage': return [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `mirage-day-${n}`)
     default: return [null] // weekday 등: 일반 상황에서는 해당 조건이 성립하지 않음
   }
 }
@@ -292,6 +303,8 @@ const AREA_KO = {
     normal: '노말', fire: '불꽃', fighting: '격투', water: '물', flying: '비행', grass: '풀', poison: '독', electric: '전기', ground: '땅',
     psychic: '에스퍼', rock: '바위', ice: '얼음', bug: '벌레', dragon: '드래곤', ghost: '고스트', dark: '악', steel: '강철', fairy: '페어리',
   }).map(([k, v]) => [`friend-safari|${k}`, v])),
+  // 호연지방 (오메가루비·알파사파이어)
+  south: '남쪽', north: '북쪽', nw: '북서쪽', ne: '북동쪽',
   'mt-moon-square': '달맞이산 광장', '1f-top': '1F 위쪽', mountainside: '산기슭',
 }
 function areaLabel(slug, area) {

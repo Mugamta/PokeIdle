@@ -359,6 +359,54 @@ const XY = (() => {
   }
 })()
 
+// ---------- 호연 (오메가루비·알파사파이어) ----------
+const ORAS = (() => {
+  // 라이벌은 루비·사파이어처럼 봄이로 고정 (원작: 주인공이 남자면 봄이, 여자면 휘웅. 엔트리는 같음).
+  // 자료는 나무지기·아차모·물짱이 계열 순서로 세 개씩 → [물, 풀, 불꽃]
+  const rival = (n) => [t('라이벌', '봄이', ...[n + 2, n, n + 1].map((i) => `RIVAL_${i}`))]
+  const p = (title, name, id) => t(title, name, id)
+  const g = (page, ...ns) => ns.map((n) => `${page}_${n}`)
+  const story = (n) => `AQUAMAGMA_${n}`
+  const [TABITHA, COURTNEY] = ['호걸', '구열'].map((name) => (id) => p('마그마단 간부', name, id))
+  const [SHELLY, MATT] = ['이연', '해조'].map((name) => (id) => p('아쿠아단 간부', name, id))
+  const maxie = (id) => p('마그마단 리더', '마적', id)
+  const archie = (id) => p('아쿠아단 리더', '아강', id)
+  const wally = (n) => [p('포켓몬 트레이너', '민진', `WALLY_${n}`)]
+  // 마그마단은 오메가루비, 아쿠아단은 알파사파이어의 엔트리
+  return {
+    'rival-1': rival(1),
+    'petalburg-woods': [...magma('PETALBURGWOODS_1'), ...aqua('PETALBURGWOODS_2')],
+    rusturf: [...magma('RUSTURFTUNNEL_1'), ...aqua('RUSTURFTUNNEL_2')],
+    museum: [...magma(...g('SLATEPORTCITY', 1, 2)), ...aqua(...g('SLATEPORTCITY', 3, 4))],
+    'rival-3': rival(4),
+    'wally-1': wally(1),
+    'meteor-falls': [...magma('METEORFALLS_1'), TABITHA(story(1)), ...aqua('METEORFALLS_3'), SHELLY(story(2))],
+    'chimney-magma': [...magma('MT.CHIMNEY_1'), TABITHA(story(3)), maxie(story(4))],
+    'chimney-aqua': [...aqua('MT.CHIMNEY_4'), SHELLY(story(5)), archie(story(6))],
+    'southern-island': [COURTNEY(story(7)), MATT(story(8))],
+    'weather-institute': [...magma(...g('ROUTE119', 7)), TABITHA(story(9)), ...aqua(...g('ROUTE119', 12)), SHELLY(story(10))],
+    'rival-4': rival(7),
+    'mt-pyre': [...magma(...g('MT.PYRE', 1)), COURTNEY(story(11)), ...aqua(...g('MT.PYRE', 7)), MATT(story(12))],
+    'rival-5': rival(10),
+    harbor: [...magma(...g('SLATEPORTCITY', 5, 6)), ...aqua(...g('SLATEPORTCITY', 7, 8))],
+    hideout: [...magma(...g('MAGMAHIDEOUT', 1)), COURTNEY(story(13)), ...aqua(...g('AQUAHIDEOUT', 1)), MATT(story(14))],
+    'seafloor-magma': [...magma(...g('SEAFLOORCAVERN', 2, 8)), maxie(story(15))],
+    'seafloor-aqua': [...aqua(...g('SEAFLOORCAVERN', 4, 11)), archie(story(16))],
+    'wally-2': wally(2),
+    'aarune-1': [p('비밀기지마스터', '성한', 'FORTREECITY_1')],
+    // 엔딩 후 (에피소드 델타는 DELTAEPISODE)
+    'rival-6': rival(13),
+    'delta-admins': [COURTNEY('DELTAEPISODE_1'), MATT('DELTAEPISODE_2')],
+    'delta-cave': [p('포켓몬 트레이너', '피아나', 'DELTAEPISODE_3')],
+    'space-center': [...magma(...g('MOSSDEEPCITY', 2)), COURTNEY('DELTAEPISODE_4'), ...aqua(...g('MOSSDEEPCITY', 5)), MATT('DELTAEPISODE_5')],
+    'delta-wallace': [p('체육관 관장', '윤진', 'DELTAEPISODE_6')],
+    'delta-zinnia': [p('전승자', '피아나', 'DELTAEPISODE_7')],
+    'wally-3': wally(3),
+    'wally-4': wally(4),
+    'aarune-2': [p('비밀기지마스터', '성한', 'FORTREECITY_2')],
+  }
+})()
+
 const STORY = {
   'kanto-rby': ['red-blue', RBY],
   'johto-gs': ['gold-silver', GSC(false)],
@@ -372,6 +420,7 @@ const STORY = {
   'unova-bw': ['black-white', BW],
   'unova-b2w2': ['black-2-white-2', B2W2],
   'kalos-xy': ['x-y', XY],
+  'hoenn-oras': ['omega-ruby-alpha-sapphire', ORAS],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-gyms.mjs 와 같음) */
