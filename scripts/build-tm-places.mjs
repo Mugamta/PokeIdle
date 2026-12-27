@@ -22,7 +22,9 @@ const SKIP = [
 ]
 const KANTO = [
   [/mt\.? moon/i, '달맞이산'],
-  [/celadon|^game corner|TR hideout/i, '무지개시티'],
+  [/celadon|^game corner|TR hideout|rocket hideout/i, '무지개시티'],
+  [/pewter/i, '회색시티'],
+  [/pokemon tower/i, '포켓몬타워'],
   [/silph|saffron/i, '8번도로'], // 노랑시티 (콘텐츠 목록과 같은 도착 조건)
   [/fus?chs?ia/i, '연분홍시티'],
   [/s\.?s\.? anne|vermil/i, '갈색시티'],
@@ -262,7 +264,11 @@ const REGIONS = {
   'hoenn-oras': ['omegarubyalphasapphire', 'omega-ruby-alpha-sapphire', HOENN_ORAS],
   'alola-sm': ['sunmoon', 'sun-moon', ALOLA],
   'alola-usum': ['ultrasunultramoon', 'ultra-sun-ultra-moon', ALOLA],
+  'kanto-lgpe': ['letsgopikachueevee', 'lets-go-pikachu-lets-go-eevee', KANTO],
 }
+
+/** 페이지에 도시 이름만 있지만 관장(여덟 명)과 엔딩 후의 코치 트레이너(블루시티)에게서만 얻는 것 */
+const GYM_ONLY = { 'kanto-lgpe': ['headbutt', 'scald', 'thunderbolt', 'mega-drain', 'toxic', 'calm-mind', 'fire-blast', 'earthquake', 'megahorn'] }
 
 const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 const moves = JSON.parse(await readFile(path.join(ROOT, '..', 'public', 'data', 'dex', 'moves.json'), 'utf8'))
@@ -273,7 +279,7 @@ const ALIAS = { dragonsbreath: 'dragon-breath', softboiled: 'soft-boiled', selfd
 const moveOf = (name) => ALIAS[flat(name)] ?? moveIds.get(flat(name))
 
 /** 비전머신이 없어진 7세대부터는 페이지 이름이 다름 */
-const PAGE = { sunmoon: 'tm', ultrasunultramoon: 'tm' }
+const PAGE = { sunmoon: 'tm', ultrasunultramoon: 'tm', letsgopikachueevee: 'tms' }
 async function page(dir) {
   const name = PAGE[dir] ?? 'tmhm'
   const file = path.join(CACHE, `${dir}_${name}.html`)
@@ -315,7 +321,7 @@ for (const [key, [dir, vg, table]] of Object.entries(REGIONS)) {
   const known = new Set(machines[vg])
   const places = {}
   for (const [move, text] of rows(await page(dir))) {
-    if (!known.has(move)) continue
+    if (!known.has(move) || GYM_ONLY[key]?.includes(move)) continue
     const found = []
     for (const part of text.split(' / ')) {
       const hit = [...SKIP, ...table].find(([re]) => re.test(part))

@@ -68,6 +68,7 @@ const parentOf = {}
 for (const s of species) if (s.evolves_from_species_id && identOfSpecies[s.id]) parentOf[identOfSpecies[s.id]] = identOfSpecies[s.evolves_from_species_id]
 // 폼의 진화 전: 같은 지방의 모습이 있으면 그것, 없으면 기본 폼 (알로라 레트라 → 알로라 꼬렛, 알로라 라이츄 → 피카츄)
 for (const f of formRows) {
+  if (DEX_FORMS[f.identifier].partner) continue // 레츠고의 파트너: 알에서 태어나지 않음
   const parent = parentOf[identOfSpecies[f.species_id]]
   const area = DEX_FORMS[f.identifier].area
   if (parent) parentOf[f.identifier] = area && `${parent}-${area}` in DEX_FORMS ? `${parent}-${area}` : parent
@@ -108,7 +109,7 @@ for (const id of Object.values(identOfSpecies)) {
 
 for (const f of formRows) {
   gender[f.identifier] = gender[identOfSpecies[f.species_id]]
-  eggGroups[f.identifier] = eggGroups[identOfSpecies[f.species_id]]
+  eggGroups[f.identifier] = DEX_FORMS[f.identifier].partner ? [Number(NO_EGGS)] : eggGroups[identOfSpecies[f.species_id]]
 }
 
 // 기술 습득 기록

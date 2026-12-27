@@ -45,7 +45,7 @@ function contentMark(ct: Content): boolean | null {
   if (!ct.get || ct.get.repeat || ct.get.how === 'prize' || ct.get.how === 'restore') return null
   return game.contentDone(region.key, ct)
 }
-/** 이동에 필요한데 없는 것 (비전 기술 이름, 포켓라이드 지방이면 포켓라이드 이름) */
+/** 이동에 필요한데 없는 것 (비전 기술 이름, 알로라지방·레츠고는 포켓라이드·비술 이름) */
 const missingLabel = (stageId: string): string =>
   game
     .fieldMissing(stageId)
@@ -134,7 +134,7 @@ const STARTERS: Record<string, string[]> = {
   'hoenn-oras': HOENN_STARTERS,
   'alola-sm': ALOLA_STARTERS,
   'alola-usum': ALOLA_STARTERS,
-  'kanto-lgpe': ['pikachu', 'eevee'],
+  'kanto-lgpe': ['pikachu-starter', 'eevee-starter'],
   'galar-swsh': ['grookey', 'scorbunny', 'sobble'],
   'sinnoh-bdsp': SINNOH_STARTERS,
   'paldea-sv': ['sprigatito', 'fuecoco', 'quaxly'],

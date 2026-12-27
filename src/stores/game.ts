@@ -173,7 +173,7 @@ import { abilitiesExist, eraSpeciesStats, LATEST_GEN, naturesExist, oldIvs, setE
 import { isPostgameStage, leagueLineup, leagueOf, leagueRequiredStages, leaguesOf, leagueStage, regionPlayable, requiredLeagueRegion, trainerLabel, type LeagueMon, type LeagueTrainer } from '../data/league'
 import { useBattleLogStore } from './battleLog'
 import { badgeId, badgeWord, gymContent, gymFoe, gymListId, gymName, gymsOf, isTrialRegion, leaderName, requiredGyms, TOTEM, type Gym } from '../data/gyms'
-import { isRide, needMoveText, rideFor, rideRegion, type RideId, type RideMove } from '../data/rides'
+import { isRide, needMoveText, rideFor, rideName, type RideId, type RideMove } from '../data/rides'
 import { contentGet, contentQuest, contentsOf, obtainKey, questKey, type Content, type ContentCond, type ContentMon } from '../data/contents'
 import { COIN_PACKS, DIG_COUNT, DIG_WAIT_MS, HONEY_WAIT_MS, MYTHICALS, ROAM_RATE, rollDig, rollHoney, SPECIAL_WAIT_MS } from '../data/special'
 import { buildTowerSet, TOWER_MIN_LEVEL, TOWER_TRAINERS, towerBp } from '../data/tower'
@@ -241,9 +241,9 @@ export const AUTO_GIMMICK_LABELS: Record<AutoGimmick, string> = { off: '안 씀'
 /**
  * 스테이지 순서 버전. 2 = 수상 스테이지를 레벨에 맞게 뒤로 옮김, 3 = 같은 지방도 작품별로 나눔,
  * 4 = 버전마다 출현표가 다른 스테이지를 버전별로 나눔, 5 = 구역(층)·조우 방법·버전 그룹별로도 나눔,
- * 6 = 하나지방, 7 = 칼로스지방, 8 = 호연지방(오메가루비·알파사파이어), 9·10 = 알로라지방(썬·문 / 울트라썬·울트라문)에 출현 데이터를 넣음
+ * 6 = 하나지방, 7 = 칼로스지방, 8 = 호연지방(오메가루비·알파사파이어), 9·10 = 알로라지방(썬·문 / 울트라썬·울트라문), 11 = 관동지방(레츠고)에 출현 데이터를 넣음
  */
-const STAGE_ORDER = 10
+const STAGE_ORDER = 11
 
 /** 보스 등장 연출 시간 */
 export const BOSS_INTRO_MS = 2400
@@ -995,7 +995,7 @@ export const useGameStore = defineStore('game', {
     expShare: false,
     /** 가진 낚싯대 (낡은·좋은·대단한낚싯대) */
     rods: [] as RodId[],
-    /** 받은 포켓라이드 (알로라지방에서만 씀: rides.ts) */
+    /** 받은 포켓라이드·비술 (그 지방에서만 씀: rides.ts) */
     rides: [] as RideId[],
     /** 자전거를 받음 (스테이지 이동 시간 단축, 모든 지방 공용) */
     bike: false,
@@ -1116,7 +1116,7 @@ export const useGameStore = defineStore('game', {
   getters: {
     /** 전투 중 싸우는 포켓몬이 묶여 교체·도망 불가 (그림자꿰매기 등) */
     leadTrapped: (s): boolean => !!s.enemy && !!s.playerVol.trapped && (s.party[0]?.hp ?? 0) > 0,
-    /** 그 지방에서 그 비전 기술을 쓸 수 있음: 기술을 아는 파티 포켓몬 또는 포켓라이드 (알로라지방) */
+    /** 그 지방에서 그 비전 기술을 쓸 수 있음: 기술을 아는 파티 포켓몬 또는 포켓라이드(알로라지방)·비술(레츠고) */
     canUseMove: (s) => (regionKey: string, move: RideMove): boolean => {
       const ride = rideFor(regionKey, move)
       return (!!ride && s.rides.includes(ride)) || s.party.some((m) => m.moves.includes(move))
@@ -1145,12 +1145,12 @@ export const useGameStore = defineStore('game', {
       }
       return Math.min(LATEST_GEN, open === Infinity ? last + 1 : open)
     },
-    /** 스테이지 이동 시간 (자전거가 있으면 짧아짐) */
-    travelMs: (s): number => (s.bike || (s.rides.includes('ride-tauros') && rideRegion(regionKeyOf(s.currentStageId))) ? BIKE_TRAVEL_MS : TRAVEL_MS),
+    /** 스테이지 이동 시간 (자전거가 있거나 알로라지방에서 켄타로스 러시를 쓰면 짧아짐) */
+    travelMs: (s): number => (s.bike || (s.rides.includes('ride-tauros') && rideFor(regionKeyOf(s.currentStageId), 'rock-smash') === 'ride-tauros') ? BIKE_TRAVEL_MS : TRAVEL_MS),
     /** 그 중요한 도구를 가지고 있음 */
     hasKeyItem: (s) => (id: string): boolean =>
       id === 'bicycle' ? s.bike : isRide(id) ? s.rides.includes(id) : id in KEY_ITEM_KO ? s.rods.includes(id as RodId) : (s.items[id] ?? 0) > 0,
-    /** 그 지방의 수상 스테이지에서 쓸 수 있는 조우 방법: 파도타기(파도타기를 아는 파티 포켓몬·포켓라이드) + 고른 낚싯대 */
+    /** 그 지방의 수상 스테이지에서 쓸 수 있는 조우 방법: 파도타기(파도타기를 아는 파티 포켓몬·포켓라이드·비술) + 고른 낚싯대 */
     waterMethodsIn(): (regionKey: string) => WaterMethod[] {
       return (regionKey) => {
         const out: WaterMethod[] = []
@@ -3569,7 +3569,10 @@ export const useGameStore = defineStore('game', {
       const stages = water ? waterStagesOf(regionKey, gate, water) : stagesAtGate(regionKey, gate)
       const moves = stages.map((s) => this.fieldMissing(s.id)).find((l) => l.length)
       if (moves) return needMoveText(regionKey, moves)
-      if (stages.some((s) => this.waterLocked(s.id))) return `${rideRegion(regionKey) ? '포켓라이드 라프라스 스윔' : '파도타기를 아는 파티 포켓몬'}이나 낚싯대가 필요합니다`
+      if (stages.some((s) => this.waterLocked(s.id))) {
+        const ride = rideFor(regionKey, 'surf')
+        return `${ride ? `${rideName(ride)} 또는` : '파도타기를 아는 파티 포켓몬이나'} 낚싯대가 필요합니다`
+      }
       return `지금은 ${gate}에 갈 수 없습니다`
     },
     /** 콘텐츠를 아직 이용할 수 없는 이유 (없으면 ''). 도착·리그·배지·도감 조건은 지금 난이도 기준 */
@@ -3648,11 +3651,12 @@ export const useGameStore = defineStore('game', {
     storyVariant(regionKey: string, id: string): number {
       return this.starterVariant(regionKey, storyTrainers(regionKey, id)?.find((x) => x.variants.length > 1))
     },
-    /** 스타팅에 따라 엔트리가 바뀌는 상대([물, 풀, 불꽃] 순서)의 엔트리 번호 */
+    /** 스타팅에 따라 엔트리가 바뀌는 상대([물, 풀, 불꽃] 순서. 레츠고는 [내 파트너가 피카츄, 이브이])의 엔트리 번호 */
     starterVariant(regionKey: string, t: LeagueTrainer | undefined): number {
       if (!t || t.variants.length < 2) return 0
       const prefix = `${regionKey}:starters:`
       const mine = this.obtained.find((k) => k.startsWith(prefix))?.slice(prefix.length) ?? this.caught[0] ?? this.party[0]?.species
+      if (t.variants.length === 2) return mine?.startsWith('eevee') ? 1 : 0
       const variant = speciesOf(mine ?? '')?.types.map((ty) => RIVAL_VARIANT[ty]).find((v) => v != null)
       return variant ?? pickVariant(t, mine)
     },
@@ -3813,6 +3817,7 @@ export const useGameStore = defineStore('game', {
       const got = makeWild(mon.p, mon.lv, vg)
       // 받은 포켓몬은 마지막 기술을 기술칸에 넣고 나머지는 배운 기술이 됨 (memberOf)
       if (mon.moves) got.moves = [...(got.moves ?? []).filter((x) => !mon.moves!.includes(x)), ...mon.moves].slice(-4)
+      if (mon.iv != null) got.ivs = got.ivs.map(() => mon.iv!)
       this.addMember(this.memberOf(got, 'poke-ball'))
       return true
     },
@@ -3834,7 +3839,7 @@ export const useGameStore = defineStore('game', {
         this.sendToDexMember(old)
         this.party[i] = got
       })
-      this.obtained.push(obtainKey(regionKey, id, p))
+      if (!g.repeat) this.obtained.push(obtainKey(regionKey, id, p))
       const [a, b] = [mon.give!, p].map((sp) => speciesOf(sp)?.ko ?? sp) as [string, string]
       useBattleLogStore().push(`${josa(a, '을', '를')} 보내고 ${josa(b, '을', '를')} 받았다!`, 'good')
       sfx('catch')

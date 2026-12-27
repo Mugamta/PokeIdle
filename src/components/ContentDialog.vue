@@ -100,7 +100,7 @@ function buyCoins(i: number) {
         이 지방에서 야생 포켓몬을 만날 때마다 {{ ROAM_RATE * 100 }}% 확률로 대신 나타납니다. 잡을 때까지 계속 떠돌아다닙니다.
       </p>
       <p v-else-if="how === 'restore'" class="muted">가지고 있는 화석을 포켓몬으로 되살립니다.</p>
-      <p v-else-if="how === 'trade'" class="muted">건네준 포켓몬의 정보는 도감에 남고, 받은 포켓몬이 같은 레벨로 파티에 들어옵니다.</p>
+      <p v-else-if="how === 'trade'" class="muted">건네준 포켓몬의 정보는 도감에 남고, 받은 포켓몬이 같은 레벨로 파티에 들어옵니다.{{ ct.get.repeat ? ' 몇 번이든 교환할 수 있습니다.' : '' }}</p>
       <p v-else-if="ct.get.pick" class="muted">하나만 고를 수 있습니다. 나머지는 이 지방의 포켓몬 리그를 제패한 뒤에 받을 수 있습니다.</p>
 
       <template v-if="how === 'prize'">

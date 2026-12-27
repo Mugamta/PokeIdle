@@ -116,6 +116,8 @@ const OVERRIDES = {
   'flower-trick': { crit: 3 },
   'torch-song': { stats: [['spa', 1]], self: 1, chance: 100, fl: ['sound'] },
   'aqua-step': { stats: [['spe', 1]], self: 1, chance: 100, fl: ['contact'] },
+  // 레츠고의 효과 (반드시 급소). PokeAPI 는 배울 수 있는 포켓몬이 없는 8세대의 효과(회피율 상승)
+  'zippy-zap': { crit: 3, stats: undefined, self: undefined, chance: undefined },
 }
 
 const moveOut = {}

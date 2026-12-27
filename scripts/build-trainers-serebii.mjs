@@ -1,10 +1,12 @@
-// 5~7세대(블랙·화이트, 블랙2·화이트2, X·Y, 오메가루비·알파사파이어, 썬·문, 울트라썬·울트라문) 주요 트레이너 → public/data/trainers/<버전 그룹>.json
+// 5~7세대(블랙·화이트, 블랙2·화이트2, X·Y, 오메가루비·알파사파이어, 썬·문, 울트라썬·울트라문, 레츠고! 피카츄·레츠고! 이브이) 주요 트레이너 → public/data/trainers/<버전 그룹>.json
 // 사용: node scripts/build-trainers-serebii.mjs   (--list 를 붙이면 번호·엔트리 목록만 보여 줌)
 //
 // 5세대부터는 디컴파일 자료가 없어 serebii.net 의 관장·사천왕·라이벌·플라스마단 페이지를 읽음 (scripts/.cache/serebii 에 저장해 두고 다시 받지 않음)
 // - 악의 조직 조무래기 등은 장소 페이지(pokearth)에서 이름이 grunts 와 맞는 것만. 5세대는 두 작품이 한 페이지에 있어 두 파일에 같이 들어감 (레벨로 구분)
 //   썬·문은 울트라썬·울트라문과 한 페이지에 있어 자기 작품의 구역(anchor)만 읽음
 //   6세대의 장소 페이지에는 기술이 없음 → 원작의 기본 규칙대로 그 레벨까지 배운 레벨업 기술 중 마지막 4개 (PokeAPI pokemon_moves.csv)
+// - 레츠고는 장소 페이지의 트레이너를 모두 넣고, 메가진화한 그림으로 실린 포켓몬에게는 그 메가스톤을 지니게 함 (메가스톤을 지닌 상대는 나오자마자 메가진화).
+//   마스터 트레이너(한 마리만 데리고 있음)는 표의 모양이 달라 따로 읽음: MASTER_번호, place = 있는 곳
 // - id = "페이지_번호" (그 페이지에서 나오는 순서). label = 스타팅·버전에 따른 엔트리 구분 ("Snivy Chosen" 등)
 // - 개체값은 페이지에 없어 넣지 않음 → 쓰는 쪽(build-league·gyms·story)에서 정함
 import { existsSync } from 'node:fs'
@@ -27,6 +29,7 @@ const ULTRA = {
   grunts: new RegExp(`${ALOLA.grunts.source}|rocket|archie|maxie|cyrus|lysandre|ghetsis|giovanni|recon|dulse|zossie|soliera|phyco|mina\\b|\\blana\\b|mallow|kiawe|sophocles|acerola|olivia|\\bhala\\b|hiker david|kahili|kantonian`, 'i'),
   places: ['bigwavebeach', 'sandycave', 'dividingpeaktunnel', 'heaheabeach', 'pikachuvalley', 'plainsgrotto', "ula'ulabeach", 'shadyhouse', 'altarofthesunne', 'mahalotrail', 'ultramegalopolis', 'megalotower', 'ultraforest', "teamrocket'scastle"],
 }
+const KANTO = { gen: 7, dex: 'sm', region: 'kanto', grunts: /./, cut: true }
 const FILES = {
   'black-white': { ...UNOVA, versions: ['black', 'white'], dir: 'blackwhite', pages: ['gyms', 'elitefour', 'cheren', 'bianca', 'plasma', 'strongtrainers'] },
   'black-2-white-2': { ...UNOVA, versions: ['black-2', 'white-2'], dir: 'black2white2', pages: ['gyms', 'elitefour', 'rival', 'teamplasma', 'n', 'strongtrainers'] },
@@ -36,6 +39,10 @@ const FILES = {
   'ultra-sun-ultra-moon': {
     ...ULTRA, dex: 'sm', section: 'usum', versions: ['ultra-sun', 'ultra-moon'], dir: 'ultrasunultramoon',
     pages: ['islandtrials', 'grandtrials', 'elitefour', 'hau', 'gladion', 'teamskull', 'aetherfoundation', 'ultrareconsquad', 'teamrainbowrocket', 'maliegym'],
+  },
+  'lets-go-pikachu-lets-go-eevee': {
+    ...KANTO, versions: ['lets-go-pikachu', 'lets-go-eevee'], dir: 'letsgopikachueevee', masters: 'mastertrainers',
+    pages: ['gyms', 'elitefour', 'rival', 'blue', 'green', 'red', 'teamrocket', 'gymrematch', 'coachtrainers'],
   },
 }
 
@@ -61,6 +68,10 @@ const PLACES = {
     'aetherparadise', 'maliecity', 'maliegarden', 'route10', 'mounthokulani', 'hokulaniobservatory', 'route11', 'route12', 'blushmountain', 'route13', 'tapuvillage', 'route14', 'thriftymegamart', 'route15', 'aetherhouse', 'route16',
     "ula'ulameadow", 'route17', 'potown', 'hainadesert', 'seafolkvillage', 'poniwilds', 'ancientponipath', 'ponibreakercoast', 'vastponicanyon', 'mountlanakila', 'ponigrove', 'poniplains', 'ponimeadow', 'ponicoast', 'ponigauntlet', 'battletree',
   ],
+  kanto: [
+    ...Array.from({ length: 25 }, (_, i) => `route${i + 1}`), 'viridianforest', 'mt.moon', 'ssanne', 'rocktunnel', 'pokemontower', 'rockethideout', 'silphco', 'saffroncity', 'ceruleancity', 'viridiancity',
+    'pewtercity', 'vermilioncity', 'celadoncity', 'fuchsiacity', 'cinnabarisland', 'pokemonmansion', 'powerplant', 'seafoamislands', 'victoryroad', 'ceruleancave',
+  ],
 }
 
 const json = async (f) => JSON.parse(await readFile(path.join(DEX, f), 'utf8'))
@@ -72,6 +83,8 @@ for (const p of await json('index.json')) {
   if (p.area === 'alola') species.set(`${p.num}-a`, p)
   for (const [k, id] of Object.entries(FORMS)) if (id === p.id) species.set(k, p)
 }
+/** '포켓몬 번호-m'·'번호-mx'·'번호-my' → 그 모습으로 메가진화하는 메가스톤 */
+const megaStones = new Map(Object.entries((await json('forms.json')).forms).filter(([, f]) => f.kind === 'mega' && f.item).map(([id, f]) => [`${[...species.values()].find((p) => p.id === f.base)?.num}-m${id.match(/-mega-([xy])$/)?.[1] ?? ''}`, f.item]))
 const { abilities } = await json('battle.json')
 const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 /** 기술은 { 번호: { id } }, 도구는 { id: ... } */
@@ -93,7 +106,7 @@ async function page(dir, name) {
   await new Promise((r) => setTimeout(r, 700))
   return html
 }
-const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&eacute;|\u00c3\u00a9/g, 'é').replace(/&#9792;/g, '♀').replace(/&#9794;/g, '♂').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
 
 /** 포켓몬 번호 → [레벨, 순서, 기술 번호] (레벨업 기술, 버전 그룹별) */
 async function levelMoves(vg) {
@@ -143,6 +156,7 @@ function parseTable(html, where, dex, table) {
       if (id) mon.item = id
       else console.warn(`${where}: 도구 ${holds[i]} 없음`)
     }
+    if (!mon.item && megaStones.has(`${num}-${forms[i]}`)) mon.item = megaStones.get(`${num}-${forms[i]}`)
     if (abils.length === nums.length) {
       const slot = sp.abilities.findIndex(([id, hidden]) => !hidden && flat(abilities[id] ?? '') === abils[i])
       if (slot >= 0) mon.abilitySlot = slot + 1
@@ -163,8 +177,23 @@ function ofSection(html, section) {
   })
 }
 
+/** 마스터 트레이너 표 (레츠고): 한 줄에 한 명, 포켓몬 한 마리. 개체값은 종족마다 다르지만 스피드 말고는 모두 31 */
+function parseMasters(html, where) {
+  return html.split(/<td class="fooinfo"><a href="mastertrainer\//).slice(1).flatMap((row, i) => {
+    const [, name] = row.match(/<td class="fooinfo">([^<]*?Trainer - [^<]*)<\/td>/) ?? []
+    const [, num, form] = row.match(/icon\/letsgo\/(\d+)(?:-([a-z]+))?\.png/) ?? []
+    const level = row.match(/Lv\. (\d+)/)?.[1]
+    if (!name || !num || !level) return [] // 싸우지 않는 마스터 트레이너
+    const sp = species.get(`${+num}-${form}`) ?? species.get(+num)
+    const moves = [...row.matchAll(/attackdex-sm\/([a-z0-9-]+)\.shtml/g)].map((m) => ALIAS[flat(m[1])] ?? moveIds.get(flat(m[1])) ?? console.warn(`${where}: 기술 ${m[1]} 없음`)).filter(Boolean)
+    const nature = row.match(/<b>Nature:<\/b><\/td><td[^>]*>\s*(\w+)/)?.[1]?.toLowerCase()
+    const place = text(row.match(/pokearth\/kanto\/[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? '')
+    return [{ id: `MASTER_${i + 1}`, name: text(name), label: '', location: place, team: [{ species: sp.id, level: +level, moves, ...(nature && { nature }) }] }]
+  })
+}
+
 const list = process.argv.includes('--list')
-for (const [file, { gen, vg, dex, region, grunts, versions, dir, pages, section, places = [] }] of Object.entries(FILES)) {
+for (const [file, { gen, vg, dex, region, grunts, versions, dir, pages, section, cut, masters, places = [] }] of Object.entries(FILES)) {
   const trainers = []
   const table = vg && (await levelMoves(vg))
   for (const [from, name] of [...pages.map((p) => [dir, p]), ...[...PLACES[region], ...places].map((p) => [`pokearth/${region}`, p])]) {
@@ -178,7 +207,9 @@ for (const [file, { gen, vg, dex, region, grunts, versions, dir, pages, section,
       // 도구 줄(표의 마지막) 뒤에 오는 다른 표는 뺌
       const hold = rest.indexOf('<b>Hold Item</b>')
       const end = hold < 0 ? -1 : rest.indexOf('</table>', hold)
-      const body = end < 0 ? rest : rest.slice(0, end)
+      // 레츠고: 표 아래의 설명에도 "Level 15" 같은 말이 있어 표의 마지막 줄(<i>)까지만 봄
+      const tail = cut ? rest.indexOf('</table>', rest.indexOf('<i>')) : end
+      const body = tail < 0 ? rest : rest.slice(0, tail)
       const id = `${name.toUpperCase()}_${n + 1}`
       const cell = body.match(/<td\s*(?:class="foocontent"[^>]*)?>([\s\S]*?)<\/td>/g)?.map(text).find(Boolean) ?? ''
       if (place && !grunts.test(cell)) return
@@ -190,6 +221,7 @@ for (const [file, { gen, vg, dex, region, grunts, versions, dir, pages, section,
       trainers.push({ id, name: cell, label: text(body.match(/<i>([\s\S]*?)<\/i>/)?.[1] ?? ''), location: text(heading?.[1] ?? ''), team })
     })
   }
+  if (masters) trainers.push(...parseMasters(await page(dir, masters), masters))
   if (list) {
     console.log(`\n## ${file}`)
     for (const t of trainers) console.log(`${t.id} | ${t.name} | ${t.location} | ${t.label} | ${t.team.map((m) => `${m.species} ${m.level}`).join(', ')}`)

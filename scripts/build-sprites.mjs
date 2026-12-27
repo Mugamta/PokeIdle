@@ -170,13 +170,13 @@ async function main() {
     const list = (variants[p.id] = [])
     const n4 = String(p.num).padStart(4, '0')
     const node = tracker[n4]
-    /** 리전폼 등 (dex-forms.mjs): PMD 는 하위 폴더, Showdown 은 '이름-alola' */
+    /** 리전폼 등 (dex-forms.mjs): PMD 는 하위 폴더('' 이면 기본 모습의 도트), Showdown 은 '이름-alola' */
     const form = DEX_FORMS[p.id]
 
     // PMD 기본 + 대체 버전
     if (node) {
       const sub = form && Object.entries(node.subgroups ?? {}).find(([, g]) => g.name === form.pmd)
-      const groups = !form ? [{ key: 'pmd', dir: n4, node, label: 'PMD' }] : sub ? [{ key: 'pmd', dir: `${n4}/${sub[0]}`, node: sub[1], label: 'PMD' }] : []
+      const groups = !form || !form.pmd ? [{ key: 'pmd', dir: n4, node, label: 'PMD' }] : sub ? [{ key: 'pmd', dir: `${n4}/${sub[0]}`, node: sub[1], label: 'PMD' }] : []
       if (!form) for (const [sub, g] of Object.entries(node.subgroups ?? {})) {
         if (PMD_ALT.test(g.name ?? '')) {
           const base = g.name.replace(/\d+$/, '')
@@ -335,7 +335,7 @@ async function writeCredits(dex, artistList, variants) {
   const enName = new Map()
   const tracker = JSON.parse(await readFile(path.join(CACHE, 'tracker.json'), 'utf8'))
   for (const p of dex) enName.set(p.id, tracker[String(p.num).padStart(4, '0')]?.name?.replace(/_/g, ' ').trim() ?? p.id)
-  for (const p of dex) if (DEX_FORMS[p.id]) enName.set(p.id, `${enName.get(p.id)} (${DEX_FORMS[p.id].pmd.replace(/_/g, ' ')})`)
+  for (const p of dex) if (DEX_FORMS[p.id]) enName.set(p.id, `${enName.get(p.id)} (${DEX_FORMS[p.id].pmd.replace(/_/g, ' ') || 'Partner'})`)
   const numOf = new Map([...dex.map((p) => [p.id, p.num]), ...formNum])
   for (const [id] of formNum) enName.set(id, id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))
 

@@ -27,7 +27,8 @@ export interface FieldGate {
   side?: boolean
 }
 
-// ---------- 관동 (적·녹·청·피카츄 / 파이어레드·리프그린) ----------
+// ---------- 관동 (적·녹·청·피카츄 / 파이어레드·리프그린 / 레츠고) ----------
+// 레츠고는 비전 기술 대신 비술을 씀 (rides.ts)
 const KANTO: FieldGate[] = [
   { place: '9번도로', moves: ['cut'] }, // 블루시티 동쪽 나무
   { place: '쌍둥이섬', moves: ['surf'] },
@@ -134,6 +135,7 @@ export const FIELD_GATES: Record<string, FieldGate[]> = {
   'hoenn-oras': HOENN_ORAS,
   'alola-sm': ALOLA,
   'alola-usum': ALOLA,
+  'kanto-lgpe': KANTO,
 }
 
 export const REGION_VGS: Record<string, string[]> = {

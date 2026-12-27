@@ -212,6 +212,7 @@ export const EVO_ITEMS: EvoItem[] = [
   { id: 'scroll-of-darkness', group: 'etc', price: 10000 },
   { id: 'leaders-crest', group: 'etc', price: 3000, note: '원작: 대장의징표를 지닌 절각참을 3번 쓰러뜨림' },
   { id: 'gimmighoul-coin', group: 'etc', price: 20000, note: '원작: 코인 999개' },
+  { id: 'meltan-candy', group: 'etc', price: 20000, note: '원작: Pokémon GO에서 멜탄의사탕 400개로 진화' },
 ]
 export const evoItem = (id: string) => EVO_ITEMS.find((i) => i.id === id)
 

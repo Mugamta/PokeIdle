@@ -101,6 +101,12 @@ describe('이벤트 데이터', () => {
             expect(t.variants.map((v) => v.find((m) => m.species === 'silvally')!.item), `${key} ${id}`).toEqual(['water-memory', 'grass-memory', 'fire-memory'])
             continue
           }
+          // 레츠고의 진우는 내 파트너와 다른 쪽 (피카츄 → 이브이 계열, 이브이 → 피카츄 계열)
+          if (t.name === '진우') {
+            const last = t.variants.map((v) => v.at(-1)!.species)
+            expect([['eevee', 'pikachu'], ['jolteon', 'raichu']], `${key} ${id}`).toContainEqual(last)
+            continue
+          }
           expect(t.variants, `${key} ${id}`).toHaveLength(3)
           const types = ['벨', '사나', '하우'].includes(t.name) ? ['grass', 'fire', 'water'] : ['water', 'grass', 'fire']
           checked++

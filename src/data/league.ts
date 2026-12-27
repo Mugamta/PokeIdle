@@ -29,7 +29,7 @@ export interface LeagueTrainer {
   champion: boolean
   /** 이 상대와 싸우기 전에 파티를 모두 회복시켜 줌 (하나지방 N의 성) */
   heal?: true
-  /** 스타팅별 엔트리를 상성이 아니라 플레이어의 스타팅으로 고름 (울트라썬·울트라문의 하우: 플레이어에게 약한 스타팅을 가짐). 순서는 라이벌과 같음 (story.ts RIVAL_VARIANT) */
+  /** 스타팅별 엔트리를 상성이 아니라 플레이어의 스타팅으로 고름 (울트라썬·울트라문의 하우: 플레이어에게 약한 스타팅을 가짐, 레츠고의 진우). 순서는 라이벌과 같음 (story.ts RIVAL_VARIANT, 엔트리가 둘이면 [내 파트너가 피카츄, 이브이]) */
   byStarter?: true
   /** 엔트리. 플레이어 스타팅에 따라 바뀌는 챔피언(라이벌)은 여러 개 */
   variants: LeagueMon[][]

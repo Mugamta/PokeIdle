@@ -5,9 +5,9 @@
 // - stages: 스토리 진행 순서. [스테이지 이름, PokeAPI location slug(들)]
 //   한국어 이름이 없는 장소(한국 미발매 작품 전용 장소)는 영문판 이름 그대로
 //   `// 확인필요` = 공식 한국어 표기 확인 안 됨
-//   'oras-…' 는 serebii 페이지에서 읽은 장소 (fetch-encounters-serebii.mjs), 알로라지방은 모두 fetch-encounters-alola.mjs 의 장소
-// - 출현 데이터를 넣은 1~6세대만 여기서 정의. 나머지 지방은 src/data/stages.ts 에서 이름만 나열
-//   (PokeAPI에 있는 그 밖의 7세대 이후 데이터는 docs/TODO.md 참고)
+//   'oras-…' 는 serebii 페이지에서 읽은 장소 (fetch-encounters-serebii.mjs), 알로라지방은 모두 fetch-encounters-alola.mjs, 'lgpe-…'(레츠고)는 fetch-encounters-lgpe.mjs 의 장소
+// - 출현 데이터를 넣은 1~7세대만 여기서 정의. 나머지 지방은 src/data/stages.ts 에서 이름만 나열
+//   (PokeAPI에 있는 8세대 이후 데이터는 docs/TODO.md 참고)
 
 const r = (n) => [`${n}번도로`, n >= 19 && n <= 21 ? `kanto-sea-route-${n}` : `kanto-route-${n}`]
 const kr = (...ns) => ns.map(r)
@@ -39,6 +39,8 @@ const KANTO_MAIN = [
   ['챔피언로드', 'kanto-victory-road-2'],
 ]
 const CERULEAN_CAVE = ['블루시티동굴', 'cerulean-cave']
+/** 레츠고! 피카츄·레츠고! 이브이: 사파리존 대신 GO파크가 있음 (야생 출현 없음). 하늘은 엔딩 후 리자몽 등을 타고 나는 곳 */
+const KANTO_LGPE = [...KANTO_MAIN.filter(([ko]) => ko !== '사파리존'), CERULEAN_CAVE, ['관동의 하늘', 'sky']].map(([ko, slug]) => [ko, `lgpe-${slug}`])
 
 // 파이어레드·리프그린 일곱섬: 한국 미발매·리메이크 없음 → 포켓몬스터 스페셜 번역 (나무위키 일곱섬 문서 기준)
 const SEVII_STORY = [
@@ -497,4 +499,5 @@ export const GROUPS = [
   { key: 'hoenn-oras', versions: ['omega-ruby', 'alpha-sapphire'], vg: 'omega-ruby-alpha-sapphire', byLevel: true, stages: [...HOENN_ORAS, ...HOENN_ORAS_POST] },
   { key: 'alola-sm', versions: ['sun', 'moon'], vg: 'sun-moon', byLevel: true, road: '라나키라마운틴', stages: [...ALOLA_SM, ...ALOLA_SM_POST] },
   { key: 'alola-usum', versions: ['ultra-sun', 'ultra-moon'], vg: 'ultra-sun-ultra-moon', byLevel: true, road: '라나키라마운틴', stages: [...ALOLA_USUM, ...ALOLA_USUM_POST] },
+  { key: 'kanto-lgpe', versions: ['lets-go-pikachu', 'lets-go-eevee'], vg: 'lets-go-pikachu-lets-go-eevee', byLevel: true, stages: KANTO_LGPE },
 ]

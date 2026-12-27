@@ -63,6 +63,8 @@ export interface ContentMon {
   boost?: Stages
   /** 선물: 이미 배우고 있는 특별한 기술 (파도타기 피카츄) */
   moves?: string[]
+  /** 선물: 정해진 개체값 (여섯 능력 모두. 레츠고의 파트너) */
+  iv?: number
 }
 /** 도착 조건(gate) 말고 더 필요한 것 */
 export interface ContentCond {
@@ -93,7 +95,7 @@ export interface ContentGet {
   pick?: true
   /** 무엇이 나올지 모름 (한 번만) */
   random?: true
-  /** 몇 번이든 다시 나타남 */
+  /** 몇 번이든 다시 나타남 (교환이면 몇 번이든 교환) */
   repeat?: true
   cond?: ContentCond
   /** 가격 (원) */
@@ -189,28 +191,27 @@ const tower = (ct: Content): Content => ({ ...ct, tower: true })
 const MYTH = { cond: { league: true, dex: true } } satisfies Partial<ContentGet>
 
 // ======================= 관동 =======================
-type KantoVer = 'rby' | 'frlg' | 'lgpe'
-const KANTO_GYMS = (v: KantoVer): Content[] => [
+type KantoVer = 'rby' | 'frlg'
+const KANTO_GYMS: Content[] = [
   c('gym', 'special', '회색 체육관 (웅)', '회색시티', '상록숲', '바위 타입'),
   c('gym', 'special', '블루 체육관 (이슬)', '블루시티', '4번도로', '물 타입'),
   c('gym', 'special', '갈색 체육관 (마티스)', '갈색시티', '6번도로', '전기 타입 · 쓰레기통 스위치 퍼즐'),
   c('gym', 'special', '무지개 체육관 (민화)', '무지개시티', '7번도로', '풀 타입'),
   c('gym', 'special', '연분홍 체육관 (독수)', '연분홍시티', '15번도로', '독 타입 · 보이지 않는 벽'),
   c('gym', 'special', '노랑 체육관 (초련)', '노랑시티', '8번도로', '에스퍼 타입 · 워프 패널'),
-  c('gym', 'special', '홍련 체육관 (강연)', '홍련섬', '포켓몬저택', v === 'lgpe' ? '불꽃 타입 · 퀴즈' : '불꽃 타입 · 퀴즈 · 포켓몬저택의 비밀열쇠 필요'),
+  c('gym', 'special', '홍련 체육관 (강연)', '홍련섬', '포켓몬저택', '불꽃 타입 · 퀴즈 · 포켓몬저택의 비밀열쇠 필요'),
   c('gym', 'special', '상록 체육관 (비주기)', '상록시티', '1번도로', '땅 타입 · 배지 7개 필요'),
 ]
 const KANTO_STORY = (v: KantoVer): Content[] => {
-  // 레츠고는 라이벌이 다름 (출현 데이터를 넣을 때 채울 것)
-  const green = (...a: [string, string, string, string, ContentCond?]) => (v === 'lgpe' ? [] : [rival('그린', ...a)])
+  const green = (...a: [string, string, string, string, ContentCond?]) => rival('그린', ...a)
   return [
-    ...green('태초마을', '1번도로', 'rival-1', '첫 승부에서 이겼다! 그린은 더 강해지겠다며 먼저 길을 떠났다.'),
+    green('태초마을', '1번도로', 'rival-1', '첫 승부에서 이겼다! 그린은 더 강해지겠다며 먼저 길을 떠났다.'),
     quest(c('event', 'visit', '오박사의 소포 배달', '상록시티 프렌들리숍', '1번도로', '소포를 전하면 도감과 몬스터볼을 받음'), 'parcel', '소포를 받은 오박사가 포켓몬도감과 몬스터볼을 건네주었다.', {
       reward: [['poke-ball', 5]],
     }),
-    ...green('22번도로', '22번도로', 'rival-2', '그린은 상록 체육관이 잠겨 있다고 투덜대며 떠났다.'),
+    green('22번도로', '22번도로', 'rival-2', '그린은 상록 체육관이 잠겨 있다고 투덜대며 떠났다.'),
     duel(c('event', 'visit', '로켓단 (달맞이산)', '달맞이산', '달맞이산', '화석을 노리는 로켓단'), 'mt-moon', '화석을 캐던 로켓단이 달맞이산에서 달아났다.'),
-    ...green('블루시티', '4번도로', 'rival-3', '그린은 이수재의 이야기를 들려주고 떠났다.'),
+    green('블루시티', '4번도로', 'rival-3', '그린은 이수재의 이야기를 들려주고 떠났다.'),
     duel(c('event', 'visit', '금구슬다리', '24번도로', '24번도로', '다섯 명을 이기면 상품'), 'nugget-bridge', '다섯 명을 모두 이기고 금구슬을 받았다. 상품을 건넨 남자는 로켓단이었다!', {
       reward: [['nugget', 1]],
     }),
@@ -223,13 +224,11 @@ const KANTO_STORY = (v: KantoVer): Content[] => {
       reward: [['move:dig', 1]],
       cond: { quest: ['bill'] },
     }),
-    v === 'lgpe'
-      ? c('event', 'gimmick', 'S.S.안느호', '갈색시티 항구', '6번도로', '티켓 필요 · 선장에게 비전머신 풀베기')
-      : duel(c('event', 'gimmick', 'S.S.안느호 (라이벌 그린)', '갈색시티 항구', '6번도로', '승선티켓 필요 · 배 안에서 그린과 승부'), 'ss-anne', '그린을 이기고 뱃멀미를 하던 선장의 등을 문질러 주었다.', {
-          cond: { quest: ['bill'] },
-        }),
+    duel(c('event', 'gimmick', 'S.S.안느호 (라이벌 그린)', '갈색시티 항구', '6번도로', '승선티켓 필요 · 배 안에서 그린과 승부'), 'ss-anne', '그린을 이기고 뱃멀미를 하던 선장의 등을 문질러 주었다.', {
+      cond: { quest: ['bill'] },
+    }),
     duel(c('event', 'gimmick', '로켓단 아지트', '무지개시티 게임코너 지하', '7번도로', '포스터 뒤 스위치 · 엘리베이터열쇠'), 'rocket-hideout', '비주기는 다음을 기약하며 사라졌다. 남겨진 실프스코프를 손에 넣었다.'),
-    ...green('포켓몬타워', '포켓몬타워', 'rival-5', '그린은 포켓몬도감을 채우러 간다며 떠났다.'),
+    green('포켓몬타워', '포켓몬타워', 'rival-5', '그린은 포켓몬도감을 채우러 간다며 떠났다.'),
     duel(
       c('event', 'gimmick', '포켓몬타워의 로켓단', '보라타운 포켓몬타워', '포켓몬타워', '텅구리 어미의 유령을 달랜 뒤 · 후지노인 구출'),
       'pokemon-tower',
@@ -245,7 +244,7 @@ const KANTO_STORY = (v: KantoVer): Content[] => {
       '목이 마른 경비원에게 마실 것을 건네자 노랑시티로 가는 길을 열어 주었다.',
       v === 'frlg' ? { cond: { quest: ['tea'] } } : {},
     ),
-    ...green('실프주식회사', '8번도로', 'rival-6', '그린은 상록 체육관과 포켓몬리그로 가겠다며 떠났다.', { quest: ['pokemon-tower', 'saffron-guard'] }),
+    green('실프주식회사', '8번도로', 'rival-6', '그린은 상록 체육관과 포켓몬리그로 가겠다며 떠났다.', { quest: ['pokemon-tower', 'saffron-guard'] }),
     duel(c('event', 'gimmick', '실프주식회사 해방', '노랑시티 실프주식회사', '8번도로', '카드키 필요 · 워프 패널'), 'silph', '비주기가 물러가고 실프주식회사가 자유를 되찾았다. 사장이 마스터볼을 건네주었다.', {
       reward: [['master-ball', 1]],
       cond: { quest: ['pokemon-tower', 'saffron-guard'] },
@@ -257,35 +256,20 @@ const KANTO_STORY = (v: KantoVer): Content[] => {
     quest(c('event', 'gimmick', '챔피언로드 바위 퍼즐', '챔피언로드', '챔피언로드', '괴력으로 바위를 스위치 위로'), 'victory-road', '괴력으로 바위를 밀어 스위치를 모두 누르자 막힌 길이 열렸다.', {
       cond: { move: 'strength' },
     }),
-    ...green('포켓몬리그 앞', '23번도로', 'rival-7', '그린은 먼저 포켓몬리그에서 기다리겠다고 했다.', { badges: 8 }),
-    ...(v === 'lgpe'
-      ? [
-          c('event', 'special', '코치 트레이너·마스터 트레이너', '관동 각지', '챔피언로드', '포켓몬별 최강 트레이너'),
-          c('event', 'special', '멜탄 (이상한 상자)', 'GO파크', '15번도로'), // 확인필요
-        ]
-      : []),
+    green('포켓몬리그 앞', '23번도로', 'rival-7', '그린은 먼저 포켓몬리그에서 기다리겠다고 했다.', { badges: 8 }),
   ]
 }
-const KANTO_ITEMS = (v: KantoVer): Content[] =>
-  v === 'lgpe'
-    ? [
-        c('item', 'visit', '비밀 기술: 풀베기', 'S.S.안느호', '6번도로'), // 확인필요 (레츠고 비밀 기술 이름)
-        c('item', 'visit', '비밀 기술: 바다건너기 (파도타기)', '사파리존', '사파리존'), // 확인필요
-        c('item', 'visit', '비밀 기술: 하늘날기', '홍련섬 근처', '포켓몬저택'), // 확인필요
-        c('item', 'gimmick', '실프스코프', '로켓단 아지트', '7번도로'),
-        c('item', 'gimmick', '포켓몬피리', '포켓몬타워 후지노인', '포켓몬타워'),
-      ]
-    : [
-        c('item', 'gimmick', '비전머신 플래시', '2번도로 관문 (오박사 조수)', '2번도로', '포켓몬 10종 이상 잡기'),
-        from(c('item', 'visit', '승선티켓', '25번도로 이수재', '25번도로'), 'bill'),
-        from(c('item', 'gimmick', '실프스코프', '로켓단 아지트', '7번도로'), 'rocket-hideout'),
-        from(c('item', 'gimmick', '포켓몬피리', '포켓몬타워 후지노인', '포켓몬타워'), 'pokemon-tower'),
-        from(c('item', 'gimmick', '카드키', '실프주식회사', '8번도로'), 'silph'),
-        from(c('item', 'gimmick', '비밀의열쇠', '포켓몬저택', '포켓몬저택'), 'mansion-key'),
-        ...(v === 'frlg'
-          ? [quest(c('item', 'visit', '달리기 신발', '상록시티 (오박사 조수)', '1번도로'), 'running-shoes', '오박사의 조수가 달리기 신발을 전해 주었다.')]
-          : []),
-      ]
+const KANTO_ITEMS = (v: KantoVer): Content[] => [
+  c('item', 'gimmick', '비전머신 플래시', '2번도로 관문 (오박사 조수)', '2번도로', '포켓몬 10종 이상 잡기'),
+  from(c('item', 'visit', '승선티켓', '25번도로 이수재', '25번도로'), 'bill'),
+  from(c('item', 'gimmick', '실프스코프', '로켓단 아지트', '7번도로'), 'rocket-hideout'),
+  from(c('item', 'gimmick', '포켓몬피리', '포켓몬타워 후지노인', '포켓몬타워'), 'pokemon-tower'),
+  from(c('item', 'gimmick', '카드키', '실프주식회사', '8번도로'), 'silph'),
+  from(c('item', 'gimmick', '비밀의열쇠', '포켓몬저택', '포켓몬저택'), 'mansion-key'),
+  ...(v === 'frlg'
+    ? [quest(c('item', 'visit', '달리기 신발', '상록시티 (오박사 조수)', '1번도로'), 'running-shoes', '오박사의 조수가 달리기 신발을 전해 주었다.')]
+    : []),
+]
 const KANTO_TRADES: Record<string, string> = {
   'mr-mime': 'abra',
   jynx: 'poliwhirl',
@@ -370,9 +354,8 @@ const KANTO_LEGENDS = (moltres: string): Content[] => [
   get(c('legend', 'special', '뮤', '이벤트', '챔피언로드', '원작은 배포 이벤트 전용'), 'mew', 'gift', { mew: 5 }, MYTH),
 ]
 const KANTO_MINIGAMES = (v: KantoVer): Content[] => [
-  ...(v !== 'lgpe' ? [c('minigame', 'special', '게임코너 (슬롯)', '무지개시티', '7번도로')] : []),
+  c('minigame', 'special', '게임코너 (슬롯)', '무지개시티', '7번도로'),
   ...(v === 'rby' ? [c('minigame', 'special', '피카츄 서핑 비치 (피카츄판)', '19번도로 바닷가의 집', '19번도로')] : []),
-  ...(v === 'lgpe' ? [c('minigame', 'special', 'GO파크', '연분홍시티', '15번도로')] : []),
 ]
 
 // ======================= 일곱섬 (파이어레드·리프그린) =======================
@@ -1973,10 +1956,222 @@ const ALOLA_USUM: Content[] = [
   c('minigame', 'special', '대단한 특훈', '하우올리시티', '하우올리시티', '레벨 100 포켓몬의 개체값 단련 · 은색병뚜껑·금색병뚜껑'),
 ]
 
+// ======================= 관동 (레츠고! 피카츄·레츠고! 이브이) =======================
+// 출처: serebii.net 의 레츠고 페이지 (Pokéarth Kanto, Rival, Team Rocket, Blue·Green·Red, Coach·Master Trainers, Gift·Trade·Legendary Pokémon, Wild Battles, Secret Techniques, Mega Evolution)
+// 한국어 이름은 포켓몬 위키(ko.fandom.com). 게임코너는 문을 닫았고, 사파리존 자리에는 GO파크가 있음
+const LGPE_FOSSILS = { omanyte: 'helix-fossil', kabuto: 'dome-fossil', aerodactyl: 'old-amber' }
+/** 석영고원의 스톤 장수가 파는 메가스톤 */
+const LGPE_STONES = ['beedrillite', 'pidgeotite', 'alakazite', 'slowbronite', 'gengarite', 'kangaskhanite', 'pinsirite', 'gyaradosite', 'aerodactylite']
+/** 전설의 포켓몬은 모든 능력이 한 단계 올라 있음 */
+const LGPE_AURA: ContentMon['boost'] = { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }
+/** 포켓몬센터에서 관동의 모습을 알로라의 모습과 바꿔 줌 (원작에서도 몇 번이든). ids = 바꾸는 포켓몬 */
+const alolaTrade = (town: string, gate: string, id: string, ids: string[], desc = ''): Content =>
+  get(
+    c('gift', 'gimmick', `알로라의 모습 교환 (${town})`, `${town} 포켓몬센터`, gate, ['파티의 포켓몬을 건네주고 교환 · 몇 번이든', desc].filter(Boolean).join(' · ')),
+    id,
+    'trade',
+    trades(Object.fromEntries(ids.map((p) => [`${p}-alola`, p]))),
+    { repeat: true },
+  )
+/** 코치 트레이너: 이기면 기술머신이나 도구를 줌 */
+const coach = (place: string, gate: string, id: string, reward?: [string, number][], desc = '', cond?: ContentCond): Content =>
+  duel(c('event', 'visit', `코치 트레이너 (${place})`, place, gate, desc), id, '코치 트레이너를 이겼다! 좋은 승부였다며 앞으로도 힘내라고 격려해 주었다.', {
+    ...(reward && { reward }),
+    ...(cond && { cond }),
+  })
+/** 마스터 트레이너가 있는 곳 [story.json 의 id (master-*), 장소, 도착 조건, 상대 수] */
+const LGPE_MASTERS: [string, string, string, number][] = [
+  ['route-2', '2번도로', '2번도로', 3],
+  ['viridian-forest', '상록숲', '상록숲', 2],
+  ['viridian', '상록시티', '1번도로', 5],
+  ['pewter', '회색시티', '상록숲', 6],
+  ['route-3', '3번도로', '3번도로', 1],
+  ['mt-moon', '달맞이산', '달맞이산', 4],
+  ['route-4', '4번도로', '4번도로', 5],
+  ['cerulean', '블루시티', '4번도로', 6],
+  ['route-24', '24번도로', '24번도로', 2],
+  ['route-25', '25번도로', '25번도로', 1],
+  ['route-5', '5번도로 · 지하통로', '5번도로', 3],
+  ['route-6', '6번도로', '6번도로', 1],
+  ['vermilion', '갈색시티', '6번도로', 3],
+  ['route-11', '11번도로', '11번도로', 3],
+  ['digletts-cave', '디그다의 굴', '디그다의 굴', 2],
+  ['route-9', '9번도로', '9번도로', 1],
+  ['route-10', '10번도로', '10번도로', 4],
+  ['rock-tunnel', '돌산터널', '돌산터널', 2],
+  ['lavender', '보라타운', '돌산터널', 4],
+  ['pokemon-tower', '포켓몬타워', '포켓몬타워', 4],
+  ['route-8', '8번도로', '8번도로', 2],
+  ['route-7', '7번도로 · 지하통로', '7번도로', 5],
+  ['celadon', '무지개시티', '7번도로', 11],
+  ['rocket-hideout', '무지개시티 로켓단 아지트', '7번도로', 4],
+  ['saffron', '노랑시티', '8번도로', 6],
+  ['silph-co', '노랑시티 실프주식회사', '8번도로', 3],
+  ['route-12', '12번도로', '12번도로', 5],
+  ['route-13', '13번도로', '13번도로', 2],
+  ['route-14', '14번도로', '14번도로', 2],
+  ['route-15', '15번도로', '15번도로', 4],
+  ['route-16', '16번도로', '16번도로', 2],
+  ['route-17', '17번도로', '17번도로', 4],
+  ['route-18', '18번도로', '18번도로', 3],
+  ['fuchsia', '연분홍시티', '15번도로', 4],
+  ['route-19', '19번도로', '19번도로', 3],
+  ['route-20', '20번도로', '20번도로', 5],
+  ['seafoam-islands', '쌍둥이섬', '쌍둥이섬', 3],
+  ['cinnabar', '홍련마을', '포켓몬저택', 2],
+  ['pokemon-mansion', '포켓몬저택', '포켓몬저택', 2],
+  ['route-21', '21번도로', '21번도로', 3],
+  ['power-plant', '무인발전소', '무인발전소', 1],
+  ['route-23', '23번도로', '23번도로', 5],
+  ['victory-road', '챔피언로드', '챔피언로드', 2],
+]
+const gymRematch = (name: string, place: string, gate: string, id: string, text: string): Content =>
+  duel(c('event', 'special', `${name} (재대결)`, place, gate, '엔딩 후 · 원작: 하루에 한 번'), id, text, { cond: { league: true } })
+
+const KANTO_LGPE: Content[] = [
+  c('gym', 'special', '회색 체육관 (웅)', '회색시티', '상록숲', '바위 타입 · 원작: 풀이나 물 타입 포켓몬을 데리고 있어야 들어감'),
+  c('gym', 'special', '블루 체육관 (이슬)', '블루시티', '4번도로', '물 타입 · 원작: Lv15 이상의 포켓몬을 보여 줘야 들어감'),
+  c('gym', 'special', '갈색 체육관 (마티스)', '갈색시티', '6번도로', '전기 타입 · 쓰레기통 스위치 퍼즐 · 원작: 비술 사선베기로 앞의 나무를 벰'),
+  c('gym', 'special', '무지개 체육관 (민화)', '무지개시티', '7번도로', '풀 타입 · 꽃 아치 미로 · 원작: 귀여운 포켓몬을 보여 줘야 들어감'),
+  c('gym', 'special', '연분홍 체육관 (독수)', '연분홍시티', '15번도로', '독 타입 · 보이지 않는 벽 · 원작: 포켓몬 50종을 잡아야 들어감'),
+  c('gym', 'special', '노랑 체육관 (초련)', '노랑시티', '8번도로', '에스퍼 타입 · 워프 패널 · 원작: 실프주식회사를 해방한 뒤 Lv45 이상의 포켓몬을 보여 줘야 들어감'),
+  c('gym', 'special', '홍련 체육관 (강연)', '홍련마을', '포켓몬저택', '불꽃 타입 · 퀴즈쇼 · 원작: 포켓몬저택의 비밀의열쇠 필요'),
+  c('gym', 'special', '상록 체육관 (비주기)', '상록시티', '1번도로', '땅 타입 · 움직이는 바닥 · 배지 7개 필요'),
+
+  quest(c('event', 'visit', '오박사의 소포 배달', '상록시티 프렌들리숍', '1번도로', '소포를 전하면 도감과 몬스터볼을 받음'), 'parcel', '소포를 받은 오박사가 포켓몬도감과 몬스터볼을 건네주었다.', { reward: [['poke-ball', 5]] }),
+  rival('진우', '태초마을', '1번도로', 'rival-1', '첫 승부에서 이겼다! 진우는 누가 먼저 도감을 채우는지 겨루자며 달려 나갔다.', { quest: ['parcel'] }),
+  rival('진우', '22번도로', '22번도로', 'rival-2', '진우는 배지가 없으면 포켓몬리그에 갈 수 없다고 알려 주고 회색시티로 떠났다.', { quest: ['rival-1'] }),
+  duel(c('event', 'visit', '로켓단 (달맞이산)', '달맞이산', '달맞이산', '화석을 노리는 로켓단 · 로사와 로이'), 'mt-moon', '로사와 로이는 두고 보자며 화석을 남겨 두고 달아났다.'),
+  rival('진우', '블루시티', '4번도로', 'rival-3', '진우는 바닷가의 집에서 말하는 포켓몬을 보았다며 깜짝 놀란 얼굴로 달아났다.'),
+  duel(c('event', 'visit', '금구슬다리', '24번도로', '24번도로', '다섯 명을 이기면 상품'), 'nugget-bridge', '다섯 명을 모두 이기고 금구슬을 받았다. 상품을 건넨 남자는 로켓단이었다!', { reward: [['nugget', 1]] }),
+  quest(c('event', 'visit', '이수재 돕기', '25번도로 바닷가의 집', '25번도로', '포켓몬과 합체한 이수재를 도와주면 승선티켓'), 'bill', '전송 장치를 움직여 이수재를 원래 모습으로 되돌렸다. 답례로 S.S.안느호의 승선티켓 두 장을 받아 한 장을 진우에게 주었다.'),
+  duel(c('event', 'visit', '블루시티 도둑맞은 집', '블루시티', '4번도로', '로켓단이 훔친 기술머신'), 'cerulean-thief', '집을 턴 로켓단에게서 훔친 기술머신을 되찾았다.', { reward: [['move:dig', 1]], cond: { badges: 2, quest: ['bill'] } }),
+  duel(c('event', 'visit', '알로라의 캡틴 말리화', '갈색시티 항구', '6번도로', '그림을 그리러 여행하는 페어리 타입 캡틴'), 'mina-1', '말리화는 좋은 그림이 떠올랐다며 만족한 얼굴로 바다를 바라보았다.'),
+  duel(c('event', 'gimmick', 'S.S.안느호 (라이벌 진우)', '갈색시티 항구', '6번도로', '승선티켓 필요 · 선장실 앞에서 진우와 승부'), 'ss-anne', '진우를 이기고 뱃멀미를 하던 선장의 등을 문질러 주었다. 선장은 파트너에게 비술을 가르쳐 주겠다고 했다.', { cond: { quest: ['bill'] } }),
+  quest(c('item', 'visit', '비술 반짝이기', '2번도로', '2번도로', '마티스를 이긴 뒤 디그다의 굴을 지나서 · 어두운 돌산터널을 밝힘'), 'light-up', '파트너가 비술 반짝이기를 배웠다! 진우가 나타나 돌산터널로 가는 길을 안내해 주었다.', { cond: { badges: 3 } }),
+  duel(c('event', 'visit', '로켓단과 사천왕 칸나 (10번도로)', '10번도로', '10번도로', '달맞이산에서 진 것을 앙갚음하러 온 로켓단'), 'route-10', '로켓단에게 둘러싸였을 때 사천왕 칸나가 나타나 세 명을 맡아 주었다. 남은 한 명을 쫓아냈다.', { cond: { quest: ['mt-moon'] } }),
+  rival('진우', '포켓몬타워', '포켓몬타워', 'rival-5', '승부 소리에 놀란 탕구리가 달아났다. 진우는 어미를 찾는 탕구리가 걱정된다고 했다.'),
+  duel(c('event', 'gimmick', '로켓단 아지트', '무지개시티 게임코너 지하', '7번도로', '포스터 뒤 스위치 · 엘리베이터열쇠 · 로사와 로이, 간부 아폴로'), 'rocket-hideout', '비주기는 다음을 기약하며 사라졌다. 남겨진 실프스코프를 손에 넣었다.'),
+  duel(c('event', 'gimmick', '포켓몬타워의 로켓단', '보라타운 포켓몬타워', '포켓몬타워', '텅구리 어미의 유령을 달랜 뒤 · 후지노인 구출'), 'pokemon-tower', '로사와 로이를 쫓아내고 후지노인을 구했다. 답례로 포켓몬피리를 받았다.', { cond: { quest: ['marowak-ghost'] } }),
+  quest(c('item', 'visit', '차', '무지개시티 (웅)', '7번도로', '회색시티 관장 웅이 줌'), 'tea', '여행 중이던 웅이 직접 끓인 차를 나누어 주었다.'),
+  quest(c('event', 'gimmick', '노랑시티 경비원', '노랑시티 관문', '7번도로', '웅이 준 차 필요'), 'saffron-guard', '목이 마른 경비원에게 차를 건네자 노랑시티로 가는 길을 열어 주었다.', { cond: { quest: ['tea'] } }),
+  duel(c('event', 'special', '그린 (실프주식회사 앞)', '노랑시티 실프주식회사', '8번도로', '실력을 확인하려는 그린과 승부'), 'blue-1', '그린은 이 정도면 맡길 수 있겠다며 관동 곳곳의 로켓단을 쫓으러 떠났다. 진우와 함께 실프주식회사로 들어갔다.', { cond: { quest: ['pokemon-tower', 'saffron-guard'] } }),
+  duel(c('event', 'gimmick', '실프주식회사 해방', '노랑시티 실프주식회사', '8번도로', '카드키 필요 · 워프 패널 · 아폴로, 로사와 로이, 비주기'), 'silph', '비주기가 물러가고 실프주식회사가 자유를 되찾았다. 사장이 마스터볼을 건네주었다.', { reward: [['master-ball', 1]], cond: { quest: ['blue-1'] } }),
+  duel(c('event', 'gimmick', '노랑시티 격투도장', '노랑시티', '8번도로', '사범과 제자들과 연달아 승부'), 'fighting-dojo', '격투도장의 사범을 이겼다. 도장의 포켓몬 중 하나를 골라 받을 수 있다.', { cond: { quest: ['saffron-guard'] } }),
+  quest(c('event', 'visit', '모래사장의 로사와 로이', '19번도로', '19번도로', 'GO파크 원장의 금틀니'), 'gold-teeth', '로사와 로이는 모래에서 파낸 금틀니를 돈이 안 된다며 떠넘기고 달아났다. GO파크 원장이 찾던 물건이다.'),
+  quest(c('event', 'gimmick', '포켓몬저택 비밀의열쇠', '홍련마을 포켓몬저택', '포켓몬저택', '석상 스위치로 문을 여닫음'), 'mansion-key', '석상의 스위치로 문을 여닫으며 지하로 내려가 비밀의열쇠를 찾았다.'),
+  quest(c('event', 'visit', '키스톤과 메가스톤', '태초마을 오박사연구소', '1번도로', '배지 7개를 모은 뒤 · 상록 체육관이 잠겨 있어 오박사를 찾아감'), 'mega-stones', '그린이 진우와 함께 로켓단을 물리친 것을 칭찬하며 키스톤과 메가스톤을 건네주었다. 이제 메가진화를 할 수 있다!', {
+    reward: [['venusaurite', 1], ['charizardite-x', 1], ['charizardite-y', 1], ['blastoisinite', 1]],
+    cond: { badges: 7, quest: ['silph'] },
+  }),
+  rival('진우', '포켓몬리그 앞', '22번도로', 'rival-7', '진우는 이제 지켜 주지 않아도 되겠다며, 먼저 포켓몬리그에서 기다리겠다고 했다.', { badges: 8 }),
+  quest(c('event', 'gimmick', '챔피언로드 바위 퍼즐', '챔피언로드', '챔피언로드', '비술 밀어내기로 바위를 스위치 위로'), 'victory-road', '바위를 밀어 스위치를 모두 누르자 막힌 길이 열렸다.', { cond: { move: 'strength' } }),
+
+  coach('3번도로', '3번도로', 'coach-3'),
+  coach('4번도로', '4번도로', 'coach-4', [['move:pay-day', 1]]),
+  coach('25번도로', '25번도로', 'coach-25', [['move:seismic-toss', 1]]),
+  coach('11번도로', '11번도로', 'coach-11'),
+  coach('10번도로', '10번도로', 'coach-10', [['move:brick-break', 1]]),
+  coach('7번도로', '7번도로', 'coach-7', [['move:facade', 1]]),
+  coach('포켓몬타워', '포켓몬타워', 'coach-tower'),
+  coach('노랑시티', '8번도로', 'coach-saffron', [['move:thunder-punch', 1]], '격투도장', { quest: ['fighting-dojo'] }),
+  coach('12번도로', '12번도로', 'coach-12', [['move:dream-eater', 1]]),
+  coach('15번도로', '15번도로', 'coach-15', [['move:fire-punch', 1]]),
+  coach('17번도로', '17번도로', 'coach-17', [['move:drill-run', 1]]),
+  coach('쌍둥이섬', '쌍둥이섬', 'coach-seafoam', [['rare-candy', 5]]),
+  coach('21번도로', '21번도로', 'coach-21', [['move:ice-punch', 1]]),
+  coach('무인발전소', '무인발전소', 'coach-power-plant', [['rare-candy', 5]]),
+  coach('포켓몬저택', '포켓몬저택', 'coach-mansion', [['move:rock-slide', 1]]),
+  coach('챔피언로드', '챔피언로드', 'coach-victory-road', [['move:outrage', 1]], '코치 트레이너 두 명'),
+
+  coach('블루시티', '4번도로', 'coach-cerulean', [['move:megahorn', 1]], '엔딩 후', { league: true }),
+  duel(c('event', 'special', 'GAME FREAK 모리모토', '무지개시티 GAME FREAK', '7번도로', '엔딩 후 · 게임을 만든 사람들의 사무실'), 'morimoto', '모리모토는 분하지만 즐거운 승부였다며 포인트맥스를 한 아름 안겨 주었다.', { reward: [['pp-max', 10]], cond: { league: true } }),
+  duel(c('event', 'special', '말리화 (재대결)', '갈색시티 항구', '6번도로', '엔딩 후'), 'mina-2', '말리화는 알로라에도 놀러 오라며 은색병뚜껑을 건네주었다.', { reward: [['bottle-cap', 1]], cond: { league: true, quest: ['mina-1'] } }),
+  duel(c('event', 'special', '새로운 관장 그린', '상록시티', '1번도로', '엔딩 후 · 비주기가 떠난 상록 체육관'), 'blue-2', '새 관장이 된 그린을 이겼다! 그린은 다음에는 지지 않겠다고 했다.', { cond: { league: true } }),
+  duel(c('event', 'special', '블루 (블루시티동굴)', '블루시티동굴', '블루시티동굴', '엔딩 후 · 뮤츠를 잡은 뒤 · 어둠 속에서 포켓몬으로 잘못 보고 볼을 던짐'), 'green-1', '블루는 뮤츠를 놓친 것을 아쉬워하며, 뮤츠가 있던 자리에서 주운 이상한 돌 두 개를 건네주었다.', {
+    reward: [['mewtwonite-x', 1], ['mewtwonite-y', 1]],
+    cond: { league: true, caught: ['mewtwo'] },
+  }),
+  duel(c('event', 'special', '남겨진 아폴로', '무지개시티 로켓단 아지트', '7번도로', '엔딩 후 · 해산한 로켓단의 간부'), 'archer-2', '아폴로는 비주기가 돌아올 날을 기다리겠다며 텅 빈 아지트를 떠났다.', { cond: { league: true, quest: ['rocket-hideout'] } }),
+  duel(c('event', 'special', '로사와 로이 (17번도로)', '17번도로', '17번도로', '엔딩 후 · 마지막 승부'), 'jessie-james', '로사와 로이는 기분 나쁜 느낌이라고 외치며 하늘 저편으로 날아갔다.', { cond: { league: true } }),
+  gymRematch('웅', '회색시티', '상록숲', 'brock-2', '웅은 더 단단해져서 돌아오겠다고 했다.'),
+  gymRematch('이슬', '블루시티', '4번도로', 'misty-2', '이슬은 다음에는 꼭 이기겠다며 분해했다.'),
+  gymRematch('마티스', '갈색시티', '6번도로', 'surge-2', '마티스는 짜릿한 승부였다며 크게 웃었다.'),
+  gymRematch('민화', '무지개시티', '7번도로', 'erika-2', '민화는 꽃처럼 아름다운 승부였다며 미소 지었다.'),
+  gymRematch('독수', '연분홍시티', '15번도로', 'koga-2', '독수는 수련이 부족했다며 연기 속으로 사라졌다.'),
+  gymRematch('초련', '노랑시티', '8번도로', 'sabrina-2', '초련은 이 결과도 이미 보았다고 말했다.'),
+  gymRematch('강연', '홍련마을', '포켓몬저택', 'blaine-2', '강연은 하얗게 불태웠다며 모자를 벗어 인사했다.'),
+  duel(c('event', 'special', '포켓몬리그 (재대결)', '석영고원 포켓몬리그', '챔피언로드', '엔딩 후 · 더 강해진 사천왕과, 챔피언 자리에 도전하는 진우'), 'league-2', '사천왕과 진우의 도전을 모두 물리치고 챔피언 자리를 지켰다!', { cond: { league: true } }),
+  ...LGPE_MASTERS.map(([id, place, gate, n]) =>
+    duel(c('event', 'special', `마스터 트레이너 (${place})`, place, gate, `엔딩 후 · ${n}명과 연달아 승부 · 원작: 저마다 같은 포켓몬 한 마리끼리 승부하고 이기면 그 포켓몬의 칭호를 받음`), `master-${id}`, `${place}의 마스터 트레이너를 모두 이겼다!`, { cond: { league: true } }),
+  ),
+  duel(c('event', 'special', '레드', '석영고원', '챔피언로드', '엔딩 후 · 무지개시티의 마스터 트레이너를 모두 이긴 뒤 · 원작: 마스터 트레이너 6명을 이기면 나타남'), 'red', '레드는 말없이 고개를 끄덕이고 조용히 떠났다.', { cond: { league: true, quest: ['master-celadon'] } }),
+
+  from(c('item', 'visit', '승선티켓', '25번도로 이수재', '25번도로'), 'bill'),
+  from(c('item', 'gimmick', '실프스코프', '무지개시티 로켓단 아지트', '7번도로'), 'rocket-hideout'),
+  from(c('item', 'gimmick', '포켓몬피리', '포켓몬타워 후지노인', '포켓몬타워'), 'pokemon-tower'),
+  from(c('item', 'gimmick', '카드키', '노랑시티 실프주식회사', '8번도로'), 'silph'),
+  from(c('item', 'visit', '금틀니', '19번도로', '19번도로'), 'gold-teeth'),
+  from(c('item', 'gimmick', '비밀의열쇠', '포켓몬저택', '포켓몬저택'), 'mansion-key'),
+  from(c('item', 'visit', '키스톤', '태초마을 오박사연구소', '1번도로'), 'mega-stones'),
+  quest(c('item', 'visit', '석영고원의 스톤 장수', '석영고원 포켓몬센터', '챔피언로드', '엔딩 후 · 메가스톤 9개 · 원작: 한 개에 30000원'), 'stone-salesman', '스톤 장수가 새 챔피언에게 주는 축하 선물이라며 메가스톤을 모두 건네주었다.', {
+    reward: LGPE_STONES.map((id): [string, number] => [id, 1]),
+    cond: { league: true },
+  }),
+
+  get(c('gift', 'visit', '파트너 피카츄 / 파트너 이브이', '태초마을 오박사연구소', '1번도로', '피카츄 버전은 피카츄, 이브이 버전은 이브이 · 개체값이 모두 최고이고 파트너만 배우는 기술이 있음 · 진화하지 않음'), 'starters', 'gift', [
+    { p: 'pikachu-starter', lv: 5, iv: 31 },
+    { p: 'eevee-starter', lv: 5, iv: 31 },
+  ], { pick: true }),
+  get(c('gift', 'visit', '잉어킹 판매', '4번도로 포켓몬센터', '3번도로', '500원에 잉어킹'), 'magikarp', 'gift', { magikarp: 5 }, { money: 500 }),
+  get(c('gift', 'visit', '이상해씨', '블루시티', '4번도로', '다친 포켓몬을 돌보는 사람 · 원작: 포켓몬 30마리를 잡은 뒤'), 'bulbasaur', 'gift', { bulbasaur: 12 }),
+  get(c('gift', 'visit', '파이리', '24번도로', '24번도로', '잘 키울 자신이 없는 트레이너 · 원작: 포켓몬 50마리를 잡은 뒤'), 'charmander', 'gift', { charmander: 14 }),
+  get(c('gift', 'visit', '꼬부기', '갈색시티', '6번도로', '장난꾸러기를 붙잡은 경찰 · 원작: 포켓몬 60마리를 잡은 뒤'), 'squirtle', 'gift', { squirtle: 16 }),
+  get(c('gift', 'gimmick', '페르시온', '갈색시티', '6번도로', '가디를 잡은 뒤 · 원작: 피카츄 버전에서 가디를 다섯 마리 잡으면 받음'), 'persian', 'gift', { persian: 16 }, { cond: { caught: ['growlithe'] } }),
+  get(c('gift', 'gimmick', '윈디', '갈색시티', '6번도로', '나옹을 잡은 뒤 · 원작: 이브이 버전에서 나옹을 다섯 마리 잡으면 받음'), 'arcanine', 'gift', { arcanine: 16 }, { cond: { caught: ['meowth'] } }),
+  get(c('gift', 'gimmick', '라프라스', '노랑시티 실프주식회사', '8번도로', '로켓단에게서 지켜 달라는 부탁'), 'lapras', 'gift', { lapras: 34 }, { cond: { quest: ['silph'] } }),
+  get(c('gift', 'gimmick', '홍수몬 / 시라소몬', '노랑시티 격투도장', '8번도로', '도장 사범을 이기면 둘 중 하나'), 'dojo', 'gift', { hitmonchan: 30, hitmonlee: 30 }, { pick: true, cond: { quest: ['fighting-dojo'] } }),
+  get(c('gift', 'gimmick', '폴리곤', '노랑시티', '8번도로', '실프주식회사를 해방한 뒤 · 포켓몬을 개발한 연구원'), 'porygon', 'gift', { porygon: 34 }, { cond: { quest: ['silph'] } }),
+  alolaTrade('블루시티', '4번도로', 'trade-cerulean', ['rattata']),
+  alolaTrade('갈색시티', '6번도로', 'trade-vermilion', ['geodude']),
+  alolaTrade('보라타운', '돌산터널', 'trade-lavender', ['diglett']),
+  alolaTrade('무지개시티', '7번도로', 'trade-celadon', ['sandshrew', 'vulpix'], '피카츄 버전은 모래두지, 이브이 버전은 식스테일'),
+  alolaTrade('노랑시티', '8번도로', 'trade-saffron', ['raichu']),
+  alolaTrade('연분홍시티', '15번도로', 'trade-fuchsia', ['marowak']),
+  alolaTrade('홍련마을', '포켓몬저택', 'trade-cinnabar', ['grimer', 'meowth'], '피카츄 버전은 질퍽이, 이브이 버전은 나옹'),
+  alolaTrade('석영고원', '챔피언로드', 'trade-indigo', ['exeggutor']),
+
+  get(c('fossil', 'gimmick', '조개화석 / 껍질화석', '달맞이산 안쪽', '달맞이산', '둘 중 하나 선택'), 'moon-fossil', 'fossil', fossils(44, { omanyte: 'helix-fossil', kabuto: 'dome-fossil' }), { pick: true }),
+  get(c('fossil', 'gimmick', '비밀의호박', '회색시티 박물관 뒤편', '상록숲', '비술 사선베기 필요'), 'old-amber', 'fossil', fossils(44, { aerodactyl: 'old-amber' }), { cond: { move: 'cut' } }),
+  get(c('fossil', 'gimmick', '블루시티동굴의 화석', '블루시티동굴', '블루시티동굴', '엔딩 후 · 원작: 날마다 바닥에서 다시 발견됨'), 'cave-fossil', 'fossil', fossils(44, LGPE_FOSSILS), { cond: { league: true } }),
+  get(c('fossil', 'visit', '화석 복원', '홍련마을 포켓몬연구소', '포켓몬저택'), 'restore', 'restore', fossils(44, LGPE_FOSSILS)),
+
+  duel(c('special', 'gimmick', '포켓몬타워 유령 (텅구리 어미)', '포켓몬타워', '포켓몬타워', '실프스코프로 정체를 밝힘 · 잡을 수 없음'), 'marowak-ghost', '유령의 정체는 새끼를 걱정하던 텅구리 어미였다. 진우가 탕구리를 안아 주자 어미의 영혼은 편안히 잠들었다.', { cond: { quest: ['rocket-hideout'] } }),
+  get(c('special', 'gimmick', '잠만보 (12번도로)', '12번도로', '12번도로', '포켓몬피리로 깨움 · 공격이 올라 있음'), 'snorlax-12', 'battle', [{ p: 'snorlax', lv: 34, boost: { atk: 1 } }], { cond: { quest: ['pokemon-tower'] } }),
+  get(c('special', 'gimmick', '잠만보 (16번도로)', '16번도로', '16번도로', '포켓몬피리로 깨움 · 방어가 올라 있음'), 'snorlax-16', 'battle', [{ p: 'snorlax', lv: 34, boost: { def: 1 } }], { cond: { quest: ['pokemon-tower'] } }),
+  get(c('special', 'visit', '붐볼 함정', '무인발전소', '무인발전소', '아이템인 척하는 포켓몬 · 원작: 네 마리'), 'electrode-trap', 'battle', [{ p: 'electrode', lv: 42, lvMax: 43 }]),
+  wild(c('special', 'visit', '드문 포켓몬', '관동 각지', '3번도로', '원작: 연속으로 잡을수록 도감에 나오지 않는 포켓몬(이상해씨·파이리·라프라스 등)이 잘 나타남 · 여기서는 야생에서 1% 확률로 나타남')),
+  wild(c('special', 'gimmick', '관동의 하늘', '관동의 하늘', '관동의 하늘', '엔딩 후 · 원작: 리자몽·망나뇽·프테라를 타고 날아다니며 만남')),
+
+  get(c('legend', 'gimmick', '프리져', '쌍둥이섬 깊은 곳', '쌍둥이섬', '바위를 떨어뜨려 물살을 막음 · 모든 능력이 올라 있음'), 'articuno', 'battle', [{ p: 'articuno', lv: 50, boost: LGPE_AURA }]),
+  get(c('legend', 'visit', '썬더', '무인발전소 안쪽', '무인발전소', '모든 능력이 올라 있음'), 'zapdos', 'battle', [{ p: 'zapdos', lv: 50, boost: LGPE_AURA }]),
+  get(c('legend', 'visit', '파이어', '챔피언로드', '챔피언로드', '모든 능력이 올라 있음'), 'moltres', 'battle', [{ p: 'moltres', lv: 50, boost: LGPE_AURA }]),
+  get(c('legend', 'special', '뮤츠', '블루시티동굴 가장 깊은 곳', '블루시티동굴', '엔딩 후 · 모든 능력이 올라 있음'), 'mewtwo', 'battle', [{ p: 'mewtwo', lv: 70, boost: LGPE_AURA }], { cond: { league: true } }),
+  get(c('legend', 'special', '하늘을 나는 전설의 새', '관동의 하늘', '관동의 하늘', '엔딩 후 · 세 마리를 잡은 뒤 · 원작: 하늘에서 아주 드물게 다시 나타남'), 'sky-birds', 'battle', ['articuno', 'zapdos', 'moltres'].map((p) => ({ p, lv: 3, lvMax: 56 })), {
+    repeat: true,
+    cond: { league: true, caught: ['articuno', 'zapdos', 'moltres'] },
+  }),
+  get(c('legend', 'special', '뮤', '이벤트', '챔피언로드', '원작은 몬스터볼 Plus에 들어 있음'), 'mew', 'gift', { mew: 1 }, MYTH),
+  get(c('legend', 'special', '멜탄', '연분홍시티 GO파크', '15번도로', '원작은 Pokémon GO의 이상한상자에서 나온 멜탄을 데려옴 · 멜탄의사탕으로 멜메탈로 진화'), 'meltan', 'gift', { meltan: 30 }, MYTH), // 확인필요 (원작의 레벨은 GO의 CP에 따라 다름)
+
+  c('minigame', 'special', 'GO파크', '연분홍시티', '15번도로', 'Pokémon GO에서 데려온 포켓몬이 노니는 공원'),
+  c('minigame', 'special', '파트너와 놀기', '관동 각지', '1번도로', '파트너를 쓰다듬고 나무열매를 주고 옷을 갈아입힘'),
+]
+
 // ======================= 지방별 =======================
 const CONTENTS: Record<string, Content[]> = {
   'kanto-rby': [
-    ...KANTO_GYMS('rby'),
+    ...KANTO_GYMS,
     ...KANTO_STORY('rby'),
     ...KANTO_ITEMS('rby'),
     ...KANTO_GIFTS('rby'),
@@ -2027,7 +2222,7 @@ const CONTENTS: Record<string, Content[]> = {
     ...HOENN_MINIGAMES('e'),
   ],
   'kanto-frlg': [
-    ...KANTO_GYMS('frlg'),
+    ...KANTO_GYMS,
     ...KANTO_STORY('frlg'),
     ...KANTO_ITEMS('frlg'),
     ...KANTO_GIFTS('frlg'),
@@ -2075,17 +2270,8 @@ const CONTENTS: Record<string, Content[]> = {
   'hoenn-oras': HOENN_ORAS,
   'alola-sm': ALOLA_SM,
   'alola-usum': ALOLA_USUM,
+  'kanto-lgpe': KANTO_LGPE,
   // ---- 출현 데이터가 아직 없는 지방: 큰 줄기만 (체육관 등은 출현 데이터를 넣을 때 나눔) ----
-  'kanto-lgpe': [
-    ...KANTO_GYMS('lgpe'),
-    ...KANTO_STORY('lgpe'),
-    ...KANTO_ITEMS('lgpe'),
-    ...KANTO_GIFTS('lgpe'),
-    ...KANTO_FOSSILS('lgpe'),
-    ...KANTO_SPECIAL('lgpe'),
-    ...KANTO_LEGENDS('챔피언로드'),
-    ...KANTO_MINIGAMES('lgpe'),
-  ],
   'galar-swsh': [
     c('gym', 'special', '짐 챌린지 8곳', '가라르 각지', '1번도로'), // 확인필요
     c('event', 'gimmick', '블랙나이트 스토리', '가라르 각지', '10번도로'),

@@ -9,7 +9,7 @@ import type { Weather } from '../core/battle'
 import type { Phase } from '../core/dayNight'
 import { ENCOUNTERS, type EncounterSet } from './encounters'
 import { KANTO_JOHTO_MAP, KANTO_MAP } from './maps/kantoJohto'
-import { LEGACY_REGIONS, LEGACY_RENAMES, LEGACY_V1, LEGACY_V2, LEGACY_V3, LEGACY_V4, LEGACY_V5, LEGACY_V6, LEGACY_V7, LEGACY_V8, LEGACY_V9 } from './legacyStages'
+import { LEGACY_REGIONS, LEGACY_RENAMES, LEGACY_V1, LEGACY_V2, LEGACY_V3, LEGACY_V4, LEGACY_V5, LEGACY_V6, LEGACY_V7, LEGACY_V8, LEGACY_V9, LEGACY_V10 } from './legacyStages'
 import type { RegionMap } from './maps/types'
 
 /** 이전 저장 데이터의 스테이지 이름 → 지금 이름 ("Kindle Road (수상)" → "저녁 노을 길 (수상)") */
@@ -69,28 +69,6 @@ const routes = (...nums: number[]) => nums.map((n) => `${n}번도로`)
 
 
 // 출현 데이터가 없는 지방의 장소 목록 (데이터가 있는 지방은 encounters/<key>.json 의 order)
-const KANTO = [
-  ...routes(1, 22, 2),
-  '상록숲',
-  ...routes(3),
-  '달맞이산',
-  ...routes(4, 24, 25, 5, 6, 11),
-  '디그다의 굴',
-  ...routes(9, 10),
-  '돌산터널',
-  ...routes(8, 7),
-  '포켓몬타워',
-  ...routes(12, 13, 14, 15),
-  '사파리존',
-  ...routes(16, 17, 18, 19, 20),
-  '쌍둥이섬',
-  '포켓몬저택',
-  ...routes(21),
-  '무인발전소',
-  ...routes(23),
-  '챔피언로드',
-  '블루시티동굴',
-]
 const SINNOH = [
   ...routes(201, 202, 203),
   '무쇠탄갱',
@@ -193,7 +171,7 @@ const RAW: {
   { key: 'hoenn-oras', gens: [6], name: '호연지방', version: '오메가루비·알파사파이어', unlocks: 'mega' },
   { key: 'alola-sm', gens: [7], name: '알로라지방', version: '썬·문', unlocks: 'z' },
   { key: 'alola-usum', gens: [7], name: '알로라지방', version: '울트라썬·울트라문', unlocks: 'z' },
-  { key: 'kanto-lgpe', gens: [7], name: '관동지방', version: '레츠고! 피카츄·레츠고! 이브이', unlocks: 'mega', stages: KANTO, map: KANTO_MAP },
+  { key: 'kanto-lgpe', gens: [7], name: '관동지방', version: '레츠고! 피카츄·레츠고! 이브이', unlocks: 'mega', map: KANTO_MAP },
   { key: 'galar-swsh', gens: [8], name: '가라르지방', version: '소드·실드', unlocks: 'dynamax', stages: GALAR },
   { key: 'sinnoh-bdsp', gens: [8], name: '신오지방', version: '브릴리언트 다이아몬드·샤이닝 펄', stages: SINNOH },
   // 팔데아는 번호 도로 대신 "에리어" 구역 체계. 오픈월드라 진행 순서는 권장 레벨 기준 근사치
@@ -289,14 +267,14 @@ const stagesOfBase = (key: string, name: string | undefined) =>
  * - stageOrder 1·2 (지방을 작품별로 나누기 전): 관동·성도는 이름이 같은 스테이지로
  *   (관동 → 적·녹·청·피카츄, 성도 → 금·은), 나머지 지방은 해당 지방의 첫 스테이지로
  * - stageOrder 3·4 (버전별 / 구역·조우 방법별 분리 전): 그 스테이지에서 나뉜 스테이지들로 (base 가 같음)
- * - stageOrder 3~5 의 하나지방·3~6 의 칼로스지방·3~7 의 호연지방(오메가루비·알파사파이어)·3~8 의 알로라지방(썬·문)·3~9 의 알로라지방(울트라썬·울트라문) (출현 데이터가 없어 장소 이름만 있던 때): 그 장소의 스테이지들로
+ * - stageOrder 3~5 의 하나지방·3~6 의 칼로스지방·3~7 의 호연지방(오메가루비·알파사파이어)·3~8 의 알로라지방(썬·문)·3~9 의 알로라지방(울트라썬·울트라문)·3~10 의 관동지방(레츠고) (출현 데이터가 없어 장소 이름만 있던 때): 그 장소의 스테이지들로
  */
 export function migrateLegacyStageId(oldId: string, stageOrder: number): string[] {
   const [r, n] = oldId.split('-').map(Number) as [number, number]
   if (stageOrder >= 3) {
     const key = REGIONS[r - 1]?.key
     const byOrder: Record<number, typeof LEGACY_V3> = { 3: LEGACY_V3, 4: LEGACY_V4 }
-    const names = key ? (byOrder[stageOrder]?.[key] ?? (stageOrder <= 5 ? LEGACY_V5[key] : undefined) ?? (stageOrder <= 6 ? LEGACY_V6[key] : undefined) ?? (stageOrder <= 7 ? LEGACY_V7[key] : undefined) ?? (stageOrder <= 8 ? LEGACY_V8[key] : undefined) ?? LEGACY_V9[key]) : undefined
+    const names = key ? (byOrder[stageOrder]?.[key] ?? (stageOrder <= 5 ? LEGACY_V5[key] : undefined) ?? (stageOrder <= 6 ? LEGACY_V6[key] : undefined) ?? (stageOrder <= 7 ? LEGACY_V7[key] : undefined) ?? (stageOrder <= 8 ? LEGACY_V8[key] : undefined) ?? (stageOrder <= 9 ? LEGACY_V9[key] : undefined) ?? LEGACY_V10[key]) : undefined
     if (!key || !names) return [oldId]
     const hit = stagesOfBase(key, renameLegacy(names[n - 1]))
     return hit.length ? hit : [REGIONS[r - 1]!.stages[0]?.id ?? oldId]
@@ -334,9 +312,10 @@ export function regionsOfGen(gen: number): Region[] {
 }
 
 /** 전투 배경 지형 (장소 이름으로 판단, 해당 없으면 풀밭) */
-export type Terrain = 'grass' | 'forest' | 'cave' | 'ice' | 'volcano' | 'building' | 'sand' | 'water'
+export type Terrain = 'grass' | 'forest' | 'cave' | 'ice' | 'volcano' | 'building' | 'sand' | 'water' | 'sky'
 
 const TERRAIN_RULES: [Terrain, RegExp][] = [
+  ['sky', /^관동의 하늘/],
   ['ice', /얼음|빙|동토|Icefall|쌍둥이섬|냉동컨테이너|프로스트|라나키라마운틴/],
   ['volcano', /불꽃샛길|하드마운틴|Mt\. Ember|리버스마운틴|벨라화산공원|화끈산/],
   ['building', /탑|타워|저택|발전소|제철소|게이트|양옥집|하늘기둥|신전|기둥|Pillar|버려진배|고대의 성|하우스|콤비나트|하수도|도개교|뉴보라|래버러토리|원더브리지|호텔|철거지/],

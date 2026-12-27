@@ -39,6 +39,10 @@ const kanto = (ids) => [
 const RBY = ['BROCK_1', 'MISTY_1', 'LT_SURGE_1', 'ERIKA_1', 'KOGA_1', 'SABRINA_1', 'BLAINE_1', 'GIOVANNI_3']
 const FRLG = ['LEADER_BROCK', 'LEADER_MISTY', 'LEADER_LT_SURGE', 'LEADER_ERIKA', 'LEADER_KOGA', 'LEADER_SABRINA', 'LEADER_BLAINE', 'LEADER_GIOVANNI']
 
+// 레츠고 (7세대). 첫 대전 엔트리 (재대결은 스토리: build-story.mjs)
+const LGPE_NAMES = ['웅', '이슬', '마티스', '민화', '독수', '초련', '강연', '비주기']
+const LGPE = kanto(LGPE_NAMES.map((_, i) => `GYMS_${i + 1}`)).map(([key, id, town, badge, extra], i) => [key, id, town, badge, { ...extra, name: LGPE_NAMES[i], alias: undefined }])
+
 const johto = (ids) => [
   ['falkner', ids[0], '도라지시티', '윙배지'],
   ['bugsy', ids[1], '고동마을', '인섹트배지'],
@@ -185,6 +189,7 @@ const GYMS = {
   'alola-sm:moon': ['sun-moon', SM_TRIALS(true)],
   'alola-usum': ['ultra-sun-ultra-moon', USUM_TRIALS(false)],
   'alola-usum:moon': ['ultra-sun-ultra-moon', USUM_TRIALS(true)],
+  'kanto-lgpe': ['lets-go-pikachu-lets-go-eevee', LGPE],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-league.mjs 와 같음) */

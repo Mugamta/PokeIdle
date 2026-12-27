@@ -4,9 +4,9 @@
 // - gate: 이 스테이지에 도착한 적이 있어야 받을 수 있음 (원작의 선행 조건 대신. 콘텐츠 목록의 잠금 표시에도 씀)
 // 출처: serebii itemdex (Old Rod / Good Rod / Super Rod / Bicycle / Rotom Bike), X·Y 자전거는 Bulbapedia (Bicycle Shop)
 // 비전머신 출처: 각 작품 공략 (Bulbapedia·serebii HM 목록). 이 게임에 머신 아이템이 없는 플래시·안개제거·바위오르기는 아직 없음
-// 자전거를 주지 않는 작품: 썬·문·울트라썬·울트라문(라이드기어 → 포켓라이드: rides.ts), 레츠고(없음), 스칼렛·바이올렛(코라이돈·미라이돈), 레전드 아르세우스
+// 자전거를 주지 않는 작품: 썬·문·울트라썬·울트라문(라이드기어 → 포켓라이드: rides.ts), 레츠고(없음. 비전머신 대신 비술: rides.ts), 스칼렛·바이올렛(코라이돈·미라이돈), 레전드 아르세우스
 import type { RodId } from './encounters'
-import { isRide, RIDES, type RideId } from './rides'
+import { isRide, rideName, type RideId } from './rides'
 
 export type KeyItemId = RodId | 'bicycle'
 /** 비전머신으로 주는 기술 → 그 기술을 가르치는 머신 아이템 (소용돌이는 비전머신 아이템이 없어 기술머신36) */
@@ -60,8 +60,8 @@ export interface KeyItemGift {
 export const isRodGift = (g: KeyItemGift): g is KeyItemGift & { item: RodId } => g.item in KEY_ITEM_KO && g.item !== 'bicycle'
 export const isRideGift = (g: KeyItemGift): g is KeyItemGift & { item: RideId } => isRide(g.item)
 export const isHmGift = (g: KeyItemGift): g is KeyItemGift & { move: HmMove } => !!g.move
-/** 받는 것 이름 (예: "좋은낚싯대", "비전머신 풀베기") */
-export const giftName = (g: KeyItemGift) => (g.move ? `비전머신 ${HM_KO[g.move]}` : isRide(g.item) ? `포켓라이드 ${RIDES[g.item].ko}` : KEY_ITEM_KO[g.item as KeyItemId])
+/** 받는 것 이름 (예: "좋은낚싯대", "비전머신 풀베기", "비술 사선베기") */
+export const giftName = (g: KeyItemGift) => (g.move ? `비전머신 ${HM_KO[g.move]}` : isRide(g.item) ? rideName(g.item) : KEY_ITEM_KO[g.item as KeyItemId])
 const hm = (move: HmMove, at: { town: string } | { stage: string }, npc: string, gate: string, note?: string): KeyItemGift => ({
   item: HM_ITEM[move],
   move,
@@ -197,6 +197,14 @@ const ALOLA: KeyItemGift[] = [
   { item: 'ride-machamp', stage: '포니옛길', npc: '하푸우의 할머니', gate: '포니옛길' },
 ]
 
+// 레츠고. 낚싯대·자전거·비전머신이 없고 파트너 포켓몬에게 비술을 가르침. 출처: serebii.net (Let's Go Secret Techniques, Pokéarth 의 도시별 도구)
+const KANTO_LGPE: KeyItemGift[] = [
+  { item: 'secret-cut', town: '갈색시티', npc: 'S.S.안느호 선장', gate: '6번도로', note: '원작: S.S.안느호에서 진우와 승부한 뒤' },
+  { item: 'secret-fly', town: '무지개시티', npc: '비술을 쓰는 사람', gate: '7번도로', note: '원작: 로켓단 아지트 사건 뒤' },
+  { item: 'secret-surf', town: '연분홍시티', npc: '비술을 쓰는 사람', gate: '15번도로' },
+  { item: 'secret-strength', town: '연분홍시티', npc: 'GO파크 원장', gate: '19번도로', note: '원작: 19번도로 모래사장에서 찾은 금틀니를 전해 줌' },
+]
+
 export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'kanto-rby': KANTO,
   'kanto-frlg': KANTO_FRLG,
@@ -214,6 +222,7 @@ export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'hoenn-oras': HOENN_ORAS,
   'alola-sm': ALOLA,
   'alola-usum': ALOLA,
+  'kanto-lgpe': KANTO_LGPE,
   // 출현 데이터가 아직 없어 낚싯대는 쓸 곳이 없으므로 자전거만
   'galar-swsh': [
     { item: 'bicycle', stage: '5번도로', npc: '다리 위에서 도와준 사람', gate: '5번도로', note: '원작: 로토무자전거 (9번도로에서 물 위를 달리게 개조)' },

@@ -110,6 +110,17 @@ const LEAGUES = {
   'alola-sm:moon': ['sun-moon', SM],
   'alola-usum': ['ultra-sun-ultra-moon', USUM],
   'alola-usum:moon': ['ultra-sun-ultra-moon', USUM],
+  // 챔피언은 먼저 사천왕을 이긴 라이벌 진우 (피죤투가 메가진화함). 엔트리는 [내 파트너가 피카츄, 이브이] 순서
+  'kanto-lgpe': [
+    'lets-go-pikachu-lets-go-eevee',
+    [
+      elite('ELITEFOUR_1', '칸나'),
+      elite('ELITEFOUR_2', '시바'),
+      elite('ELITEFOUR_3', '국화'),
+      elite('ELITEFOUR_4', '목호'),
+      { ids: ['ELITEFOUR_5', 'ELITEFOUR_6'], name: '진우', title: '챔피언', iv: 30, champion: true, byStarter: true },
+    ],
+  ],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 */

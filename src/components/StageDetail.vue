@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { phaseAt, useNow, type Phase } from '../core/dayNight'
 import { encountersAt, speciesName, type PhasedEntries, type WaterMethod } from '../data/encounters'
 import { FIELD_ENCOUNTER_KO, type Stage } from '../data/stages'
-import { needMoveText, rideFor, RIDES } from '../data/rides'
+import { needMoveText, rideFor, rideName } from '../data/rides'
 import { BOSS_DEFEATS, regionKeyOf, runLabel, stageSpecies, useGameStore } from '../stores/game'
 import PokeSprite from './PokeSprite.vue'
 
@@ -23,10 +23,10 @@ const viewMethod = ref<'use' | WaterMethod>('use')
 /** 이 스테이지에서 지금 쓰는 조우 방법 */
 const regionKey = computed(() => regionKeyOf(props.stage.id))
 const usable = computed(() => game.waterMethodsIn(regionKey.value))
-/** 물 위에 나가는 수단 (포켓라이드 지방은 라프라스 스윔) */
+/** 물 위에 나가는 수단 (알로라지방은 포켓라이드, 레츠고는 비술) */
 const surfWay = computed(() => {
   const ride = rideFor(regionKey.value, 'surf')
-  return ride ? `포켓라이드 ${RIDES[ride].ko}` : '파도타기를 아는 파티 포켓몬'
+  return ride ? rideName(ride) : '파도타기를 아는 파티 포켓몬'
 })
 const methodList = computed(
   () => Object.keys(props.stage.encounters?.methods ?? {}) as WaterMethod[],

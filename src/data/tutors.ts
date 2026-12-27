@@ -189,8 +189,14 @@ const VG: Record<number, VgTutors> = {
       ...each(['draco-meteor', 'dragon-ascent'], { region: 'alola-usum', place: '바다민족의 마을 포켓몬센터', gate: '바다민족의 마을', cost: FREE }),
     },
   },
-  // 레츠고: 파트너 기술 무료
-  19: { default: { region: 'kanto-lgpe', place: '파트너 기술 가르침', gate: '16번도로', cost: FREE } }, // 확인필요 (장소)
+  // 레츠고: 파트너만 배우는 기술을 세 도시의 포켓몬센터에서 무료로 가르쳐 줌. 출처: serebii.net (Let's Go Move Tutors)
+  19: {
+    default: { region: 'kanto-lgpe', place: '블루시티 포켓몬센터', gate: '4번도로', cost: FREE },
+    moves: {
+      ...each(['floaty-fall', 'baddy-bad', 'glitzy-glow'], { region: 'kanto-lgpe', place: '무지개시티 포켓몬센터', gate: '7번도로', cost: FREE }),
+      ...each(['splishy-splash', 'freezy-frost', 'sappy-seed', 'sparkly-swirl'], { region: 'kanto-lgpe', place: '연분홍시티 포켓몬센터', gate: '15번도로', cost: FREE }),
+    },
+  },
   // 소드·실드 (+갑옷의 외딴섬): 무료
   20: { default: { region: 'galar-swsh', place: '가라르지방 기술 가르침', gate: '6번도로', cost: FREE } }, // 확인필요 (장소·비용)
   // 브릴리언트 다이아몬드·샤이닝 펄

@@ -605,6 +605,128 @@ const USUM = (() => {
   }
 })()
 
+/** 마스터 트레이너가 있는 곳 → 번호 (= 상대하는 포켓몬의 전국도감 순서). 같은 도로의 건물·지하통로는 그 도로로, 무지개시티의 로켓단 아지트는 따로 */
+const LGPE_MASTERS = {
+  'route-2': [12, 16, 47],
+  'viridian-forest': [13, 25],
+  viridian: [43, 52, 63, 69, 96],
+  pewter: [21, 39, 44, 76, 140, 141],
+  'route-3': [29],
+  'mt-moon': [36, 46, 137, 139],
+  'route-4': [1, 23, 32, 55, 129],
+  cerulean: [20, 61, 62, 84, 124, 145],
+  'route-24': [48, 102],
+  'route-25': [121],
+  'route-5': [56, 81, 82],
+  'route-6': [37],
+  vermilion: [68, 83, 98],
+  'route-11': [11, 27, 57],
+  'digletts-cave': [50, 51],
+  'route-9': [38],
+  'route-10': [5, 19, 65, 125],
+  'rock-tunnel': [41, 74],
+  lavender: [92, 93, 94, 105],
+  'pokemon-tower': [26, 70, 97, 131],
+  'route-8': [15, 104],
+  'route-7': [28, 30, 33, 58, 95],
+  celadon: [4, 59, 71, 88, 122, 130, 133, 134, 135, 136, 142],
+  'rocket-hideout': [24, 53, 110, 112],
+  saffron: [35, 64, 77, 78, 106, 107],
+  'silph-co': [40, 66, 99],
+  'route-12': [7, 18, 60, 117, 118],
+  'route-13': [14, 119],
+  'route-14': [2, 45],
+  'route-15': [49, 85, 114, 123],
+  'route-16': [17, 108],
+  'route-17': [101, 109, 111, 132],
+  'route-18': [10, 22, 127],
+  fuchsia: [67, 113, 115, 128],
+  'route-19': [90, 116, 120],
+  'route-20': [8, 9, 72, 73, 91],
+  'seafoam-islands': [86, 87, 144],
+  cinnabar: [103, 138],
+  'pokemon-mansion': [89, 126],
+  'route-21': [54, 79, 80],
+  'power-plant': [100],
+  'route-23': [3, 6, 31, 34, 143],
+  'victory-road': [42, 75],
+}
+const LGPE = (() => {
+  // 스타팅에 따라 바뀌는 상대는 [내 파트너가 피카츄, 이브이] 순서 (라이벌은 다른 쪽 파트너를 데리고 다님)
+  const rival = (n) => [t('라이벌', '진우', `RIVAL_${n}`, `RIVAL_${n + 1}`)]
+  const g = (page, ...ns) => ns.map((n) => `${page}_${n}`)
+  const rocket = (page, ...ns) => grunts('로켓단', ...g(page, ...ns))
+  const team = (name, n) => t('로켓단', name, `TEAMROCKET_${n}`)
+  const duo = (n) => [team('로사', n), team('로이', n + 1)]
+  const archer = (n) => t('로켓단 간부', '아폴로', `TEAMROCKET_${n}`)
+  const boss = (n) => t('로켓단 보스', '비주기', `TEAMROCKET_${n}`)
+  const trainer = '포켓몬 트레이너'
+  const nugget = (name, n) => t('금구슬다리', name, `ROUTE24_${n}`)
+  const coach = (place, n) => [t(place, '코치 트레이너', `COACHTRAINERS_${n}`)]
+  const leader = (name, n) => [t('체육관 관장', name, `GYMREMATCH_${n}`)]
+  return {
+    'rival-1': rival(1),
+    'rival-2': rival(3),
+    'mt-moon': [...rocket('MT.MOON', 10, 11, 12), ...duo(1)],
+    'rival-3': rival(5),
+    'nugget-bridge': [nugget('곤충채집 소년', 1), nugget('짧은 치마', 2), nugget('반바지 꼬마', 3), nugget('짧은 치마', 4), nugget('캠프 보이', 5), ...rocket('ROUTE24', 6)],
+    'cerulean-thief': rocket('CERULEANCITY', 3),
+    'mina-1': [t('캡틴', '말리화', 'VERMILIONCITY_1')],
+    'ss-anne': rival(7),
+    'route-10': rocket('ROUTE10', 1),
+    'rival-5': rival(9),
+    'rocket-hideout': [...rocket('CELADONCITY', 1), ...rocket('ROCKETHIDEOUT', 2, 4, 9, 11), ...duo(3), archer(5), boss(6)],
+    'marowak-ghost': [custom('포켓몬타워', '유령', [{ species: 'marowak', level: 30, iv: 15 }])],
+    'pokemon-tower': duo(7),
+    'blue-1': [t(trainer, '그린', 'BLUE_1')],
+    silph: [...rocket('SILPHCO', 4, 9, 16, 21), archer(9), ...duo(10), boss(12)],
+    'fighting-dojo': [...[17, 16, 15, 14].map((n) => t('격투도장', '태권왕', `SAFFRONCITY_${n}`)), t('격투도장', '사범', 'SAFFRONCITY_18')],
+    'rival-7': rival(13),
+    // 코치 트레이너: 이기면 기술머신·도구를 줌
+    'coach-3': coach('3번도로', 1),
+    'coach-4': coach('4번도로', 2),
+    'coach-25': coach('25번도로', 10),
+    'coach-11': coach('11번도로', 5),
+    'coach-10': coach('10번도로', 4),
+    'coach-7': coach('7번도로', 3),
+    'coach-tower': coach('포켓몬타워', 14),
+    'coach-saffron': coach('노랑시티', 13),
+    'coach-12': coach('12번도로', 6),
+    'coach-15': coach('15번도로', 7),
+    'coach-17': coach('17번도로', 8),
+    'coach-seafoam': coach('쌍둥이섬', 16),
+    'coach-21': coach('21번도로', 9),
+    'coach-power-plant': coach('무인발전소', 15),
+    'coach-mansion': coach('포켓몬저택', 17),
+    'coach-victory-road': [...coach('챔피언로드', 18), ...coach('챔피언로드', 19)],
+    // 엔딩 후
+    'coach-cerulean': coach('블루시티', 11),
+    morimoto: [t('GAME FREAK', '모리모토', 'COACHTRAINERS_12')],
+    'mina-2': [t('캡틴', '말리화', 'VERMILIONCITY_2')],
+    'blue-2': [t('체육관 관장', '그린', 'BLUE_2')],
+    'green-1': [t(trainer, '블루', 'GREEN_1')],
+    'archer-2': [t(trainer, '아폴로', 'TEAMROCKET_14')],
+    'jessie-james': duo(15),
+    'brock-2': leader('웅', 1),
+    'misty-2': leader('이슬', 2),
+    'surge-2': leader('마티스', 3),
+    'erika-2': leader('민화', 4),
+    'koga-2': leader('독수', 5),
+    'sabrina-2': leader('초련', 6),
+    'blaine-2': leader('강연', 7),
+    'league-2': [
+      t('사천왕', '칸나', 'ELITEFOUR_7'),
+      t('사천왕', '시바', 'ELITEFOUR_8'),
+      t('사천왕', '국화', 'ELITEFOUR_9'),
+      t('사천왕', '목호', 'ELITEFOUR_10'),
+      t('라이벌', '진우', 'ELITEFOUR_11', 'ELITEFOUR_12'),
+    ],
+    // 마스터 트레이너 (원작은 저마다 같은 포켓몬 한 마리끼리 승부): 있는 곳마다 한 번에 상대함
+    ...Object.fromEntries(Object.entries(LGPE_MASTERS).map(([id, ns]) => [`master-${id}`, ns.map((n) => ({ ids: [`MASTER_${n}`], master: true }))])),
+    red: [t(trainer, '레드', 'RED_1')],
+  }
+})()
+
 const STORY = {
   'kanto-rby': ['red-blue', RBY],
   'johto-gs': ['gold-silver', GSC(false)],
@@ -621,6 +743,7 @@ const STORY = {
   'hoenn-oras': ['omega-ruby-alpha-sapphire', ORAS],
   'alola-sm': ['sun-moon', SM],
   'alola-usum': ['ultra-sun-ultra-moon', USUM],
+  'kanto-lgpe': ['lets-go-pikachu-lets-go-eevee', LGPE],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-gyms.mjs 와 같음) */
@@ -633,9 +756,12 @@ function mon(tr, m, iv) {
   if (m.moves?.length) out.moves = m.moves
   if (m.item) out.item = m.item
   if (typeof m.abilitySlot === 'number') out.abilitySlot = m.abilitySlot
+  if (m.nature) out.nature = m.nature // 레츠고의 마스터 트레이너만 자료가 있음
   return out
 }
 
+const dex = JSON.parse(await readFile(path.join(SRC, '..', 'dex', 'index.json'), 'utf8'))
+const speciesKo = new Map((dex.species ?? dex).map((s) => [s.id, s.ko]))
 const out = {}
 let count = 0
 for (const [key, [file, events]] of Object.entries(STORY)) {
@@ -651,8 +777,8 @@ for (const [key, [file, events]] of Object.entries(STORY)) {
         if (!tr) throw new Error(`${key} ${id}: ${tid} 없음`)
         return tr
       })
-      const name = x.name ?? trs[0].nameKo
-      const title = x.title ?? trs[0].classKo
+      const name = x.master ? '마스터 트레이너' : (x.name ?? trs[0].nameKo)
+      const title = x.master ? speciesKo.get(trs[0].team[0].species) : (x.title ?? trs[0].classKo)
       if (!name || !title) throw new Error(`${key} ${id}: ${trs[0].id} 이름 없음 (${trs[0].name}, ${trs[0].class})`)
       const variants = trs.map((tr) => tr.team.map((m) => mon(tr, m, data.gen >= 5 ? GEN5_IV(x) : undefined)))
       // 오라로 능력이 오른 포켓몬 (울트라비스트)

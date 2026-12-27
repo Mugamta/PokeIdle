@@ -32,6 +32,9 @@ const KANTO: Def[] = [
   ['석영고원', ['블루시티동굴']],
 ]
 
+// 레츠고: 사파리존이 없음 (연분홍시티에는 GO파크)
+const KANTO_LGPE: Def[] = KANTO.map((d): Def => (d[0] === '연분홍시티' ? ['연분홍시티', ['16번도로']] : d))
+
 // 파이어레드·리프그린: 관동 + 일곱섬 (1~3섬은 홍련마을 뒤 스토리, 4~7섬은 엔딩 후)
 // 섬 이름은 나무위키 일곱섬 문서 표기. 장소(before) 이름은 SEVII_STORY·SEVII_POST와 같아야 함
 const KANTO_FRLG: Def[] = [
@@ -218,7 +221,7 @@ const PALDEA: Def[] = [
 const DEFS: Record<string, Def[]> = {
   'kanto-rby': KANTO,
   'kanto-frlg': KANTO_FRLG,
-  'kanto-lgpe': KANTO,
+  'kanto-lgpe': KANTO_LGPE,
   'johto-gs': JOHTO,
   'johto-c': JOHTO,
   'johto-hgss': JOHTO,

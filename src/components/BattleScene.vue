@@ -479,6 +479,21 @@ const foeItem = computed(() => {
   --g2: #172f4e;
 }
 
+/* 하늘을 날며 싸움 (레츠고의 관동의 하늘): 아래는 구름 */
+.scene.t-sky {
+  --sky1: #4c9be0;
+  --sky2: #9fd2f4;
+  --g1: #d3ebfb;
+  --g2: #f3fafe;
+  --pad: rgba(255, 255, 255, 0.75);
+}
+.scene.t-sky.night {
+  --sky1: #131d3a;
+  --sky2: #26365f;
+  --g1: #3c4d78;
+  --g2: #55668f;
+}
+
 .scene.t-sand {
   --g1: #ead79a;
   --g2: #d4b56c;

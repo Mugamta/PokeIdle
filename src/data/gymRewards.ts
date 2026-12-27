@@ -14,6 +14,10 @@ const REWARDS: Record<string, Record<string, string>> = {
     brock: 'rock-tomb', misty: 'water-pulse', 'lt-surge': 'shock-wave', erika: 'giga-drain',
     koga: 'toxic', sabrina: 'calm-mind', blaine: 'fire-blast', giovanni: 'earthquake',
   },
+  'kanto-lgpe': {
+    brock: 'headbutt', misty: 'scald', 'lt-surge': 'thunderbolt', erika: 'mega-drain',
+    koga: 'toxic', sabrina: 'calm-mind', blaine: 'fire-blast', giovanni: 'earthquake',
+  },
   'johto-gs': {
     falkner: 'mud-slap', bugsy: 'fury-cutter', whitney: 'attract', morty: 'shadow-ball', chuck: 'dynamic-punch',
     jasmine: 'iron-tail', pryce: 'icy-wind', clair: 'dragon-breath', 'kanto-erika': 'giga-drain', 'kanto-janine': 'toxic',

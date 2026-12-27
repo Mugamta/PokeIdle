@@ -42,7 +42,7 @@ export function moveEffectText(moveId: string, moveNum: number | string): string
   const parts: string[] = []
   const pct = (c?: number) => (c && c < 100 ? `${c}% 확률로 ` : '')
   if (x.pri) parts.push(`우선도 ${x.pri > 0 ? '+' : ''}${x.pri}.`)
-  if (x.crit) parts.push('급소에 맞기 쉽다.')
+  if (x.crit) parts.push(x.crit >= 3 ? '반드시 급소에 맞는다.' : '급소에 맞기 쉽다.')
   if (x.hits) parts.push(x.hits[0] === x.hits[1] ? `${x.hits[0]}번 연속 공격한다.` : `${x.hits[0]}~${x.hits[1]}번 연속 공격한다.`)
   if (x.ail) parts.push(`${pct(x.ailChance)}상대를 ${STATUS_LABELS[x.ail]} 상태로 만든다.`)
   if (x.stats?.length) {

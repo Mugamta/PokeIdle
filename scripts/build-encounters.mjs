@@ -25,6 +25,7 @@
 //   환상섬 등은 날마다 바뀌는 여덟 곳을 평균 냄. 긴 풀숲은 풀숲과 합침
 // - 썬·문: 그림자·나무열매나무·쫓아가면 만나는 꼬시레와 난입 배틀에서만 나오는 포켓몬은 같은 곳의 출현표에 5%(SPOT_RATE)로 섞음.
 //   날씨가 있어야 난입하는 포켓몬은 특수 출현 0.1%. 풀숲이 없는 장소의 나무열매나무·꼬시레는 뺌 (다른 곳에서도 나옴)
+// - 레츠고: 드물게 나타나는 포켓몬(이상해씨·럭키 등, 원작에서는 연속 포획을 하면 잘 나옴)은 같은 곳의 출현표에 합쳐서 1%(RARE_RATE)로 섞음
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,12 +38,16 @@ const raw = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-raw.
 const serebii = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-serebii.json'), 'utf8'))
 // 알로라지방: serebii.net 의 표 (fetch-encounters-alola.mjs)
 const alola = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-alola.json'), 'utf8'))
-Object.assign(raw.locations, serebii.locations, alola.locations)
-raw.species = { ...alola.species, ...serebii.species, ...raw.species }
+// 레츠고! 피카츄·레츠고! 이브이: serebii.net 의 표 (fetch-encounters-lgpe.mjs)
+const lgpe = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-lgpe.json'), 'utf8'))
+Object.assign(raw.locations, serebii.locations, alola.locations, lgpe.locations)
+raw.species = { ...lgpe.species, ...alola.species, ...serebii.species, ...raw.species }
 
 const SPECIAL_RATE = 0.1
 /** 5세대 흔들리는 풀숲 등이 나올 비중 */
 const SPOT_RATE = 0.05
+/** 레츠고의 드문 출현이 나올 비중 */
+const RARE_RATE = 0.01
 
 // 버전 표기 (스테이지 이름 뒤에 붙임)
 const VERSION_KO = {
@@ -52,6 +57,7 @@ const VERSION_KO = {
   black: '블랙', white: '화이트', 'black-2': '블랙2', 'white-2': '화이트2', x: 'X', y: 'Y',
   'omega-ruby': '오메가루비', 'alpha-sapphire': '알파사파이어',
   sun: '썬', moon: '문', 'ultra-sun': '울트라썬', 'ultra-moon': '울트라문',
+  'lets-go-pikachu': '레츠고! 피카츄', 'lets-go-eevee': '레츠고! 이브이',
 }
 
 // 버전 → 버전 그룹 (야생 포켓몬 기술 배치)
@@ -62,6 +68,7 @@ const VERSION_VG = {
   black: 'black-white', white: 'black-white', 'black-2': 'black-2-white-2', 'white-2': 'black-2-white-2', x: 'x-y', y: 'x-y',
   'omega-ruby': 'omega-ruby-alpha-sapphire', 'alpha-sapphire': 'omega-ruby-alpha-sapphire',
   sun: 'sun-moon', moon: 'sun-moon', 'ultra-sun': 'ultra-sun-ultra-moon', 'ultra-moon': 'ultra-sun-ultra-moon',
+  'lets-go-pikachu': 'lets-go-pikachu-lets-go-eevee', 'lets-go-eevee': 'lets-go-pikachu-lets-go-eevee',
 }
 
 // 육지 조우 방법 (각각 별도 스테이지) → 이름에 붙는 표기
@@ -87,6 +94,7 @@ const SPOT_METHODS = {
   horde: 'walk', 'rustling-bush-ambush': 'walk', 'ground-ambush': 'walk', 'ceiling-ambush': 'walk', 'sky-ambush': 'walk', 'trash-can-ambush': 'walk',
   'berry-tree-ambush': 'walk', 'chase-ambush': 'walk', 'sos-walk': 'walk',
   'grass-spots': 'walk', 'cave-spots': 'walk', 'bridge-spots': 'walk', 'surf-spots': 'surf', 'super-rod-spots': 'super-rod',
+  'rare-walk': 'walk', 'rare-surf': 'surf',
 }
 
 // 이전(stageOrder 3)에 장소와 다른 이름의 스테이지로 나눴던 구역. base 계산용. 키 = 장소 이름
@@ -193,7 +201,8 @@ function withSpots(rows, phase) {
   if (!Object.keys(a.shares).length) return b
   if (!Object.keys(b.shares).length) return a
   const out = { shares: {}, levels: {}, used: new Set([...a.used, ...b.used]) }
-  for (const [g, w] of [[a, 1 - SPOT_RATE], [b, SPOT_RATE]])
+  const rate = spots[0].spot
+  for (const [g, w] of [[a, 1 - rate], [b, rate]])
     for (const [p, s] of Object.entries(g.shares)) {
       out.shares[p] = (out.shares[p] ?? 0) + s * w
       const lv = (out.levels[p] ??= [...g.levels[p]])
@@ -314,7 +323,7 @@ const AREA_KO = {
   south: '남쪽', north: '북쪽', nw: '북서쪽', ne: '북동쪽',
   'mt-moon-square': '달맞이산 광장', '1f-top': '1F 위쪽', mountainside: '산기슭',
   // 알로라지방
-  outskirts: '하우올리시티 외곽', school: '트레이너스쿨', west: '서쪽', 'ten-carat-hill|hollow': '가장 깊은 공동', 'mount-lanakila|mountainside': '바깥',
+  outskirts: '하우올리시티 외곽', school: '트레이너스쿨', west: '서쪽', east: '동쪽', 'ten-carat-hill|hollow': '가장 깊은 공동', 'mount-lanakila|mountainside': '바깥',
 }
 function areaLabel(slug, area) {
   if (area === slug) return ''
@@ -428,7 +437,7 @@ for (const group of GROUPS) {
       .filter((r) => !(group.byLevel && r.method === 'static'))
       .map((r) => (SPECIES_ALIAS[r.pokemon] ? { ...r, pokemon: SPECIES_ALIAS[r.pokemon] } : r))
       .map((r) => (FLOWERS.has(r.method) && farFlowers ? { ...r, method: 'flower-field' } : r))
-      .map((r) => (METHOD_ALIAS[r.method] ? { ...r, method: METHOD_ALIAS[r.method] } : SPOT_METHODS[r.method] ? { ...r, method: SPOT_METHODS[r.method], spot: true, conditionalLand: r.method === 'berry-tree-ambush' || r.method === 'chase-ambush' } : r))
+      .map((r) => (METHOD_ALIAS[r.method] ? { ...r, method: METHOD_ALIAS[r.method] } : SPOT_METHODS[r.method] ? { ...r, method: SPOT_METHODS[r.method], spot: r.method.startsWith('rare-') ? RARE_RATE : SPOT_RATE, conditionalLand: r.method === 'berry-tree-ambush' || r.method === 'chase-ambush' } : r))
       .filter((r, _, all) => !(r.conditionalLand && !all.some((x) => x.method === 'walk' && !x.spot)))
     // 은혈은 그 장소의 첫 풀숲 구역에 넣음
     const mainArea = rows.find((r) => r.method === 'walk')?.area

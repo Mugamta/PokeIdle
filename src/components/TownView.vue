@@ -2,13 +2,14 @@
 // 마을 화면 (마을에 있는 동안 전투 화면 대신 보임)
 // 가는 중 → 마을 바깥(건물 배치) → 포켓몬센터(집) 안: 간호순(엄마)에게 말을 걸면 회복 / 프렌들리숍 안: 사고팔기·원격 구매
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { ro } from '../core/battle'
+import { josa, ro } from '../core/battle'
 import { contentsInTown, contentsOf, type Content } from '../data/contents'
 import { gymIndexAt, gymsOf } from '../data/gyms'
 import ContentDialog from './ContentDialog.vue'
 import GymDialog from './GymDialog.vue'
 import StoryDialog from './StoryDialog.vue'
 import { giftName, isRideGift, keyItemGiftsOf, type KeyItemGift } from '../data/keyItemGifts'
+import { RIDE_KIND, RIDES } from '../data/rides'
 import { REMOTE_SHOP_PERK } from '../data/shop'
 import { findStage, REGIONS } from '../data/stages'
 import { HEAL_MS, useGameStore, type TownVisit } from '../stores/game'
@@ -66,6 +67,9 @@ const gotGift = ref(false)
 const isBike = computed(() => gift.value?.item === 'bicycle')
 const isHm = computed(() => !!gift.value?.move)
 const isRideNpc = computed(() => !!gift.value && isRideGift(gift.value))
+/** 포켓라이드(알로라지방)·비술(레츠고) */
+const rideGift = computed(() => (gift.value && isRideGift(gift.value) ? RIDES[gift.value.item] : null))
+const isSecret = computed(() => rideGift.value?.area === 'kanto-lgpe')
 const owned = computed(() => !!gift.value && game.hasKeyItem(gift.value.item))
 /** 선행 스테이지에 아직 도착하지 않아 받을 수 없음 */
 const giftLocked = computed(() => !!gift.value && !!region.value && !game.stageVisited(region.value.key, gift.value.gate))
@@ -140,7 +144,9 @@ const gymLabel = computed(() => {
   const g = r && gymIndex.value >= 0 ? gymsOf(r)[gymIndex.value] : undefined
   return g?.trial ? (g.captain ? '시련' : '큰 시련') : LABEL.gym
 })
-const labelOf = (kind: Building) => (kind === 'gym' ? gymLabel.value : LABEL[kind])
+/** 포켓라이드·비술을 주는 곳의 이름 */
+const rideLabel = computed(() => Object.entries(RIDE_KIND).find(([area]) => region.value?.key.startsWith(area))?.[1] ?? LABEL.ride)
+const labelOf = (kind: Building) => (kind === 'gym' ? gymLabel.value : kind === 'ride' ? rideLabel.value : LABEL[kind])
 function clickBuilding(kind: Building, g?: KeyItemGift) {
   if (kind === 'center' || kind === 'home') enter('center')
   else if (kind === 'mart') enter('mart')
@@ -259,6 +265,12 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
             <template v-else-if="giftLocked">{{ gift.npc }}: 아직은 줄 수 없어. ({{ gift.gate }}에 다녀오면 받을 수 있음)</template>
             <template v-else>{{ gift.npc }}: 이걸 가져가렴. {{ giftName(gift) }}이야!</template>
           </template>
+          <template v-else-if="isSecret && rideGift">
+            <template v-if="gotGift">{{ gift.npc }}: 잘 배웠구나! 관동을 여행하는 동안 파트너가 언제든 도와줄 거야.</template>
+            <template v-else-if="owned">{{ gift.npc }}: {{ rideGift.ko }}, 잘 쓰고 있니?</template>
+            <template v-else-if="giftLocked">{{ gift.npc }}: 아직은 가르쳐 줄 수 없어. ({{ gift.gate }}에 다녀오면 배울 수 있음)</template>
+            <template v-else>{{ gift.npc }}: 네 파트너에게 비술 {{ josa(rideGift.ko, '을', '를') }} 가르쳐 줄게!</template>
+          </template>
           <template v-else-if="isRideNpc">
             <template v-if="gotGift">{{ gift.npc }}: 라이드기어로 언제든 불러. 알로라에서는 포켓몬을 타고 어디든 갈 수 있어!</template>
             <template v-else-if="owned">{{ gift.npc }}: 라이드 포켓몬이랑은 잘 지내고 있어?</template>
@@ -274,7 +286,7 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
         </p>
         <p v-if="gift.note && !owned && !gotGift" class="desc small">{{ gift.note }}</p>
         <div v-if="!gotGift && !owned && !giftLocked" class="actions">
-          <button type="button" class="btn primary" @click="receiveGift">{{ isBike ? '🚲' : isHm ? '💿' : isRideNpc ? '📟' : '🎣' }} {{ giftName(gift) }} 받기</button>
+          <button type="button" class="btn primary" @click="receiveGift">{{ isBike ? '🚲' : isHm ? '💿' : isSecret ? '✨' : isRideNpc ? '📟' : '🎣' }} {{ giftName(gift) }} {{ isSecret ? '배우기' : '받기' }}</button>
         </div>
       </div>
       <ul v-if="todos.length" class="todos" aria-label="이 마을에서 할 수 있는 일">

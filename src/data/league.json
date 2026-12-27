@@ -7475,5 +7475,382 @@
     ]
    ]
   }
+ ],
+ "kanto-lgpe": [
+  {
+   "id": "ELITEFOUR_1",
+   "name": "칸나",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "dewgong",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "aqua-jet",
+       "ice-shard",
+       "waterfall"
+      ]
+     },
+     {
+      "species": "jynx",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "lovely-kiss",
+       "blizzard",
+       "psychic"
+      ]
+     },
+     {
+      "species": "cloyster",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "ice-beam",
+       "spike-cannon",
+       "hydro-pump"
+      ]
+     },
+     {
+      "species": "slowbro",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "surf",
+       "flamethrower"
+      ]
+     },
+     {
+      "species": "lapras",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "hydro-pump",
+       "blizzard",
+       "dragon-pulse"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_2",
+   "name": "시바",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "onix",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "iron-tail",
+       "stealth-rock",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "hitmonlee",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "brick-break",
+       "feint",
+       "rock-slide"
+      ]
+     },
+     {
+      "species": "hitmonchan",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "ice-punch",
+       "thunder-punch",
+       "fire-punch"
+      ]
+     },
+     {
+      "species": "poliwrath",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "superpower",
+       "waterfall",
+       "body-slam"
+      ]
+     },
+     {
+      "species": "machamp",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "earthquake",
+       "superpower",
+       "rock-slide"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_3",
+   "name": "국화",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "arbok",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "glare",
+       "crunch",
+       "poison-jab"
+      ]
+     },
+     {
+      "species": "gengar",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "will-o-wisp",
+       "shadow-ball",
+       "sludge-bomb"
+      ]
+     },
+     {
+      "species": "golbat",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "air-slash",
+       "crunch",
+       "quick-attack"
+      ]
+     },
+     {
+      "species": "weezing",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "sludge-bomb",
+       "shadow-ball",
+       "thunderbolt"
+      ]
+     },
+     {
+      "species": "gengar",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "dazzling-gleam",
+       "shadow-ball",
+       "sludge-bomb"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_4",
+   "name": "목호",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "seadra",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "hydro-pump",
+       "dragon-pulse",
+       "hyper-beam"
+      ]
+     },
+     {
+      "species": "aerodactyl",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "rock-slide",
+       "earthquake",
+       "hyper-beam"
+      ]
+     },
+     {
+      "species": "gyarados",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "waterfall",
+       "iron-tail",
+       "hyper-beam"
+      ]
+     },
+     {
+      "species": "charizard",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "air-slash",
+       "dragon-pulse",
+       "hyper-beam"
+      ]
+     },
+     {
+      "species": "dragonite",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "outrage",
+       "fire-punch",
+       "hyper-beam"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_5",
+   "name": "진우",
+   "title": "챔피언",
+   "champion": true,
+   "byStarter": true,
+   "variants": [
+    [
+     {
+      "species": "pidgeot",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "quick-attack",
+       "air-slash",
+       "heat-wave"
+      ],
+      "item": "pidgeotite"
+     },
+     {
+      "species": "vileplume",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "solar-beam",
+       "reflect",
+       "sludge-bomb"
+      ]
+     },
+     {
+      "species": "marowak",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "fire-punch",
+       "bonemerang",
+       "brick-break"
+      ]
+     },
+     {
+      "species": "rapidash",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "flare-blitz",
+       "quick-attack",
+       "poison-jab"
+      ]
+     },
+     {
+      "species": "slowbro",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "surf",
+       "light-screen"
+      ]
+     },
+     {
+      "species": "jolteon",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "thunder",
+       "quick-attack",
+       "pin-missile"
+      ]
+     }
+    ],
+    [
+     {
+      "species": "pidgeot",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "quick-attack",
+       "air-slash",
+       "heat-wave"
+      ],
+      "item": "pidgeotite"
+     },
+     {
+      "species": "vileplume",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "solar-beam",
+       "reflect",
+       "sludge-bomb"
+      ]
+     },
+     {
+      "species": "marowak",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "fire-punch",
+       "bonemerang",
+       "brick-break"
+      ]
+     },
+     {
+      "species": "rapidash",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "flare-blitz",
+       "quick-attack",
+       "poison-jab"
+      ]
+     },
+     {
+      "species": "slowbro",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "surf",
+       "light-screen"
+      ]
+     },
+     {
+      "species": "raichu",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "thunder",
+       "quick-attack",
+       "iron-tail"
+      ]
+     }
+    ]
+   ]
+  }
  ]
 }

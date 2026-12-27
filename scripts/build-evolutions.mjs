@@ -16,8 +16,8 @@
 //     단, 같은 포켓몬으로 진화하는 다른 방법이 있으면 그 방법만 사용
 //   · 성별: 성별이 없으므로 무시
 //   · 특성 마이페이스인 암멍이만 황혼의 모습으로 진화: 특성 조건 무시 (시간 조건만)
-//   · 대장의징표(깨써는 대도 3번 격파)·모으령의코인(999개): 아이템 1개 사용으로 대체
-//   · 껍질(아이템 없이 빈 칸) · 지역 폼 전용 · 멜메탈(사탕 400개): 제외
+//   · 대장의징표(깨써는 대도 3번 격파)·모으령의코인(999개)·멜탄의사탕(Pokémon GO에서 400개): 아이템 1개 사용으로 대체
+//   · 껍질(아이템 없이 빈 칸) · 지역 폼 전용: 제외
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -86,8 +86,8 @@ const defaultForms = new Set(forms.filter((f) => f.is_default === '1' && default
 const LOCATION_ITEM = { magnezone: 'thunder-stone', probopass: 'thunder-stone', vikavolt: 'thunder-stone', leafeon: 'leaf-stone', glaceon: 'ice-stone', crabominable: 'ice-stone' }
 // 조건을 무시하는 필드 (게임에 없는 조건)
 const IGNORED = ['minimum_steps', 'minimum_beauty', 'needs_overworld_rain', 'turn_upside_down', 'party_species_id', 'party_type_id', 'needs_multiplayer', 'gender_id', 'condition_expression', 'percentage_chance', 'minimum_affection']
-// 특수 기믹 대체 아이템: 깨써는 대도를 3번 쓰러뜨림 → 대장의징표, 코인 999개 → 모으령의코인
-const SPECIAL_ITEM = { 15: 'leaders-crest', 16: 'gimmighoul-coin' }
+// 특수 기믹 대체 아이템: 깨써는 대도를 3번 쓰러뜨림 → 대장의징표, 코인 999개 → 모으령의코인, 사탕 400개 → 멜탄의사탕
+const SPECIAL_ITEM = { 15: 'leaders-crest', 16: 'gimmighoul-coin', 17: 'meltan-candy' }
 const set = (v) => v !== '' && v != null
 
 const out = {}

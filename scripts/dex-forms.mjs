@@ -2,7 +2,8 @@
 // 키 = PokeAPI pokemon identifier (이 게임의 포켓몬 id). 도감 번호는 기본 모습과 같음
 // - area: 그 지방의 모습 (지방 key 앞부분). 그 지방의 지역도감에는 기본 모습 대신 이 모습이 나옴
 // - ko: 표시 이름. 알로라의 모습은 "알로라 ○○", 그 밖은 "이름 (모습)"
-// - pmd·sd: 도트 저장소의 폼 이름 (PMD Sprite Collab 하위 폴더, Pokémon Showdown 파일 이름 뒷부분)
+// - pmd·sd: 도트 저장소의 폼 이름 (PMD Sprite Collab 하위 폴더, Pokémon Showdown 파일 이름 뒷부분). pmd 가 '' 이면 기본 모습과 생김새가 같아 기본 도트를 같이 씀
+// - partner: 레츠고의 파트너 포켓몬. 알을 만들지 못하고 진화하지 않음
 // 메가진화처럼 전투 중에만 바뀌는 모습은 forms.json (build-forms.mjs)
 const ALOLA = {
   rattata: '꼬렛', raticate: '레트라', raichu: '라이츄', sandshrew: '모래두지', sandslash: '고지', vulpix: '식스테일', ninetales: '나인테일',
@@ -18,6 +19,9 @@ export const DEX_FORMS = {
   'lycanroc-midnight': { ko: '루가루암 (한밤중의 모습)', pmd: 'Midnight', sd: 'midnight' },
   // 울트라썬·울트라문부터. 저녁(낮이 끝나기 직전)에 진화
   'lycanroc-dusk': { ko: '루가루암 (황혼의 모습)', pmd: 'Dusk', sd: 'dusk' },
+  // 레츠고! 피카츄·레츠고! 이브이의 파트너: 능력치가 더 높고 파트너 기술을 배움
+  'pikachu-starter': { ko: '파트너 피카츄', pmd: '', sd: 'starter', partner: true },
+  'eevee-starter': { ko: '파트너 이브이', pmd: '', sd: 'starter', partner: true },
 }
 /** 도감에 넣는 포켓몬인지 (기본 모습 또는 위의 모습). p = pokemon.csv 의 한 줄 */
 export const inDex = (p) => p.is_default === '1' || p.identifier in DEX_FORMS
