@@ -6,12 +6,13 @@ import { phaseAt, useNow } from '../core/dayNight'
 import { battleData, STATUS_COLORS, STATUS_LABELS } from '../data/battle'
 import { dexData, loadDex, STAT_LABELS, TYPE_COLORS } from '../data/dex'
 import { calcStats } from '../data/natures'
-import { findStage, stageTerrain } from '../data/stages'
+import { findStage, stageTerrain, stageWeather } from '../data/stages'
+import { isTrialRegion, TOTEM } from '../data/gyms'
 import { WEATHER_LABELS } from '../core/battle'
 import { boostStats, expAtLevel, isConsumableItem, moveData, ro } from '../core/battle'
-import { formOf } from '../core/gimmicks'
+import { battleForm, formOf } from '../core/gimmicks'
 import { useBattleLogStore } from '../stores/battleLog'
-import { BOSS_DEFEATS, BOSS_INTRO_MS, maxPpOf, ppOf, runTeam, runTrainersOf, statEvs, useGameStore } from '../stores/game'
+import { BOSS_DEFEATS, BOSS_INTRO_MS, isTotem, maxPpOf, memberAbility, ppOf, runTeam, runTrainersOf, statEvs, useGameStore } from '../stores/game'
 import HpBar from './HpBar.vue'
 import ItemIcon from './ItemIcon.vue'
 import PokemonCenter from './PokemonCenter.vue'
@@ -28,13 +29,16 @@ const stage = computed(() => findStage(game.currentStageId)?.stage)
 /** 전투 배경 지형 (수상·동굴·건물 등은 풀밭 대신 다른 색). 동굴·건물 안은 밤에도 어두워지지 않음 */
 const terrain = computed(() => (stage.value ? stageTerrain(stage.value) : 'grass'))
 const indoor = computed(() => terrain.value === 'cave' || terrain.value === 'building' || terrain.value === 'volcano')
-const WEATHER_ICONS = { rain: '☔', sand: '🌪', hail: '❄', fog: '🌫' } as const
+const WEATHER_ICONS = { rain: '☔', sun: '☀', sand: '🌪', hail: '❄', fog: '🌫' } as const
 const WEATHER_TIPS = {
   rain: '비: 물 기술 1.5배, 불꽃 기술 0.5배, 번개·폭풍 반드시 명중',
+  sun: '햇살: 불꽃 기술 1.5배, 물 기술 0.5배, 솔라빔을 모으지 않고 바로 씀, 얼지 않음',
   sand: '모래바람: 바위·땅·강철 타입 외에는 매 턴 1/16 데미지, 바위 타입 특수방어 1.5배',
   hail: '싸라기눈: 얼음 타입 외에는 매 턴 1/16 데미지, 눈보라 반드시 명중',
   fog: '안개: 모든 기술 명중률 0.6배',
 } as const
+/** 지금 있는 스테이지의 필드 날씨 (원작에서 날씨가 있는 장소, 없으면 null) */
+const weather = computed(() => stageWeather(game.currentStageId, phaseAt(now.value)))
 const travelTarget = computed(() => (game.travel ? findStage(game.travel.to)?.stage : null))
 const travelLeft = computed(() =>
   game.travel ? Math.max(0, Math.ceil((game.travel.arriveAt - now.value) / 1000)) : 0,
@@ -64,7 +68,8 @@ const mine = computed(() => {
   return {
     member: m,
     info,
-    sprite: form?.id ?? m.species,
+    // 특성으로 바뀐 모습 (군집의 모습 등)
+    sprite: form?.id ?? (info && game.enemy ? battleForm({ species: m.species, ability: memberAbility(m), level: m.level, hp: info.hp }, info.max)?.id : undefined) ?? m.species,
     dynamax: g?.kind === 'dynamax',
     tera: g?.kind === 'tera' ? g.type : null,
     mega: !!form,
@@ -115,7 +120,7 @@ const leagueProg = computed(() => {
 /** 이벤트 승부의 등장 연출 문구 (라이벌·악의 조직·그 밖의 트레이너) */
 function storyBand(title: string): string {
   if (title === '라이벌') return 'RIVAL'
-  const team = Object.entries({ 로켓단: 'TEAM ROCKET', 마그마단: 'TEAM MAGMA', 아쿠아단: 'TEAM AQUA', 갤럭시단: 'TEAM GALACTIC', 플라스마단: 'TEAM PLASMA', 플레어단: 'TEAM FLARE' }).find(([ko]) => title.startsWith(ko))
+  const team = Object.entries({ 로켓단: 'TEAM ROCKET', 마그마단: 'TEAM MAGMA', 아쿠아단: 'TEAM AQUA', 갤럭시단: 'TEAM GALACTIC', 플라스마단: 'TEAM PLASMA', 플레어단: 'TEAM FLARE', 스컬단: 'TEAM SKULL', 에테르재단: 'AETHER FOUNDATION' }).find(([ko]) => title.startsWith(ko))
   return team?.[1] ?? 'CHALLENGER'
 }
 
@@ -133,7 +138,11 @@ watch(
     const [band, sub] = run?.tower
       ? ['BATTLE TOWER', `WIN STREAK ${game.towerRecord(run.region).streak}`]
       : run?.gym != null
-        ? ['GYM LEADER', 'POKéMON GYM']
+        ? tr?.title === TOTEM
+          ? ['TOTEM POKéMON', 'ISLAND TRIAL']
+          : isTrialRegion({ key: run.region })
+            ? ['ISLAND KAHUNA', 'GRAND TRIAL']
+            : ['GYM LEADER', 'POKéMON GYM']
         : run?.story != null
           ? [storyBand(tr?.title ?? ''), 'TRAINER BATTLE']
           : [tr?.champion ? 'CHAMPION' : tr?.title === '사천왕' ? 'ELITE FOUR' : storyBand(tr?.title ?? ''), 'POKéMON LEAGUE']
@@ -181,7 +190,9 @@ const foe = computed(() => {
   // 트레이너의 메가진화한 포켓몬
   const form = e.form ? formOf(e.form) : undefined
   if (info && form) info.name = form.ko
-  return { enemy: e, info, sprite: form?.id ?? e.species, mega: !!form }
+  // 특성으로 바뀐 모습 (군집의 모습 등)
+  const now = info ? battleForm({ species: e.species, ability: e.ability, level: e.level, hp: info.hp }, info.max) : undefined
+  return { enemy: e, info, sprite: form?.id ?? now?.id ?? e.species, mega: !!form }
 })
 const foeFallen = computed(() => !game.enemy && !!fallen.value)
 /** 상대 기술 (강화상점 상대 기술 표시 개선, HP 바 아래). 2단계면 남은 PP까지
@@ -214,7 +225,7 @@ const foeItem = computed(() => {
 <template>
   <div class="scene" :class="[`t-${terrain}`, { night: night && !indoor, shake: !!bossIntro }]">
     <!-- 필드 날씨 연출 (원작에서 날씨가 있는 장소) -->
-    <div v-if="game.fieldWeather" class="weather" :class="`w-${game.fieldWeather}`" />
+    <div v-if="weather" class="weather" :class="`w-${weather}`" />
 
     <!-- 좌상단: 자동 전투 -->
     <div class="controls">
@@ -264,7 +275,7 @@ const foeItem = computed(() => {
     <!-- 우상단: 스테이지 진행도 (일반 BOSS_DEFEATS 마리 처치 시 보스 등장) -->
     <div v-if="stage?.encounters && !game.faint" class="stage-box">
       <span v-if="cleared" class="clear">클리어</span>
-      <span v-if="game.fieldWeather" class="weather-tag" :title="WEATHER_TIPS[game.fieldWeather]">{{ WEATHER_ICONS[game.fieldWeather] }} {{ WEATHER_LABELS[game.fieldWeather] }}</span>
+      <span v-if="weather" class="weather-tag" :title="WEATHER_TIPS[weather]">{{ WEATHER_ICONS[weather] }} {{ WEATHER_LABELS[weather] }}</span>
       <span v-if="leagueProg" class="prog">{{ leagueProg }}</span>
       <span v-else class="prog">{{ inBoss ? '보스전' : game.enemy?.special ? (game.enemy.special.roam ? '떠돌이 포켓몬' : '특별 포켓몬') : `보스까지 ${Math.min(progress.defeats, BOSS_DEFEATS)}/${BOSS_DEFEATS}` }}</span>
     </div>
@@ -273,7 +284,8 @@ const foeItem = computed(() => {
     <template v-if="foe">
       <div class="box foe-box">
         <div class="line">
-          <span v-if="foe.enemy.trainer" class="boss-tag" :title="`${foe.enemy.trainer.title} ${foe.enemy.trainer.name}의 포켓몬`">{{ foe.enemy.trainer.name }}</span>
+          <span v-if="foe.enemy.trainer?.title === TOTEM" class="boss-tag" :title="isTotem(foe.enemy) ? TOTEM : '주인 포켓몬이 부른 동료'">{{ isTotem(foe.enemy) ? '주인' : '동료' }}</span>
+          <span v-else-if="foe.enemy.trainer" class="boss-tag" :title="`${foe.enemy.trainer.title} ${foe.enemy.trainer.name}의 포켓몬`">{{ foe.enemy.trainer.name }}</span>
           <span v-else-if="foe.enemy.boss" class="boss-tag">BOSS</span>
           <span
             v-else
@@ -1152,6 +1164,12 @@ const foeItem = computed(() => {
   to {
     background-position: -36px 6px;
   }
+}
+
+.weather.w-sun {
+  background:
+    radial-gradient(circle at 85% 0%, rgba(255, 240, 170, 0.75), transparent 45%),
+    linear-gradient(to bottom, rgba(255, 220, 120, 0.3), rgba(255, 200, 90, 0.08));
 }
 
 .weather.w-hail {

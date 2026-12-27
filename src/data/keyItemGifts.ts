@@ -4,8 +4,9 @@
 // - gate: 이 스테이지에 도착한 적이 있어야 받을 수 있음 (원작의 선행 조건 대신. 콘텐츠 목록의 잠금 표시에도 씀)
 // 출처: serebii itemdex (Old Rod / Good Rod / Super Rod / Bicycle / Rotom Bike), X·Y 자전거는 Bulbapedia (Bicycle Shop)
 // 비전머신 출처: 각 작품 공략 (Bulbapedia·serebii HM 목록). 이 게임에 머신 아이템이 없는 플래시·안개제거·바위오르기는 아직 없음
-// 자전거를 주지 않는 작품: 썬·문·울트라썬·울트라문(라이드기어), 레츠고(없음), 스칼렛·바이올렛(코라이돈·미라이돈), 레전드 아르세우스
+// 자전거를 주지 않는 작품: 썬·문·울트라썬·울트라문(라이드기어 → 포켓라이드: rides.ts), 레츠고(없음), 스칼렛·바이올렛(코라이돈·미라이돈), 레전드 아르세우스
 import type { RodId } from './encounters'
+import { isRide, RIDES, type RideId } from './rides'
 
 export type KeyItemId = RodId | 'bicycle'
 /** 비전머신으로 주는 기술 → 그 기술을 가르치는 머신 아이템 (소용돌이는 비전머신 아이템이 없어 기술머신36) */
@@ -42,7 +43,7 @@ export const KEY_ITEM_KO: Record<KeyItemId, string> = {
 
 export interface KeyItemGift {
   /** 중요한 도구 또는 머신 아이템 id (비전머신이면 move 도 있음) */
-  item: KeyItemId | (typeof HM_ITEM)[HmMove]
+  item: KeyItemId | RideId | (typeof HM_ITEM)[HmMove]
   /** 비전머신이 가르치는 기술 */
   move?: HmMove
   /** 받는 마을 (towns.ts 이름) */
@@ -57,9 +58,10 @@ export interface KeyItemGift {
 }
 
 export const isRodGift = (g: KeyItemGift): g is KeyItemGift & { item: RodId } => g.item in KEY_ITEM_KO && g.item !== 'bicycle'
+export const isRideGift = (g: KeyItemGift): g is KeyItemGift & { item: RideId } => isRide(g.item)
 export const isHmGift = (g: KeyItemGift): g is KeyItemGift & { move: HmMove } => !!g.move
 /** 받는 것 이름 (예: "좋은낚싯대", "비전머신 풀베기") */
-export const giftName = (g: KeyItemGift) => (g.move ? `비전머신 ${HM_KO[g.move]}` : KEY_ITEM_KO[g.item as KeyItemId])
+export const giftName = (g: KeyItemGift) => (g.move ? `비전머신 ${HM_KO[g.move]}` : isRide(g.item) ? `포켓라이드 ${RIDES[g.item].ko}` : KEY_ITEM_KO[g.item as KeyItemId])
 const hm = (move: HmMove, at: { town: string } | { stage: string }, npc: string, gate: string, note?: string): KeyItemGift => ({
   item: HM_ITEM[move],
   move,
@@ -186,6 +188,15 @@ const HOENN_ORAS: KeyItemGift[] = [
   hm('waterfall', { town: '루네시티' }, '체육관 관장 윤진', '각성의 사당', '원작: 루네 체육관을 이긴 뒤'),
 ]
 
+// 알로라 (썬·문). 비전머신이 없고 포켓라이드가 그 일을 함. 출처: serebii.net (SM Poké Ride, Fishing)
+const ALOLA_SM: KeyItemGift[] = [
+  { item: 'ride-tauros', town: '릴리마을', npc: '섬의 왕 할라', gate: '3번도로', note: '원작: 할라의 큰 시련을 끝낸 뒤' },
+  { item: 'ride-lapras', stage: '잔잔한물가언덕', npc: '캡틴 수련', gate: '잔잔한물가언덕' },
+  { item: 'super-rod', stage: '잔잔한물가언덕', npc: '캡틴 수련', gate: '잔잔한물가언덕', note: '원작의 낚싯대는 한 종류뿐이라 이 게임에서는 대단한낚싯대로 받음 · 원작: 시련을 끝낸 뒤' },
+  { item: 'ride-charizard', stage: '벨라화산공원', npc: '캡틴 키아웨', gate: '벨라화산공원', note: '원작: 시련을 끝낸 뒤' },
+  { item: 'ride-machamp', stage: '포니옛길', npc: '하푸우의 할머니', gate: '포니옛길' },
+]
+
 export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'kanto-rby': KANTO,
   'kanto-frlg': KANTO_FRLG,
@@ -201,7 +212,8 @@ export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'unova-b2w2': UNOVA_B2W2,
   'kalos-xy': KALOS_XY,
   'hoenn-oras': HOENN_ORAS,
-  // 7세대 이후: 출현 데이터가 없어 낚싯대는 쓸 곳이 없으므로 자전거만
+  'alola-sm': ALOLA_SM,
+  // 울트라썬·울트라문 이후: 출현 데이터가 없어 낚싯대는 쓸 곳이 없으므로 자전거만
   'galar-swsh': [
     { item: 'bicycle', stage: '5번도로', npc: '다리 위에서 도와준 사람', gate: '5번도로', note: '원작: 로토무자전거 (9번도로에서 물 위를 달리게 개조)' },
   ],

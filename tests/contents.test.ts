@@ -86,15 +86,17 @@ describe('콘텐츠의 포켓몬 데이터', () => {
     for (const { region, g } of gets()) if (g.cond?.badges) expect(g.cond.badges, `${region.key} ${g.id}`).toBeLessThanOrEqual(gymsOf(region).length)
   })
 
-  test('1~6세대 포켓몬은 모두 얻을 방법이 있고, 조건(잡아야 하는 포켓몬·먼저 할 이벤트·지방도감)이 서로 막히지 않음', () => {
+  test('1~7세대 포켓몬은 모두 얻을 방법이 있고, 조건(잡아야 하는 포켓몬·먼저 할 이벤트·지방도감)이 서로 막히지 않음', () => {
     const got = new Set<string>()
     for (const r of playable)
       for (const s of Object.values(ENCOUNTERS[r.key]!.stages)) {
         const sets = [s, ...Object.values(s.methods ?? {})] as object[]
         for (const set of sets) for (const list of Object.values(set)) if (Array.isArray(list)) for (const e of list) if (e && typeof e === 'object' && 'p' in e) got.add(e.p as string)
       }
-    const byNum = new Map(dexData.value!.index.map((p) => [p.num, p.id]))
-    const dexLeft = (key: string) => regionalDexOf(key).map((n) => byNum.get(n)!).filter((p) => p && !MYTHICALS.has(p) && !got.has(p))
+    // 지방도감은 어느 모습이든 잡으면 채워짐 (알로라 꼬렛 = 꼬렛)
+    const byNum = new Map<number, string[]>()
+    for (const p of dexData.value!.index) byNum.set(p.num, [...(byNum.get(p.num) ?? []), p.id])
+    const dexLeft = (key: string) => regionalDexOf(key).flatMap((n) => { const l = byNum.get(n) ?? []; return !l.length || l.some((p) => MYTHICALS.has(p) || got.has(p)) ? [] : [l[0]!] })
     // 더 늘지 않을 때까지: 진화 + 조건을 만족한 콘텐츠·이벤트 (배지·리그·요일은 언젠가 만족한다고 봄)
     const done = new Set<string>()
     const quests = playable.flatMap((r) => contentsOf(r.key).flatMap((ct) => (ct.quest ? [{ region: r, q: ct.quest }] : [])))
@@ -112,7 +114,10 @@ describe('콘텐츠의 포켓몬 데이터', () => {
         for (const m of g.mons) if (!m.give || got.has(m.give)) got.add(m.p)
       }
     }
-    const missing = dexData.value!.index.filter((p) => p.gen <= 6 && !got.has(p.id)).map((p) => p.id)
+    // 울트라썬·울트라문·레츠고에서만 얻는 포켓몬은 그 지방을 넣을 때
+    const LATER = ['poipole', 'naganadel', 'stakataka', 'blacephalon', 'zeraora', 'meltan', 'melmetal']
+    const missing = dexData.value!.index.filter((p) => p.gen <= 7 && !got.has(p.id) && !LATER.includes(p.id)).map((p) => p.id)
+    expect(dexLeft('alola-sm')).toEqual([])
     expect(missing).toEqual([])
     expect(quests.filter(({ region, q }) => !done.has(questKey(region.key, q.id))).map(({ region, q }) => `${region.key} ${q.id}`)).toEqual([])
     expect(gets().filter(({ region, g }) => !met(region.key, g.cond)).map(({ region, g }) => `${region.key} ${g.id}`)).toEqual([])
@@ -123,6 +128,11 @@ describe('콘텐츠의 포켓몬 데이터', () => {
     for (const r of playable)
       for (const list of [r.key, ...gymListOptions(r).map((o) => o.id)])
         for (const g of gymsOf(r, list)) {
+          // 알로라의 시련은 기술머신 대신 Z크리스탈
+          if (g.trial) {
+            expect(gymRewardItem(r.key, g), `${r.key} ${g.id}`).toMatch(/-z--held$/)
+            continue
+          }
           const move = gymRewardMove(r.key, g)
           // 금·은의 관동 관장은 대부분 기술머신을 주지 않음
           if (!g.postgame) expect(move, `${r.key} ${g.id}`).toBeTruthy()

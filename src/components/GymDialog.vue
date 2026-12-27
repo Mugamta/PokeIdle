@@ -2,7 +2,8 @@
 // 체육관 도전 창: 관장 엔트리, 배지, 도전 조건, 내 파티 확인
 import { computed, ref } from 'vue'
 import { speciesOf } from '../core/battle'
-import { badgeId, gymListOptions, gymName, gymsOf, leaderName } from '../data/gyms'
+import { badgeId, badgeWord, gymListOptions, gymName, gymsOf, leaderName, TOTEM } from '../data/gyms'
+import { stagesText } from '../data/moveText'
 import type { Region } from '../data/stages'
 import { useGameStore } from '../stores/game'
 import HpBar from './HpBar.vue'
@@ -17,6 +18,8 @@ const options = computed(() => gymListOptions(props.region))
 const picked = ref<string | null>(null)
 const listId = computed(() => (picked.value && options.value.some((o) => o.id === picked.value) ? picked.value : game.gymListHere(props.region)))
 const gym = computed(() => gymsOf(props.region, listId.value)[props.index])
+/** 주인 포켓몬의 오라 (승부를 시작할 때 오르는 능력) */
+const aura = computed(() => gym.value?.variants[0]?.at(-1)?.boost)
 /** 스타팅에 따라 관장이 바뀌는 체육관(성신)의 엔트리 번호 */
 const variant = computed(() => game.starterVariant(props.region.key, gym.value))
 const owned = computed(() => !!gym.value && game.badges.includes(badgeId(props.region, gym.value)))
@@ -48,8 +51,13 @@ const hpOf = (i: number) => {
         <span v-if="owned" class="owned">받음</span>
       </p>
       <p class="muted">
-        관장의 포켓몬을 차례로 상대합니다. 도전 중에는 회복하지 않으며(가방 아이템은 쓸 수 있음), 지거나 포기하면 포켓몬센터로 갑니다.
-        <template v-if="!gym.postgame">{{ region.title }}의 포켓몬 리그에 도전하려면 이 지방의 배지를 모두 모아야 합니다.</template>
+        <template v-if="gym.title === TOTEM">
+          주인 포켓몬이 부른 동료를 먼저, 주인 포켓몬을 마지막에 상대합니다.
+          <template v-if="aura">주인 포켓몬은 오라를 둘러 {{ stagesText(aura) }}인 채로 나옵니다.</template>
+        </template>
+        <template v-else>{{ gym.trial ? gym.title : '관장' }}의 포켓몬을 차례로 상대합니다.</template>
+        도전 중에는 회복하지 않으며(가방 아이템은 쓸 수 있음), 지거나 포기하면 포켓몬센터로 갑니다.
+        <template v-if="!gym.postgame">{{ region.title }}의 포켓몬 리그에 도전하려면 이 지방의 {{ badgeWord(region) }}{{ gym.trial ? '을' : '를' }} 모두 모아야 합니다.</template>
       </p>
 
       <div v-if="options.length > 1" class="versions" role="group" aria-label="버전">

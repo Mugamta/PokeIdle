@@ -1,8 +1,9 @@
 // PokeAPI CSV → public/data/dex/evolutions.json (진화 데이터)
 // 사용: node scripts/build-evolutions.mjs   (CSV는 scripts/.cache/csv 에 없으면 내려받음)
 //
-// 결과: {진화 전 포켓몬 id: Evo[]}  (기본 폼만, 지역 폼 전용 진화 제외)
-//   Evo = { to, via, lv?, happy?, time?, item?, move?, moveType?, stat? }
+// 결과: {진화 전 포켓몬 id: Evo[]}  (기본 폼 + dex-forms.mjs 의 폼. 도감에 없는 폼의 진화 제외)
+//   Evo = { to, via, lv?, happy?, time?, item?, move?, moveType?, stat?, area? }
+//   area  그 지방(지방 key 앞부분)에서만. 그 지방에서는 같은 번호의 다른 모습으로 진화하지 않음 (알로라 라이츄·나시·텅구리)
 //   via   'level' 레벨업 시 자동 (lv·happy·time·move·moveType·stat 조건)
 //         'item'  아이템 사용 (item, time 조건)
 //         'cord'  연결의끈 사용 (통신교환 대체). item 이 있으면 그 아이템도 함께 필요(지니고 교환하던 도구)
@@ -19,6 +20,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DEX_FORMS, inDex } from './dex-forms.mjs'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const CSV_DIR = path.join(ROOT, '.cache', 'csv')
@@ -68,6 +70,11 @@ const typeKey = Object.fromEntries(types.map((t) => [t.id, t.identifier]))
 const defaultPokemon = {}
 for (const p of pokemon) if (p.is_default === '1') defaultPokemon[p.species_id] = p
 const defaultPokemonIds = new Set(Object.values(defaultPokemon).map((p) => p.id))
+// 도감에 따로 넣은 폼: pokemon_forms id → 포켓몬 id
+const pokemonById = Object.fromEntries(pokemon.map((p) => [p.id, p]))
+const dexForms = Object.fromEntries(forms.filter((f) => f.is_default === '1' && pokemonById[f.pokemon_id]?.identifier in DEX_FORMS).map((f) => [f.id, pokemonById[f.pokemon_id].identifier]))
+/** PokeAPI 지방 번호 → 지방 key 앞부분 */
+const AREA = { 7: 'alola' }
 // 기본 포켓몬의 기본 폼
 const defaultForms = new Set(forms.filter((f) => f.is_default === '1' && defaultPokemonIds.has(f.pokemon_id)).map((f) => f.id))
 
@@ -88,12 +95,14 @@ for (const e of evolutions) {
   const toP = defaultPokemon[to.id]
   if (!fromP || !toP) continue
   // 지역 폼 전용 진화 제외
-  if (set(e.required_pokemon_form_id) && !defaultForms.has(e.required_pokemon_form_id)) continue
-  if (set(e.evolved_pokemon_form_id) && !defaultForms.has(e.evolved_pokemon_form_id)) continue
-  if (set(e.region_id)) { skipped.push(`${toP.identifier}(지역)`); continue }
+  const known = (id) => !set(id) || defaultForms.has(id) || dexForms[id]
+  if (!known(e.required_pokemon_form_id) || !known(e.evolved_pokemon_form_id)) continue
+  const fromId = dexForms[e.required_pokemon_form_id] ?? fromP.identifier
+  const toId = dexForms[e.evolved_pokemon_form_id] ?? toP.identifier
+  if (set(e.region_id) && !AREA[e.region_id]) { skipped.push(`${toP.identifier}(지역)`); continue }
 
   const trig = e.evolution_trigger_id
-  const evo = { to: toP.identifier }
+  const evo = { to: toId }
   let ignored = IGNORED.filter((k) => set(e[k]) && e[k] !== '0').length > 0
   const time = ['day', 'night'].includes(e.time_of_day) ? e.time_of_day : e.time_of_day === 'full-moon' ? 'night' : null
 
@@ -139,7 +148,8 @@ for (const e of evolutions) {
   // 아이템 진화는 아이템 사용 자체가 조건 (지니고 레벨업하던 시간대 조건 제외)
   if (time && evo.via === 'level') evo.time = time
   evo.ignored = ignored
-  ;(out[fromP.identifier] ??= []).push(evo)
+  if (set(e.region_id)) evo.area = AREA[e.region_id]
+  ;(out[fromId] ??= []).push(evo)
 }
 
 // 정리: 같은 진화 대상에 조건 무시 없는 방법이 있으면 무시한 방법은 제거, 중복 제거

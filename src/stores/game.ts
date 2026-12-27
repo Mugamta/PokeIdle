@@ -41,6 +41,7 @@ import {
 } from '../core/battle'
 import {
   DYNAMAX_TURNS,
+  battleForm,
   formOf,
   GIMMICK_INFO,
   GIMMICKS,
@@ -59,10 +60,11 @@ import {
 import { abilityName, hiddenAbility, normalAbilities, speciesAbilities } from '../core/abilities'
 import { phaseAt } from '../core/dayNight'
 import { battleData, STATUS_LABELS, type StageKey, type Status } from '../data/battle'
-import { dexData, learnMethods, learnsets, STAT_LABELS } from '../data/dex'
+import { dexData, learnMethods, learnsets, regionForms, STAT_LABELS } from '../data/dex'
 import { SHARD_ITEM, tutorSource, type ShardColor, type TutorCost, type TutorSource } from '../data/tutors'
 import {
   evolutions,
+  evolutionHere,
   evolutionsOf,
   FRIENDSHIP_EVOLVE,
   FRIENDSHIP_MAX,
@@ -73,7 +75,7 @@ import { calcStats } from '../data/natures'
 import { encountersAt, encountersWith, ROD_IDS, type EncounterSet, type RodId, type WaterMethod } from '../data/encounters'
 import { nearestTown } from '../data/mapGraph'
 import { findTown, HOME_TOWNS, TOWN_RENAMES, townsOf, type Town } from '../data/towns'
-import { FIELD_MOVE_KO, fieldGateOf, machineMovesOf, machinePlacesOf, type FieldMove } from '../data/fieldGates'
+import { fieldGateOf, machineMovesOf, machinePlacesOf, type FieldMove } from '../data/fieldGates'
 import { GIFT_MACHINES, giftName, giftPlace, isRodGift, KEY_ITEM_KO, type KeyItemGift } from '../data/keyItemGifts'
 import { NATURES } from '../data/natures'
 import type { SpriteDefault } from '../data/sprites'
@@ -165,11 +167,13 @@ import {
 import { BATTLE_HELD, POWER_ITEM_EV, POWER_ITEMS } from '../core/items'
 import { DIFFICULTY_EV, DIFFICULTY_LEVEL, difficultyMon } from '../core/difficulty'
 import { frontierSets } from '../data/frontier'
-import { findStage, stageWeather, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS, type FieldEncounterMethod, type Region, type Stage } from '../data/stages'
+import { stagesText } from '../data/moveText'
+import { findStage, stageWeather, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS, roadOf, type FieldEncounterMethod, type Region, type Stage } from '../data/stages'
 import { abilitiesExist, eraSpeciesStats, LATEST_GEN, naturesExist, oldIvs, setEra, STAT_EXP_MAX, statExpEvs, statExpSlot, VITAMIN_STAT_EXP, VITAMIN_STAT_EXP_CAP } from '../core/era'
 import { isPostgameStage, leagueLineup, leagueOf, leagueRequiredStages, leaguesOf, leagueStage, regionPlayable, requiredLeagueRegion, trainerLabel, type LeagueMon, type LeagueTrainer } from '../data/league'
 import { useBattleLogStore } from './battleLog'
-import { badgeId, gymContent, gymListId, gymName, gymsOf, leaderName, requiredGyms, type Gym } from '../data/gyms'
+import { badgeId, badgeWord, gymContent, gymFoe, gymListId, gymName, gymsOf, isTrialRegion, leaderName, requiredGyms, TOTEM, type Gym } from '../data/gyms'
+import { isRide, needMoveText, rideFor, rideRegion, type RideId, type RideMove } from '../data/rides'
 import { contentGet, contentQuest, contentsOf, obtainKey, questKey, type Content, type ContentCond, type ContentMon } from '../data/contents'
 import { COIN_PACKS, DIG_COUNT, DIG_WAIT_MS, HONEY_WAIT_MS, MYTHICALS, ROAM_RATE, rollDig, rollHoney, SPECIAL_WAIT_MS } from '../data/special'
 import { buildTowerSet, TOWER_MIN_LEVEL, TOWER_TRAINERS, towerBp } from '../data/tower'
@@ -237,9 +241,9 @@ export const AUTO_GIMMICK_LABELS: Record<AutoGimmick, string> = { off: '안 씀'
 /**
  * 스테이지 순서 버전. 2 = 수상 스테이지를 레벨에 맞게 뒤로 옮김, 3 = 같은 지방도 작품별로 나눔,
  * 4 = 버전마다 출현표가 다른 스테이지를 버전별로 나눔, 5 = 구역(층)·조우 방법·버전 그룹별로도 나눔,
- * 6 = 하나지방, 7 = 칼로스지방, 8 = 호연지방(오메가루비·알파사파이어)에 출현 데이터를 넣음
+ * 6 = 하나지방, 7 = 칼로스지방, 8 = 호연지방(오메가루비·알파사파이어), 9 = 알로라지방(썬·문)에 출현 데이터를 넣음
  */
-const STAGE_ORDER = 8
+const STAGE_ORDER = 9
 
 /** 보스 등장 연출 시간 */
 export const BOSS_INTRO_MS = 2400
@@ -577,6 +581,8 @@ export function evolutionMet(m: PartyMember, e: Evolution, now = Date.now()): bo
   return true
 }
 
+/** 지방 key 앞부분 → 이름 (그 지방에서만 하는 진화) */
+const AREA_KO: Record<string, string> = { alola: '알로라지방' }
 /** 진화 조건 설명 (예: "Lv.16", "친밀도 160 이상 · 밤") */
 export function evolutionCondText(e: Evolution): string {
   const item = (id: string) => dexData.value?.items[id]?.ko ?? id
@@ -589,6 +595,7 @@ export function evolutionCondText(e: Evolution): string {
   if (e.moveType) parts.push(`${dexData.value?.types[e.moveType] ?? e.moveType} 타입 기술 습득`)
   if (e.stat != null) parts.push(e.stat > 0 ? '공격 > 방어' : e.stat < 0 ? '공격 < 방어' : '공격 = 방어')
   if (e.time) parts.push(e.time === 'day' ? '낮' : '밤')
+  if (e.area) parts.push(AREA_KO[e.area] ?? e.area)
   if (e.via === 'level' && parts.length === (e.time ? 1 : 0)) parts.unshift('레벨업')
   return parts.join(' · ')
 }
@@ -720,8 +727,14 @@ export function runTrainersOf(run: Pick<LeagueRun, 'region' | 'id' | 'gym' | 'to
 }
 
 /** 도전의 이름 (안내 글에 씀) */
-export const runLabel = (run: Pick<LeagueRun, 'gym' | 'tower' | 'story'>): string =>
-  run.tower ? '배틀타워' : run.story != null ? '이벤트 승부' : run.gym != null ? '체육관' : '리그'
+export const runLabel = (run: Pick<LeagueRun, 'gym' | 'tower' | 'story'> & { region?: string }): string =>
+  run.tower ? '배틀타워' : run.story != null ? '이벤트 승부' : run.gym != null ? (run.region && isTrialRegion({ key: run.region }) ? '시련' : '체육관') : '리그'
+
+/** 시련의 주인 포켓몬인지 (앞에 나오는 것은 주인 포켓몬이 부른 동료) */
+export const isTotem = (e: Pick<WildPokemon, 'trainer'>): boolean => e.trainer?.title === TOTEM && e.trainer.index === e.trainer.count - 1
+
+/** 스테이지 id 의 지방 key */
+export const regionKeyOf = (stageId: string): string => REGIONS[Number(stageId.split('-')[0]) - 1]?.key ?? ''
 
 /** 진행에 필수가 아닌 스테이지: 수상, 박치기·바위깨기, 곁길의 비전 기술 장소. 갈 수 없어도 그다음 스테이지·마을을 막지 않음 */
 const isOptionalStage = (region: Region, st: Stage): boolean => st.kind === 'water' || !!st.method || !!fieldGateOf(region.key, st.place)?.side
@@ -916,6 +929,7 @@ function makeLeagueMon(t: LeagueTrainer, m: LeagueMon, index: number, count: num
     item: m.item ?? null,
     boss: true,
     ...(mega && { form: mega.id, noDrop: true }),
+    ...(m.boost && { stages: { ...m.boost } }),
     trainer: { name: t.name, title: t.title, champion: t.champion, index, count },
   }
 }
@@ -981,6 +995,8 @@ export const useGameStore = defineStore('game', {
     expShare: false,
     /** 가진 낚싯대 (낡은·좋은·대단한낚싯대) */
     rods: [] as RodId[],
+    /** 받은 포켓라이드 (알로라지방에서만 씀: rides.ts) */
+    rides: [] as RideId[],
     /** 자전거를 받음 (스테이지 이동 시간 단축, 모든 지방 공용) */
     bike: false,
     /** 안내를 본 진행 세대 (세대가 바뀌면 달라진 점을 보여 주고 이 값을 올림). 0 = 아직 정하지 않음 */
@@ -1100,11 +1116,20 @@ export const useGameStore = defineStore('game', {
   getters: {
     /** 전투 중 싸우는 포켓몬이 묶여 교체·도망 불가 (그림자꿰매기 등) */
     leadTrapped: (s): boolean => !!s.enemy && !!s.playerVol.trapped && (s.party[0]?.hp ?? 0) > 0,
-    canFly: (s) => s.party.some((m) => m.moves.includes('fly')),
+    /** 그 지방에서 그 비전 기술을 쓸 수 있음: 기술을 아는 파티 포켓몬 또는 포켓라이드 (알로라지방) */
+    canUseMove: (s) => (regionKey: string, move: RideMove): boolean => {
+      const ride = rideFor(regionKey, move)
+      return (!!ride && s.rides.includes(ride)) || s.party.some((m) => m.moves.includes(move))
+    },
+    canFly(): boolean {
+      return this.canUseMove(regionKeyOf(this.currentStageId), 'fly')
+    },
     /** 도구상점에서 사고팔 수 있음: 원격 구매가 있거나 마을 프렌들리숍 안에 있음 */
     canShop: (s) => s.perks.includes(REMOTE_SHOP_PERK.id) || (!!s.townVisit?.arrived && s.townVisit.room === 'mart'),
-    /** 파도타기를 아는 파티 포켓몬이 있음 */
-    canSurf: (s) => s.party.some((m) => m.moves.includes('surf')),
+    /** 지금 있는 지방에서 파도타기를 쓸 수 있음 */
+    canSurf(): boolean {
+      return this.canUseMove(regionKeyOf(this.currentStageId), 'surf')
+    },
     /**
      * 진행 세대: 리그를 아직 제패하지 않은 지방 중 가장 이른 세대 (전투 규칙·기술·상성이 그 세대의 것).
      * 리그가 있는 지방을 모두 제패하면 그다음 세대 (최신 세대까지)
@@ -1121,20 +1146,25 @@ export const useGameStore = defineStore('game', {
       return Math.min(LATEST_GEN, open === Infinity ? last + 1 : open)
     },
     /** 스테이지 이동 시간 (자전거가 있으면 짧아짐) */
-    travelMs: (s): number => (s.bike ? BIKE_TRAVEL_MS : TRAVEL_MS),
+    travelMs: (s): number => (s.bike || (s.rides.includes('ride-tauros') && rideRegion(regionKeyOf(s.currentStageId))) ? BIKE_TRAVEL_MS : TRAVEL_MS),
     /** 그 중요한 도구를 가지고 있음 */
     hasKeyItem: (s) => (id: string): boolean =>
-      id === 'bicycle' ? s.bike : id in KEY_ITEM_KO ? s.rods.includes(id as RodId) : (s.items[id] ?? 0) > 0,
-    /** 수상 스테이지에서 쓸 수 있는 조우 방법: 파도타기(파도타기를 아는 파티 포켓몬) + 고른 낚싯대 */
+      id === 'bicycle' ? s.bike : isRide(id) ? s.rides.includes(id) : id in KEY_ITEM_KO ? s.rods.includes(id as RodId) : (s.items[id] ?? 0) > 0,
+    /** 그 지방의 수상 스테이지에서 쓸 수 있는 조우 방법: 파도타기(파도타기를 아는 파티 포켓몬·포켓라이드) + 고른 낚싯대 */
+    waterMethodsIn(): (regionKey: string) => WaterMethod[] {
+      return (regionKey) => {
+        const out: WaterMethod[] = []
+        if (this.canUseMove(regionKey, 'surf')) out.push('surf')
+        if (this.rod) out.push(this.rod)
+        return out
+      }
+    },
     waterMethods(): WaterMethod[] {
-      const out: WaterMethod[] = []
-      if (this.canSurf) out.push('surf')
-      if (this.rod) out.push(this.rod)
-      return out
+      return this.waterMethodsIn(regionKeyOf(this.currentStageId))
     },
     /** 이 스테이지에서 실제로 쓰는 출현표 (수상: 가진 수단만 섞음). 출현 정보가 없거나 쓸 수단이 없으면 null */
     stageEncounters(): (stage: Stage) => EncounterSet | null {
-      return (stage) => (stage.encounters ? encountersWith(stage.encounters, this.waterMethods) : null)
+      return (stage) => (stage.encounters ? encountersWith(stage.encounters, this.waterMethodsIn(regionKeyOf(stage.id))) : null)
     },
     /** PP 소모 여부 (PP_START_STAGE 클리어 후) */
     ppActive(): boolean {
@@ -1170,8 +1200,6 @@ export const useGameStore = defineStore('game', {
       return Math.round(this.completedGens.length * DEX_GEN_BOOST * 100) / 100
     },
     hasPerk: (s) => (id: PerkId) => s.perks.includes(id),
-    /** 지금 있는 스테이지의 필드 날씨 (원작에서 날씨가 있는 장소, 없으면 null) */
-    fieldWeather: (s) => stageWeather(s.currentStageId),
     /** 먼저 사야 하는 기능을 모두 샀는지 */
     perkRequirementsMet: (s) => (id: PerkId): boolean => {
       const chainReq = CHAIN_PERKS.find((p) => p.id === id)?.requires
@@ -1356,7 +1384,7 @@ export const useGameStore = defineStore('game', {
     stageDexReachableDone(): (stage: Stage) => boolean | null {
       return (stage) => {
         if (!stage.encounters) return null
-        const methods: WaterMethod[] = [...(this.canSurf ? ['surf' as const] : []), ...this.rods]
+        const methods: WaterMethod[] = [...(this.canUseMove(regionKeyOf(stage.id), 'surf') ? ['surf' as const] : []), ...this.rods]
         return !this.uncaughtWith(stage, methods).length
       }
     },
@@ -1410,7 +1438,7 @@ export const useGameStore = defineStore('game', {
         const found = findStage(stageId)
         const gate = found && fieldGateOf(found.region.key, found.stage.place)
         if (!gate) return []
-        return gate.moves.filter((mv) => !this.party.some((m) => m.moves.includes(mv)))
+        return gate.moves.filter((mv) => !this.canUseMove(found.region.key, mv))
       }
     },
     /** 갈 수 없어도 리그 도전을 막지 않는 스테이지: 수단이 없는 수상·박치기·바위깨기 스테이지, 비전 기술이 없는 필수가 아닌 장소 */
@@ -1501,9 +1529,14 @@ export const useGameStore = defineStore('game', {
     progressOf: (s) => (stageId: string): StageProgress => s.stageProgress[stageId] ?? { seen: [], defeats: 0 },
     /** 지방도감에서 아직 잡지 않은 포켓몬 (환상의 포켓몬 제외) */
     regionDexLeft: (s) => (regionKey: string): string[] => {
-      const nums = new Set(regionalDexOf(regionKey))
       const caught = new Set(s.caught)
-      return (dexData.value?.index ?? []).filter((p) => nums.has(p.num) && !MYTHICALS.has(p.id) && !caught.has(p.id)).map((p) => p.id)
+      // 어느 모습이든 잡았으면 채운 것 (알로라 꼬렛 = 꼬렛)
+      const nums = new Set((dexData.value?.index ?? []).filter((p) => caught.has(p.id)).map((p) => p.num))
+      const forms = regionForms(regionKey)
+      return regionalDexOf(regionKey).flatMap((num) => {
+        const p = forms.get(num)
+        return !p || nums.has(num) || MYTHICALS.has(p.id) ? [] : [p.id]
+      })
     },
     /** 콘텐츠의 이 포켓몬(화석)을 이미 얻었는지 (몇 번이든 얻는 것은 항상 false) */
     monObtained: (s) => (regionKey: string, id: string, p: string): boolean => {
@@ -1546,7 +1579,7 @@ export const useGameStore = defineStore('game', {
       }
       if (this.travel && now >= this.travel.arriveAt) this.arrive(this.travel.to)
       // 전투 계산에 쓰는 필드 날씨 = 지금 있는 스테이지의 날씨
-      setWeather(this.fieldWeather)
+      setWeather(stageWeather(this.currentStageId, phaseAt(now)))
       setEra(this.eraGen)
       this.convertStatExp()
       if (this.travel || !this.party.length || !battleReady()) return
@@ -1771,6 +1804,7 @@ export const useGameStore = defineStore('game', {
       // 이전 저장 데이터 호환: 낚싯대가 한 종류(좋은낚싯대)였던 시절
       if (!Array.isArray(this.rods)) this.rods = []
       if (typeof this.bike !== 'boolean') this.bike = false
+      this.rides = Array.isArray(this.rides) ? this.rides.filter(isRide) : []
       // 이전 저장 데이터: 지금 진행 세대를 본 것으로 (지난 세대 변화는 보여 주지 않음)
       if (typeof this.eraSeen !== 'number' || this.eraSeen < 1) this.eraSeen = this.eraGen
       setEra(this.eraGen)
@@ -2010,7 +2044,9 @@ export const useGameStore = defineStore('game', {
         boost: this.dexBoost,
       }
       this.applyGimmick(b)
-      b.hp = m.hp ?? maxHpOf(b)
+      const max = maxHpOf(b)
+      b.hp = m.hp ?? max
+      b.species = battleForm(b, max)?.id ?? b.species
       return b
     },
     /** 싸우는 포켓몬의 전투 계산에 특수 기능 효과 반영 (메가진화 폼·다이맥스·테라스탈) */
@@ -2127,7 +2163,7 @@ export const useGameStore = defineStore('game', {
       if (!e) return null
       const sp = speciesOf(e.species)
       const b: Battler = {
-        name: `${e.trainer ? `${e.trainer.name}의 ` : e.boss ? '보스 ' : '야생 '}${sp?.ko ?? e.species}`,
+        name: `${isTotem(e) ? `${TOTEM} ` : e.trainer ? (e.trainer.title === TOTEM ? '동료 ' : `${e.trainer.name}의 `) : e.boss ? '보스 ' : '야생 '}${sp?.ko ?? e.species}`,
         species: e.species,
         level: e.level,
         nature: e.nature,
@@ -2149,7 +2185,9 @@ export const useGameStore = defineStore('game', {
         b.species = f.id
         b.name = `${e.trainer ? `${e.trainer.name}의 ` : ''}${f.ko}`
       }
-      b.hp = e.hp ?? maxHpOf(b)
+      const max = maxHpOf(b)
+      b.hp = e.hp ?? max
+      b.species = battleForm(b, max)?.id ?? b.species
       return b
     },
 
@@ -2170,8 +2208,10 @@ export const useGameStore = defineStore('game', {
       if (!this.seen.includes(enemy.species)) this.seen.push(enemy.species)
       const name = speciesOf(enemy.species)?.ko ?? enemy.species
       const tr = enemy.trainer
-      log.beginBattle(tr ? `${tr.name}의 ${name}` : name, !!enemy.boss)
-      if (tr) {
+      const totem = tr?.title === TOTEM
+      log.beginBattle(tr && !totem ? `${tr.name}의 ${name}` : name, !!enemy.boss)
+      if (totem) log.push(isTotem(enemy) ? `주인 포켓몬 ${josa(name, '이', '가')} 나타났다!` : `주인 포켓몬이 부른 동료 ${josa(name, '이', '가')} 나타났다! (${tr.index + 1}/${tr.count})`, isTotem(enemy) ? 'bad' : 'info')
+      else if (tr) {
         if (tr.index === 0) log.push(`${trainerLabel(tr)}${josa(tr.name, '이', '가').slice(tr.name.length)} 승부를 걸어왔다!`, 'info')
         log.push(`${josa(tr.name, '은', '는')} ${josa(name, '을', '를')} 내보냈다! (${tr.index + 1}/${tr.count})`, 'info')
         const f = enemy.form ? formOf(enemy.form) : undefined
@@ -2191,6 +2231,7 @@ export const useGameStore = defineStore('game', {
           : { cands: speciesAbilities(enemy.species, !!enemy.boss || this.difficulty !== 'easy'), known: false }
       const mine = this.party[0]
       this.playerIntel = mine ? { cands: speciesAbilities(mine.species, true), known: false } : null
+      if (enemy.stages && Object.values(enemy.stages).some((n) => n)) log.push(`${name}의 온몸에서 오라가 솟아올랐다! (${stagesText(enemy.stages)})`, 'bad')
       // 전투 시작 시 발동하는 특성 (위협 등)
       const me = this.playerBattler()
       const foe = this.enemyBattler()
@@ -3523,8 +3564,8 @@ export const useGameStore = defineStore('game', {
       if (this.specialStage(regionKey, gate, water)) return ''
       const stages = water ? waterStagesOf(regionKey, gate, water) : stagesAtGate(regionKey, gate)
       const moves = stages.map((s) => this.fieldMissing(s.id)).find((l) => l.length)
-      if (moves) return `${josa(moves.map((mv) => FIELD_MOVE_KO[mv]).join('·'), '을', '를')} 아는 파티 포켓몬이 필요합니다`
-      if (stages.some((s) => this.waterLocked(s.id))) return '파도타기를 아는 파티 포켓몬이나 낚싯대가 필요합니다'
+      if (moves) return needMoveText(regionKey, moves)
+      if (stages.some((s) => this.waterLocked(s.id))) return `${rideRegion(regionKey) ? '포켓라이드 라프라스 스윔' : '파도타기를 아는 파티 포켓몬'}이나 낚싯대가 필요합니다`
       return `지금은 ${gate}에 갈 수 없습니다`
     },
     /** 콘텐츠를 아직 이용할 수 없는 이유 (없으면 ''). 도착·리그·배지·도감 조건은 지금 난이도 기준 */
@@ -3544,7 +3585,7 @@ export const useGameStore = defineStore('game', {
       const ko = (id: string) => speciesOf(id)?.ko ?? id
       if (c.league && !this.leagueCleared.includes(region.key)) return '이 지방의 포켓몬 리그를 제패해야 합니다'
       const badges = this.badges.filter((b) => b.startsWith(`${region.key}:`)).length
-      if (c.badges && badges < c.badges) return `이 지방의 배지 ${c.badges}개가 필요합니다 (지금 ${badges}개)`
+      if (c.badges && badges < c.badges) return `이 지방의 ${badgeWord(region)} ${c.badges}개가 필요합니다 (지금 ${badges}개)`
       const before = (c.quest ?? []).find((q) => !this.questDone(region.key, q))
       if (before) {
         const ct = contentQuest(region.key, before)
@@ -3558,7 +3599,7 @@ export const useGameStore = defineStore('game', {
         if (left.length) return `지방도감을 완성해야 합니다 (${left.length}종 남음, 환상의 포켓몬 제외)`
       }
       if (c.rod && !ROD_IDS.some((id) => this.hasKeyItem(id))) return '낚싯대가 필요합니다'
-      if (c.move && !this.party.some((m) => m.moves.includes(c.move!))) return `${josa(FIELD_MOVE_KO[c.move], '을', '를')} 아는 파티 포켓몬이 필요합니다`
+      if (c.move && !this.canUseMove(region.key, c.move)) return needMoveText(region.key, [c.move])
       if (c.weekday != null && new Date().getDay() !== c.weekday) return `${'일월화수목금토'[c.weekday]}요일에만 나타납니다`
       if (c.night && phaseAt(Date.now()) !== 'night') return '밤에만 나타납니다'
       return ''
@@ -3691,7 +3732,7 @@ export const useGameStore = defineStore('game', {
       log.push(`${ro(ct.place)} 갔다.`, 'info')
       const special: SpecialBattle = { key: obtainKey(regionKey, ct.get!.id, mon.p), from, ...more }
       const lv = randInt(mon.lv, mon.lvMax ?? mon.lv)
-      this.startBattle({ ...applyDifficulty(makeWild(mon.p, lv, stage.encounters?.vg, true), this.difficulty), special })
+      this.startBattle({ ...applyDifficulty(makeWild(mon.p, lv, stage.encounters?.vg, true), this.difficulty), special, ...(mon.boost && { stages: { ...mon.boost } }) })
     },
     /** 꿀나무에 포켓몬이 모여들 때까지 남은 시간 (ms). 이미 모여 있으면 0, 꿀을 바르지 않았으면 null */
     honeyLeft(regionKey: string): number | null {
@@ -3986,6 +4027,7 @@ export const useGameStore = defineStore('game', {
         this.rods = ROD_IDS.filter((id) => id === g.item || this.rods.includes(id))
         if (!this.rod || ROD_IDS.indexOf(g.item) > ROD_IDS.indexOf(this.rod)) this.rod = g.item
       } else if (g.item === 'bicycle') this.bike = true
+      else if (isRide(g.item)) this.rides.push(g.item)
       else this.addToBag(g.item)
       sfx('learn')
       useBattleLogStore().push(`${josa(giftName(g), '을', '를')} 받았다! (${giftPlace(g)})`, 'info')
@@ -4285,10 +4327,14 @@ export const useGameStore = defineStore('game', {
     },
 
     // ---------- 진화 ----------
+    /** 진화 조건을 만족함 (지금 있는 지방에서 할 수 있는 진화인지 포함) */
+    evolutionReady(member: PartyMember, e: Evolution): boolean {
+      return evolutionMet(member, e) && evolutionHere(member.species, e, findStage(this.currentStageId)?.region.key ?? '')
+    },
     /** 레벨업 진화: 조건을 만족하는 진화가 있으면 진화 (변함없는돌이 켜져 있으면 안 함). 진화했으면 true */
     tryLevelEvolution(member: PartyMember): boolean {
       if (this.everstone) return false
-      const ok = evolutionsOf(member.species).filter((e) => e.via === 'level' && evolutionMet(member, e))
+      const ok = evolutionsOf(member.species).filter((e) => e.via === 'level' && this.evolutionReady(member, e))
       if (!ok.length) return false
       // 조건이 더 구체적인 진화 우선, 같으면 무작위 (예: 개무소 → 실쿤/카스쿤)
       const score = (e: Evolution) => Object.keys(e).length
@@ -4316,7 +4362,7 @@ export const useGameStore = defineStore('game', {
       const has = (id: string) => (this.items[id] ?? 0) > 0
       if (e.via === 'cord' && (!has(LINKING_CORD) || (e.item && !has(e.item)))) return false
       if (e.via === 'item' && !has(e.item!)) return false
-      return evolutionMet(member, e)
+      return this.evolutionReady(member, e)
     },
     /** 아이템으로 진화 (변함없는돌과 무관하게 가능) */
     useEvolutionItem(memberIndex: number, e: Evolution): boolean {
@@ -4677,18 +4723,18 @@ export const useGameStore = defineStore('game', {
         const gates = missing.flatMap((g) => gymContent(region, g)?.gate ?? []).filter((gate) => !this.stageVisited(region.key, gate))
         const goal = gates.map((gate) => this.specialStage(region.key, gate)).find((st) => st && st.id !== this.currentStageId)
         if (goal) {
-          log.push(`아직 없는 배지가 있어 ${goal.id} ${ro(goal.name)} 이동합니다.`, 'info')
+          log.push(`아직 없는 ${josa(badgeWord(region), '이', '가')} 있어 ${goal.id} ${ro(goal.name)} 이동합니다.`, 'info')
           this.arrive(goal.id)
           return
         }
         log.push(
-          `챔피언로드를 지났다! 포켓몬 리그에 도전하려면 배지가 ${missing.length}개 더 필요하다. (${missing.map((g) => gymName(g)).join(', ')})`,
+          `${josa(roadOf(region.key), '을', '를')} 지났다! 포켓몬 리그에 도전하려면 ${josa(badgeWord(region), '이', '가')} ${missing.length}개 더 필요하다. (${missing.map((g) => gymName(g)).join(', ')})`,
           'info',
         )
         return
       }
       if (nextRegion && this.regionLocked(nextRegion)) {
-        log.push(`${hasLeague ? '챔피언로드를 지났다!' : `${region.title}의 모든 스테이지를 끝냈다!`} ${ro(nextRegion.name)} 가려면 스테이지 탭에서 다음 지방을 눌러 포켓몬 리그에 도전하자.`, 'info')
+        log.push(`${hasLeague ? `${josa(roadOf(region.key), '을', '를')} 지났다!` : `${region.title}의 모든 스테이지를 끝냈다!`} ${ro(nextRegion.name)} 가려면 스테이지 탭에서 다음 지방을 눌러 포켓몬 리그에 도전하자.`, 'info')
         return
       }
       // 리그 제패 뒤: 아직 클리어하지 않은 엔딩 후 스테이지가 있으면 먼저 거기로
@@ -4749,10 +4795,10 @@ export const useGameStore = defineStore('game', {
       const id = listId ?? this.gymListHere(region)
       const gym = gymsOf(region, id)[index]
       if (!gym || this.gymLockReason(regionKey, index, id)) return false
-      const found = findTown(region.id, gym.town)!
-      const next = region.stages[found.town.at]
-      const prev = region.stages[found.town.at - 1]
-      const stage = next && this.stageUnlocked(next.id) ? next : (prev ?? next)
+      const found = findTown(region.id, gym.town)
+      const next = found && region.stages[found.town.at]
+      const prev = found && region.stages[found.town.at - 1]
+      const stage = found ? (next && this.stageUnlocked(next.id) ? next : (prev ?? next)) : this.trialStage(region, gym, id)
       if (!stage) return false
       this.leaveSpecial()
       const from = this.townVisit?.returnTo ?? this.currentStageId
@@ -4766,9 +4812,15 @@ export const useGameStore = defineStore('game', {
       if (id !== regionKey) this.league.id = id
       const log = useBattleLogStore()
       log.divider()
-      log.push(`${gymName(gym)} 관장 ${leaderName(gym, variant)}에게 도전! (${gym.badge})`, 'good')
+      log.push(`${gymFoe(gym, variant)}에게 도전! (${gym.badge})`, 'good')
       this.nextEncounterAt = Date.now() + this.searchMs
       return true
+    },
+    /** 마을이 아닌 곳의 시련을 하는 스테이지: 갈 수 있는 가장 안쪽 (버전별 목록이면 그 버전의 스테이지) */
+    trialStage(region: Region, gym: Gym, listId: string): Stage | undefined {
+      const versions = leaguesOf(region).find((o) => o.id === listId)?.versions
+      const list = region.stages.filter((s) => s.kind === 'land' && s.place === gym.town && this.stageUnlocked(s.id))
+      return list.filter((s) => s.encounters?.versions?.some((v) => versions?.includes(v))).at(-1) ?? list.at(-1)
     },
     /**
      * 체육관에 도전할 수 없는 이유 (도전할 수 있으면 ''). index = 체육관 번호, listId = 버전별 체육관 목록.
@@ -4779,9 +4831,11 @@ export const useGameStore = defineStore('game', {
       const gym = region && gymsOf(region, listId)[index]
       if (!region || !gym) return '체육관이 없습니다'
       const found = findTown(region.id, gym.town)
-      if (!found || !this.townOpen(found.region, found.town)) return `아직 ${ro(gym.town)} 갈 수 없습니다`
+      if (found ? !this.townOpen(found.region, found.town) : !this.canEnter(region) || this.regionLocked(region) || !this.trialStage(region, gym, listId ?? region.key)) return `아직 ${ro(gym.town)} 갈 수 없습니다`
       const gate = gymContent(region, gym)?.gate
       if (gate && !this.stageVisited(region.key, gate)) return `${gate}에 도착하면 도전할 수 있습니다`
+      const before = gym.after?.map((k) => gymsOf(region, listId).find((g) => g.id === k)!).find((g) => !this.badges.includes(badgeId(region, g)))
+      if (before) return `${josa(gymName(before), '을', '를')} 먼저 끝내야 합니다`
       if (gym.others) {
         const left = gymsOf(region, listId).filter((g) => g !== gym && !!g.postgame === !!gym.postgame && !this.badges.includes(badgeId(region, g)))
         if (left.length) return `다른 체육관 배지 ${left.length}개를 더 모아야 도전할 수 있습니다`
@@ -4810,23 +4864,24 @@ export const useGameStore = defineStore('game', {
       const id = badgeId(region, gym)
       if (!this.badges.includes(id)) {
         this.badges.push(id)
-        log.push(`${gymName(gym)} 관장 ${josa(leader, '을', '를')} 이겼다! ${josa(gym.badge, '을', '를')} 받았다!`, 'good')
+        log.push(gym.trial ? `${josa(gymName(gym), '을', '를')} 끝냈다! ${josa(gym.badge, '을', '를')} 받았다!` : `${gymName(gym)} 관장 ${josa(leader, '을', '를')} 이겼다! ${josa(gym.badge, '을', '를')} 받았다!`, 'good')
         const tm = gymRewardItem(region.key, gym)
         if (tm) {
           this.addToBag(tm)
           const it = dexData.value!.items[tm]!
-          log.push(`${leader}에게 보상을 받았다: ${it.ko} (${dexData.value!.movesById[it.move!]?.ko ?? it.move})`, 'good')
+          if (it.move) log.push(`${leader}에게 보상을 받았다: ${it.ko} (${dexData.value!.movesById[it.move]?.ko ?? it.move})`, 'good')
         }
-      } else log.push(`${gymName(gym)} 관장 ${josa(leader, '을', '를')} 다시 이겼다!`, 'good')
+      } else log.push(`${josa(gymFoe(gym, run.variant), '을', '를')} 다시 이겼다!`, 'good')
       if (run.from && run.from !== this.currentStageId && this.stageUnlocked(run.from)) this.arrive(run.from)
       const missing = this.missingBadges(region).length
+      const word = badgeWord(region)
       if (!gym.postgame && leagueOf(region) && !this.leagueCleared.includes(region.key)) {
         if (!missing)
           log.push(
-            this.leagueStagesReady(region) ? '배지를 모두 모았다! 스테이지 탭에서 다음 지방을 눌러 포켓몬 리그에 도전하자.' : '배지를 모두 모았다! 챔피언로드를 지나면 포켓몬 리그에 도전할 수 있다.',
+            `${josa(word, '을', '를')} 모두 모았다! ${this.leagueStagesReady(region) ? '스테이지 탭에서 다음 지방을 눌러 포켓몬 리그에 도전하자.' : `${josa(roadOf(region.key), '을', '를')} 지나면 포켓몬 리그에 도전할 수 있다.`}`,
             'info',
           )
-        else if (!this.leagueStagesReady(region) || this.stageMode === 'repeat') log.push(`포켓몬 리그까지 배지 ${missing}개 남았다.`, 'info')
+        else if (!this.leagueStagesReady(region) || this.stageMode === 'repeat') log.push(`포켓몬 리그까지 ${word} ${missing}개 남았다.`, 'info')
       }
       if (this.stageMode === 'repeat' || !missing) return
       this.advanceRegion(region, this.stageMode === 'dex' && this.dexModeReady)

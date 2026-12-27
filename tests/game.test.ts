@@ -15,6 +15,7 @@ import { isPostgameStage, leagueOf, leagueRequiredStages } from '../src/data/lea
 import { badgeId, gymsOf, requiredGyms } from '../src/data/gyms'
 import { KEY_ITEM_GIFTS } from '../src/data/keyItemGifts'
 import { FIELD_GATES, REGION_VGS } from '../src/data/fieldGates'
+import { rideFor } from '../src/data/rides'
 import type { RodId } from '../src/data/encounters'
 
 beforeAll(loadAllData)
@@ -426,7 +427,7 @@ describe('비전 기술 잠금 · 기술머신 판매', () => {
       const region = REGIONS.find((r) => r.key === key)!
       for (const g of gates) expect(region.stages.some((s) => s.place === g.place), `${key} ${g.place}`).toBe(true)
       for (const g of gates)
-        for (const mv of g.moves) expect(KEY_ITEM_GIFTS[key]?.some((x) => x.move === mv), `${key} ${g.place} ${mv}`).toBe(true)
+        for (const mv of g.moves) expect(KEY_ITEM_GIFTS[key]?.some((x) => x.move === mv || x.item === rideFor(key, mv)), `${key} ${g.place} ${mv}`).toBe(true)
     }
     // 비전머신 아이템이 실제로 그 기술을 가르침
     for (const gifts of Object.values(KEY_ITEM_GIFTS))

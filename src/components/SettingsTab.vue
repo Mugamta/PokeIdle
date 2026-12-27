@@ -271,7 +271,7 @@ const credits = computed(() => {
           <dt><a href="https://github.com/pret" target="_blank" rel="noopener">pret</a></dt>
           <dd>1~4세대 본편 트레이너 데이터 (디스어셈블리·디컴파일 프로젝트).</dd>
           <dt><a href="https://www.serebii.net/" target="_blank" rel="noopener">Serebii.net</a></dt>
-          <dd>5·6세대 본편 트레이너의 엔트리, 오메가루비·알파사파이어 출현, 기술머신 얻는 곳, 전설의 포켓몬·기술가르침 조건.</dd>
+          <dd>5~7세대 본편 트레이너의 엔트리, 오메가루비·알파사파이어와 썬·문 출현, 기술머신 얻는 곳, 전설의 포켓몬·기술가르침 조건.</dd>
           <dt>
             <a href="https://www.wikidex.net/" target="_blank" rel="noopener">WikiDex</a> ·
             <a href="https://pokemon.fandom.com/ko/" target="_blank" rel="noopener">포켓몬 위키</a>

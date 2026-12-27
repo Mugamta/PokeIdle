@@ -4,11 +4,11 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ro } from '../core/battle'
 import { contentsInTown, contentsOf, type Content } from '../data/contents'
-import { gymIndexAt } from '../data/gyms'
+import { gymIndexAt, gymsOf } from '../data/gyms'
 import ContentDialog from './ContentDialog.vue'
 import GymDialog from './GymDialog.vue'
 import StoryDialog from './StoryDialog.vue'
-import { giftName, keyItemGiftsOf, type KeyItemGift } from '../data/keyItemGifts'
+import { giftName, isRideGift, keyItemGiftsOf, type KeyItemGift } from '../data/keyItemGifts'
 import { REMOTE_SHOP_PERK } from '../data/shop'
 import { findStage, REGIONS } from '../data/stages'
 import { HEAL_MS, useGameStore, type TownVisit } from '../stores/game'
@@ -65,13 +65,14 @@ const gift = ref<KeyItemGift | null>(null)
 const gotGift = ref(false)
 const isBike = computed(() => gift.value?.item === 'bicycle')
 const isHm = computed(() => !!gift.value?.move)
+const isRideNpc = computed(() => !!gift.value && isRideGift(gift.value))
 const owned = computed(() => !!gift.value && game.hasKeyItem(gift.value.item))
 /** 선행 스테이지에 아직 도착하지 않아 받을 수 없음 */
 const giftLocked = computed(() => !!gift.value && !!region.value && !game.stageVisited(region.value.key, gift.value.gate))
 function receiveGift() {
   if (region.value && gift.value && game.receiveGift(region.value.key, gift.value)) gotGift.value = true
 }
-const giftKind = (g: KeyItemGift): Building => (g.item === 'bicycle' ? 'bikeshop' : g.move ? 'npc' : 'fisher')
+const giftKind = (g: KeyItemGift): Building => (g.item === 'bicycle' ? 'bikeshop' : isRideGift(g) ? 'ride' : g.move ? 'npc' : 'fisher')
 
 const healing = computed(() => !!props.visit.healUntil)
 const healProgress = computed(() =>
@@ -89,7 +90,7 @@ function enter(room: 'center' | 'mart') {
 }
 
 // ---------- 마을 바깥: 건물 배치 ----------
-type Building = 'center' | 'mart' | 'home' | 'gym' | 'fisher' | 'bikeshop' | 'npc' | 'house'
+type Building = 'center' | 'mart' | 'home' | 'gym' | 'fisher' | 'bikeshop' | 'npc' | 'ride' | 'house'
 /** 마을 이름으로 정해지는 난수 (마을마다 배치가 다르지만 항상 같음) */
 function seeded(name: string) {
   let h = 2166136261
@@ -132,7 +133,14 @@ const layout = computed(() => {
   const trees = Array.from({ length: 6 }, () => [Math.floor(rnd() * 300) + 10, rnd() < 0.5 ? 8 : 170] as const)
   return { buildings: list.map((b, i) => ({ ...b, x: slots[i]![0], y: slots[i]![1] })), trees }
 })
-const LABEL: Record<Building, string> = { center: '포켓몬센터', mart: '프렌들리숍', home: '우리 집', gym: '체육관', fisher: '낚시꾼', bikeshop: '자전거가게', npc: '비전머신', house: '' }
+const LABEL: Record<Building, string> = { center: '포켓몬센터', mart: '프렌들리숍', home: '우리 집', gym: '체육관', fisher: '낚시꾼', bikeshop: '자전거가게', npc: '비전머신', ride: '포켓라이드', house: '' }
+/** 체육관 건물의 이름 (시련 지방은 시련·큰 시련) */
+const gymLabel = computed(() => {
+  const r = region.value
+  const g = r && gymIndex.value >= 0 ? gymsOf(r)[gymIndex.value] : undefined
+  return g?.trial ? (g.captain ? '시련' : '큰 시련') : LABEL.gym
+})
+const labelOf = (kind: Building) => (kind === 'gym' ? gymLabel.value : LABEL[kind])
 function clickBuilding(kind: Building, g?: KeyItemGift) {
   if (kind === 'center' || kind === 'home') enter('center')
   else if (kind === 'mart') enter('mart')
@@ -184,7 +192,7 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
           @click="clickBuilding(b.kind, b.gift)"
         >
           <title v-if="b.gift">{{ b.gift.npc }} ({{ giftName(b.gift) }})</title>
-          <title v-else-if="LABEL[b.kind]">{{ LABEL[b.kind] }}</title>
+          <title v-else-if="labelOf(b.kind)">{{ labelOf(b.kind) }}</title>
           <template v-if="b.kind === 'center'">
             <rect x="4" y="18" width="56" height="34" fill="#f4f1ea" stroke="#3a3a44" stroke-width="1.5" />
             <polygon points="0,20 32,4 64,20" fill="#e04848" stroke="#3a3a44" stroke-width="1.5" />
@@ -207,14 +215,14 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
             <rect x="2" y="16" width="60" height="36" fill="#d9c8a0" stroke="#3a3a44" stroke-width="1.5" />
             <polygon points="0,18 32,6 64,18" fill="#8a6a3a" stroke="#3a3a44" stroke-width="1.5" />
             <rect x="24" y="34" width="16" height="18" fill="#5a4a3a" stroke="#3a3a44" stroke-width="1.2" />
-            <text x="32" y="28" text-anchor="middle" font-size="7" font-weight="900" fill="#3a3a44">GYM</text>
+            <text x="32" y="28" text-anchor="middle" font-size="7" font-weight="900" fill="#3a3a44">{{ gymLabel === LABEL.gym ? 'GYM' : 'TRIAL' }}</text>
           </template>
           <template v-else>
             <!-- 집 (우리 집은 지붕 색이 다름) -->
             <rect x="12" y="24" width="40" height="28" fill="#f4e7d0" stroke="#3a3a44" stroke-width="1.5" />
             <polygon
               points="8,26 32,10 56,26"
-              :fill="b.kind === 'home' ? '#d85a5a' : b.kind === 'fisher' ? '#3fa0a0' : b.kind === 'bikeshop' ? '#e0a030' : b.kind === 'npc' ? '#8a5ad1' : '#5a7fd1'"
+              :fill="b.kind === 'home' ? '#d85a5a' : b.kind === 'fisher' ? '#3fa0a0' : b.kind === 'bikeshop' ? '#e0a030' : b.kind === 'npc' ? '#8a5ad1' : b.kind === 'ride' ? '#e07a3a' : '#5a7fd1'"
               stroke="#3a3a44"
               stroke-width="1.5"
             />
@@ -234,7 +242,7 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
               <circle cx="32" cy="19" r="1.3" fill="#3a3a44" />
             </g>
           </template>
-          <text v-if="LABEL[b.kind]" x="32" y="62" text-anchor="middle" class="label">{{ LABEL[b.kind] }}</text>
+          <text v-if="labelOf(b.kind)" x="32" y="62" text-anchor="middle" class="label">{{ labelOf(b.kind) }}</text>
         </g>
       </svg>
       <div v-if="gift" class="gift">
@@ -251,6 +259,12 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
             <template v-else-if="giftLocked">{{ gift.npc }}: 아직은 줄 수 없어. ({{ gift.gate }}에 다녀오면 받을 수 있음)</template>
             <template v-else>{{ gift.npc }}: 이걸 가져가렴. {{ giftName(gift) }}이야!</template>
           </template>
+          <template v-else-if="isRideNpc">
+            <template v-if="gotGift">{{ gift.npc }}: 라이드기어로 언제든 불러. 알로라에서는 포켓몬을 타고 어디든 갈 수 있어!</template>
+            <template v-else-if="owned">{{ gift.npc }}: 라이드 포켓몬이랑은 잘 지내고 있어?</template>
+            <template v-else-if="giftLocked">{{ gift.npc }}: 아직은 등록해 줄 수 없어. ({{ gift.gate }}에 다녀오면 받을 수 있음)</template>
+            <template v-else>{{ gift.npc }}: 라이드기어에 {{ giftName(gift).replace('포켓라이드 ', '') }}을 등록해 줄게!</template>
+          </template>
           <template v-else>
             <template v-if="gotGift">낚시꾼: 그 {{ giftName(gift) }}로 물가에서 포켓몬을 낚아 보게나!</template>
             <template v-else-if="owned">낚시꾼: 오오, 이미 {{ giftName(gift) }}를 가지고 있구먼. 많이 낚았나?</template>
@@ -260,7 +274,7 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
         </p>
         <p v-if="gift.note && !owned && !gotGift" class="desc small">{{ gift.note }}</p>
         <div v-if="!gotGift && !owned && !giftLocked" class="actions">
-          <button type="button" class="btn primary" @click="receiveGift">{{ isBike ? '🚲' : isHm ? '💿' : '🎣' }} {{ giftName(gift) }} 받기</button>
+          <button type="button" class="btn primary" @click="receiveGift">{{ isBike ? '🚲' : isHm ? '💿' : isRideNpc ? '📟' : '🎣' }} {{ giftName(gift) }} 받기</button>
         </div>
       </div>
       <ul v-if="todos.length" class="todos" aria-label="이 마을에서 할 수 있는 일">
@@ -409,6 +423,8 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
   color: #eee;
   text-align: center;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4a56 transparent;
 }
 
 .head {
@@ -476,6 +492,8 @@ function clickBuilding(kind: Building, g?: KeyItemGift) {
   margin: 0;
   padding: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4a56 transparent;
   list-style: none;
 }
 

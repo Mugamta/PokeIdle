@@ -48,6 +48,29 @@ export const TYPE_BOOST: Record<string, string> = {
   'pixie-plate': 'fairy',
 }
 
+const TYPE_IDS = [
+  'fighting', 'flying', 'poison', 'ground', 'rock', 'bug', 'ghost', 'steel', 'fire', 'water', 'grass', 'electric',
+  'psychic', 'ice', 'dragon', 'dark', 'fairy',
+]
+/** 지니면 타입이 바뀌는 도구. 아르세우스(멀티타입): 플레이트 / 실버디(AR시스템): 메모리 */
+const FORM_ITEMS: Record<string, Record<string, string>> = {
+  arceus: Object.fromEntries(Object.entries(TYPE_BOOST).filter(([id]) => id.endsWith('-plate'))),
+  silvally: Object.fromEntries(TYPE_IDS.map((t) => [`${t}-memory`, t])),
+}
+/** 게노세크트가 지니면 테크노버스터의 타입이 바뀌는 카세트 */
+export const DRIVES: Record<string, string> = {
+  'douse-drive': 'water',
+  'shock-drive': 'electric',
+  'burn-drive': 'fire',
+  'chill-drive': 'ice',
+}
+/** 지닌 도구로 정해지는 타입 (여러 개 지녔으면 먼저 지닌 것). 없으면 null */
+export function heldType(table: Record<string, string> | undefined, held: Record<string, number> | null | undefined): string | null {
+  const id = table && held && Object.keys(held).find((k) => held[k]! > 0 && table[k])
+  return id ? table[id]! : null
+}
+export const formItemType = (species: string, held: Record<string, number> | null | undefined) => heldType(FORM_ITEMS[species], held)
+
 /** 해당 타입 기술 위력 1.3배, 한 번 쓰면 사라짐 (주얼) */
 export const GEMS: Record<string, string> = {
   'normal-gem': 'normal',
@@ -203,4 +226,6 @@ export const BATTLE_HELD = new Set([
   'protective-pads', 'covert-cloak', 'safety-goggles', 'clear-amulet', 'ability-shield', 'loaded-dice', 'ring-target',
   'throat-spray', 'blunder-policy', 'adrenaline-orb', 'jaboca-berry', 'rowap-berry', 'enigma-berry', 'lansat-berry',
   'starf-berry', 'micle-berry', 'custap-berry', 'leppa-berry',
+  ...Object.keys(FORM_ITEMS.silvally!),
+  ...Object.keys(DRIVES),
 ])

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { dexData, loadDex, TYPE_COLORS, type DexEntry } from '../data/dex'
+import { dexData, loadDex, regionForms, TYPE_COLORS, type DexEntry } from '../data/dex'
 import { familyRoot, loadEvolutions } from '../data/evolutions'
 import { regionalDexOf } from '../data/regionalDex'
 import { findStage, REGIONS } from '../data/stages'
@@ -77,7 +77,7 @@ const seenSet = computed(() => new Set([...game.seen, ...game.caught]))
 const scoped = computed<{ p: DexEntry; no: number }[]>(() => {
   const index = dexData.value?.index ?? []
   if (activeScope.value === 'national') return index.map((p) => ({ p, no: p.num }))
-  const byNum = new Map(index.map((p) => [p.num, p]))
+  const byNum = regionForms(activeRegion.value ?? '')
   return regionalDexOf(activeRegion.value ?? '').flatMap((num, i) => {
     const p = byNum.get(num)
     return p ? [{ p, no: i + 1 }] : []

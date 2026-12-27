@@ -11,6 +11,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DEX_FORMS, inDex } from './dex-forms.mjs'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const CSV_DIR = path.join(ROOT, '.cache', 'csv')
@@ -64,8 +65,9 @@ const typeKey = Object.fromEntries(
 )
 const typeKo = Object.fromEntries(typeNames.filter((t) => t.local_language_id === KO).map((t) => [typeKey[t.type_id], t.name]))
 
-// 기본 폼만 (species id ≤ 1025)
-const defaults = pokemon.filter((p) => p.is_default === '1' && Number(p.species_id) <= MAX_SPECIES)
+// 기본 폼 + 리전폼 등 (dex-forms.mjs), species id ≤ 1025
+const defaults = pokemon.filter((p) => inDex(p) && Number(p.species_id) <= MAX_SPECIES)
+const baseId = Object.fromEntries(defaults.filter((p) => p.is_default === '1').map((p) => [p.species_id, p.identifier]))
 const speciesById = Object.fromEntries(species.map((s) => [s.id, s]))
 const nameKo = {}, genusKo = {}
 for (const n of speciesNames) if (n.local_language_id === KO) { nameKo[n.pokemon_species_id] = n.name; genusKo[n.pokemon_species_id] = n.genus }
@@ -125,12 +127,15 @@ for (const p of defaults) {
   learnsets[p.identifier] = list
 
   for (const a of abilBy[p.id] ?? []) usedAbilities.add(String(a[0]))
+  const form = DEX_FORMS[p.identifier]
   index.push({
     id: p.identifier,
     num: Number(p.species_id),
-    ko: nameKo[p.species_id] ?? p.identifier,
+    ko: form?.ko ?? nameKo[p.species_id] ?? p.identifier,
+    ...(form && { base: baseId[p.species_id], ...(form.area && { area: form.area }) }),
     genus: genusKo[p.species_id] ?? '',
-    gen: Number(sp.generation_id),
+    // 리전폼은 처음 나온 세대 (알로라의 모습 = 7세대)
+    gen: form ? Math.min(...availableGens) : Number(sp.generation_id),
     types: typesBy[p.id],
     stats: statsBy[p.id], // hp, atk, def, spa, spd, spe
     abilities: (abilBy[p.id] ?? []).sort((a, b) => a[2] - b[2]).map(([id, hidden]) => (hidden ? [id, 1] : [id])),
@@ -140,7 +145,7 @@ for (const p of defaults) {
     gens: [...availableGens].sort((a, b) => a - b),
   })
 }
-index.sort((a, b) => a.num - b.num)
+index.sort((a, b) => a.num - b.num) // 같은 번호면 기본 폼이 먼저 (pokemon.csv 순서)
 
 // 기술 정보
 const DMG = { 1: 'status', 2: 'physical', 3: 'special' }

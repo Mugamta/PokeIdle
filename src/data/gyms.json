@@ -7149,5 +7149,1095 @@
     ]
    ]
   }
+ ],
+ "alola-sm": [
+  {
+   "id": "ilima",
+   "name": "형사구스",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "우거진 동굴",
+   "badge": "노말Z",
+   "trial": "trial",
+   "captain": "일리마",
+   "variants": [
+    [
+     {
+      "species": "yungoos",
+      "level": 11,
+      "iv": 30,
+      "moves": [
+       "sand-attack",
+       "tackle",
+       "hyper-fang",
+       "leer"
+      ]
+     },
+     {
+      "species": "gumshoos",
+      "level": 12,
+      "iv": 30,
+      "moves": [
+       "super-fang",
+       "bite",
+       "leer",
+       "scary-face"
+      ],
+      "item": "pecha-berry",
+      "boost": {
+       "def": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "hala",
+   "name": "할라",
+   "title": "섬의 왕",
+   "champion": false,
+   "town": "릴리마을",
+   "badge": "격투Z",
+   "trial": "grand",
+   "after": [
+    "ilima"
+   ],
+   "variants": [
+    [
+     {
+      "species": "mankey",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "karate-chop",
+       "pursuit",
+       "focus-energy"
+      ]
+     },
+     {
+      "species": "makuhita",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "arm-thrust",
+       "sand-attack",
+       "fake-out"
+      ]
+     },
+     {
+      "species": "crabrawler",
+      "level": 15,
+      "iv": 30,
+      "moves": [
+       "pursuit",
+       "power-up-punch",
+       "leer"
+      ],
+      "item": "fightinium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "lana",
+   "name": "약어리",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "잔잔한물가언덕",
+   "badge": "물Z",
+   "trial": "trial",
+   "captain": "수련",
+   "variants": [
+    [
+     {
+      "species": "alomomola",
+      "level": 18,
+      "iv": 30,
+      "moves": [
+       "helping-hand",
+       "double-slap",
+       "heal-pulse",
+       "water-gun"
+      ]
+     },
+     {
+      "species": "wishiwashi-solo",
+      "level": 18,
+      "iv": 30,
+      "moves": [
+       "helping-hand",
+       "feint-attack",
+       "brine",
+       "aqua-ring"
+      ]
+     },
+     {
+      "species": "wishiwashi-solo",
+      "level": 20,
+      "iv": 30,
+      "moves": [
+       "water-gun",
+       "growl",
+       "rain-dance",
+       "soak"
+      ],
+      "item": "sitrus-berry",
+      "boost": {
+       "def": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "kiawe",
+   "name": "염뉴트",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "벨라화산공원",
+   "badge": "불꽃Z",
+   "trial": "trial",
+   "captain": "키아웨",
+   "variants": [
+    [
+     {
+      "species": "salandit",
+      "level": 20,
+      "iv": 30,
+      "moves": [
+       "poison-gas",
+       "venoshock",
+       "taunt",
+       "scratch"
+      ]
+     },
+     {
+      "species": "salazzle",
+      "level": 22,
+      "iv": 30,
+      "moves": [
+       "torment",
+       "venom-drench",
+       "toxic",
+       "flame-burst"
+      ],
+      "item": "petaya-berry",
+      "boost": {
+       "spd": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "mallow",
+   "name": "라란티스",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "셰이드정글",
+   "badge": "풀Z",
+   "trial": "trial",
+   "captain": "마오",
+   "variants": [
+    [
+     {
+      "species": "castform",
+      "level": 22,
+      "iv": 30,
+      "moves": [
+       "sunny-day",
+       "water-gun",
+       "headbutt",
+       "weather-ball"
+      ]
+     },
+     {
+      "species": "trumbeak",
+      "level": 22,
+      "iv": 30,
+      "moves": [
+       "rock-blast",
+       "pluck",
+       "supersonic",
+       "screech"
+      ]
+     },
+     {
+      "species": "lurantis",
+      "level": 24,
+      "iv": 30,
+      "moves": [
+       "razor-leaf",
+       "x-scissor",
+       "solar-blade",
+       "synthesis"
+      ],
+      "item": "power-herb",
+      "boost": {
+       "spe": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "olivia",
+   "name": "라이치",
+   "title": "섬의 여왕",
+   "champion": false,
+   "town": "아칼라외곽",
+   "badge": "바위Z",
+   "trial": "grand",
+   "after": [
+    "lana",
+    "kiawe",
+    "mallow"
+   ],
+   "alias": "생명의 유적",
+   "variants": [
+    [
+     {
+      "species": "nosepass",
+      "level": 26,
+      "iv": 30,
+      "moves": [
+       "rock-slide",
+       "spark",
+       "thunder-wave"
+      ]
+     },
+     {
+      "species": "boldore",
+      "level": 26,
+      "iv": 30,
+      "moves": [
+       "rock-blast",
+       "mud-slap",
+       "headbutt"
+      ]
+     },
+     {
+      "species": "lycanroc-midnight",
+      "level": 27,
+      "iv": 30,
+      "moves": [
+       "bite",
+       "rock-throw"
+      ],
+      "item": "rockium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "sophocles",
+   "name": "투구뿌논",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "호쿠라니큰산",
+   "badge": "전기Z",
+   "trial": "trial",
+   "captain": "마마네",
+   "alias": "호쿠라니천문대",
+   "variants": [
+    [
+     {
+      "species": "charjabug",
+      "level": 27,
+      "iv": 30,
+      "moves": [
+       "string-shot",
+       "vice-grip",
+       "mud-slap",
+       "thunder-wave"
+      ]
+     },
+     {
+      "species": "vikavolt",
+      "level": 29,
+      "iv": 30,
+      "moves": [
+       "vice-grip",
+       "charge",
+       "bug-bite",
+       "spark"
+      ],
+      "item": "occa-berry",
+      "boost": {
+       "atk": 1,
+       "def": 1,
+       "spa": 1,
+       "spd": 1,
+       "spe": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "acerola",
+   "name": "따라큐",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "슈퍼·메가싸네 철거지",
+   "badge": "고스트Z",
+   "trial": "trial",
+   "captain": "아세로라",
+   "variants": [
+    [
+     {
+      "species": "haunter",
+      "level": 27,
+      "iv": 30,
+      "moves": [
+       "lick",
+       "night-shade",
+       "sucker-punch",
+       "hypnosis"
+      ]
+     },
+     {
+      "species": "gengar",
+      "level": 27,
+      "iv": 30,
+      "moves": [
+       "night-shade",
+       "shadow-punch",
+       "shadow-ball",
+       "hypnosis"
+      ]
+     },
+     {
+      "species": "mimikyu-disguised",
+      "level": 33,
+      "iv": 30,
+      "moves": [
+       "shadow-claw",
+       "play-rough",
+       "astonish",
+       "mimic"
+      ],
+      "item": "lum-berry",
+      "boost": {
+       "atk": 1,
+       "def": 1,
+       "spa": 1,
+       "spd": 1,
+       "spe": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "nanu",
+   "name": "나누",
+   "title": "섬의 왕",
+   "champion": false,
+   "town": "말리에시티",
+   "badge": "악Z",
+   "trial": "grand",
+   "after": [
+    "sophocles",
+    "acerola"
+   ],
+   "variants": [
+    [
+     {
+      "species": "sableye",
+      "level": 38,
+      "iv": 30,
+      "moves": [
+       "power-gem",
+       "shadow-ball",
+       "fake-out"
+      ]
+     },
+     {
+      "species": "krokorok",
+      "level": 38,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "assurance",
+       "swagger",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "persian-alola",
+      "level": 39,
+      "iv": 30,
+      "moves": [
+       "power-gem",
+       "fake-out",
+       "dark-pulse"
+      ],
+      "item": "darkinium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "hapu",
+   "name": "하푸우",
+   "title": "섬의 여왕",
+   "champion": false,
+   "town": "포니대협곡",
+   "badge": "땅Z",
+   "trial": "grand",
+   "after": [
+    "nanu"
+   ],
+   "alias": "포니대협곡 입구",
+   "variants": [
+    [
+     {
+      "species": "dugtrio-alola",
+      "level": 47,
+      "iv": 30,
+      "moves": [
+       "iron-head",
+       "earthquake",
+       "sucker-punch",
+       "sandstorm"
+      ]
+     },
+     {
+      "species": "gastrodon",
+      "level": 47,
+      "iv": 30,
+      "moves": [
+       "muddy-water",
+       "mud-bomb",
+       "recover"
+      ]
+     },
+     {
+      "species": "flygon",
+      "level": 47,
+      "iv": 30,
+      "moves": [
+       "earth-power",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "mudsdale",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "heavy-slam",
+       "earthquake",
+       "double-kick",
+       "counter"
+      ],
+      "item": "groundium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "vast-poni",
+   "name": "짜랑고우거",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "포니대협곡",
+   "badge": "드래곤Z",
+   "trial": "trial",
+   "after": [
+    "hapu"
+   ],
+   "variants": [
+    [
+     {
+      "species": "scizor",
+      "level": 32,
+      "iv": 30,
+      "moves": [
+       "metal-claw",
+       "pursuit",
+       "leer",
+       "fury-cutter"
+      ]
+     },
+     {
+      "species": "hakamo-o",
+      "level": 32,
+      "iv": 30,
+      "moves": [
+       "sky-uppercut",
+       "autotomize",
+       "work-up",
+       "bide"
+      ]
+     },
+     {
+      "species": "kommo-o",
+      "level": 45,
+      "iv": 30,
+      "moves": [
+       "clanging-scales",
+       "sky-uppercut",
+       "flash-cannon",
+       "protect"
+      ],
+      "item": "mental-herb",
+      "boost": {
+       "atk": 1,
+       "def": 1,
+       "spa": 1,
+       "spd": 1,
+       "spe": 1
+      }
+     }
+    ]
+   ]
+  }
+ ],
+ "alola-sm:moon": [
+  {
+   "id": "ilima",
+   "name": "알로라 레트라",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "우거진 동굴",
+   "badge": "노말Z",
+   "trial": "trial",
+   "captain": "일리마",
+   "variants": [
+    [
+     {
+      "species": "rattata-alola",
+      "level": 11,
+      "iv": 30,
+      "moves": [
+       "tackle",
+       "tail-whip",
+       "quick-attack",
+       "hyper-fang"
+      ]
+     },
+     {
+      "species": "raticate-alola",
+      "level": 12,
+      "iv": 30,
+      "moves": [
+       "tackle",
+       "bite",
+       "tail-whip",
+       "scary-face"
+      ],
+      "item": "pecha-berry",
+      "boost": {
+       "def": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "hala",
+   "name": "할라",
+   "title": "섬의 왕",
+   "champion": false,
+   "town": "릴리마을",
+   "badge": "격투Z",
+   "trial": "grand",
+   "after": [
+    "ilima"
+   ],
+   "variants": [
+    [
+     {
+      "species": "mankey",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "karate-chop",
+       "pursuit",
+       "focus-energy"
+      ]
+     },
+     {
+      "species": "makuhita",
+      "level": 14,
+      "iv": 30,
+      "moves": [
+       "arm-thrust",
+       "sand-attack",
+       "fake-out"
+      ]
+     },
+     {
+      "species": "crabrawler",
+      "level": 15,
+      "iv": 30,
+      "moves": [
+       "pursuit",
+       "power-up-punch",
+       "leer"
+      ],
+      "item": "fightinium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "lana",
+   "name": "약어리",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "잔잔한물가언덕",
+   "badge": "물Z",
+   "trial": "trial",
+   "captain": "수련",
+   "variants": [
+    [
+     {
+      "species": "alomomola",
+      "level": 18,
+      "iv": 30,
+      "moves": [
+       "helping-hand",
+       "double-slap",
+       "heal-pulse",
+       "water-gun"
+      ]
+     },
+     {
+      "species": "wishiwashi-solo",
+      "level": 18,
+      "iv": 30,
+      "moves": [
+       "helping-hand",
+       "feint-attack",
+       "brine",
+       "aqua-ring"
+      ]
+     },
+     {
+      "species": "wishiwashi-solo",
+      "level": 20,
+      "iv": 30,
+      "moves": [
+       "water-gun",
+       "growl",
+       "rain-dance",
+       "soak"
+      ],
+      "item": "sitrus-berry",
+      "boost": {
+       "def": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "kiawe",
+   "name": "염뉴트",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "벨라화산공원",
+   "badge": "불꽃Z",
+   "trial": "trial",
+   "captain": "키아웨",
+   "variants": [
+    [
+     {
+      "species": "salandit",
+      "level": 20,
+      "iv": 30,
+      "moves": [
+       "poison-gas",
+       "venoshock",
+       "taunt",
+       "scratch"
+      ]
+     },
+     {
+      "species": "salazzle",
+      "level": 22,
+      "iv": 30,
+      "moves": [
+       "torment",
+       "venom-drench",
+       "toxic",
+       "flame-burst"
+      ],
+      "item": "petaya-berry",
+      "boost": {
+       "spd": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "mallow",
+   "name": "라란티스",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "셰이드정글",
+   "badge": "풀Z",
+   "trial": "trial",
+   "captain": "마오",
+   "variants": [
+    [
+     {
+      "species": "castform",
+      "level": 22,
+      "iv": 30,
+      "moves": [
+       "sunny-day",
+       "water-gun",
+       "headbutt",
+       "weather-ball"
+      ]
+     },
+     {
+      "species": "trumbeak",
+      "level": 22,
+      "iv": 30,
+      "moves": [
+       "rock-blast",
+       "pluck",
+       "supersonic",
+       "screech"
+      ]
+     },
+     {
+      "species": "lurantis",
+      "level": 24,
+      "iv": 30,
+      "moves": [
+       "razor-leaf",
+       "x-scissor",
+       "solar-blade",
+       "synthesis"
+      ],
+      "item": "power-herb",
+      "boost": {
+       "spe": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "olivia",
+   "name": "라이치",
+   "title": "섬의 여왕",
+   "champion": false,
+   "town": "아칼라외곽",
+   "badge": "바위Z",
+   "trial": "grand",
+   "after": [
+    "lana",
+    "kiawe",
+    "mallow"
+   ],
+   "alias": "생명의 유적",
+   "variants": [
+    [
+     {
+      "species": "nosepass",
+      "level": 26,
+      "iv": 30,
+      "moves": [
+       "rock-slide",
+       "spark",
+       "thunder-wave"
+      ]
+     },
+     {
+      "species": "boldore",
+      "level": 26,
+      "iv": 30,
+      "moves": [
+       "rock-blast",
+       "mud-slap",
+       "headbutt"
+      ]
+     },
+     {
+      "species": "lycanroc-midnight",
+      "level": 27,
+      "iv": 30,
+      "moves": [
+       "bite",
+       "rock-throw"
+      ],
+      "item": "rockium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "sophocles",
+   "name": "투구뿌논",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "호쿠라니큰산",
+   "badge": "전기Z",
+   "trial": "trial",
+   "captain": "마마네",
+   "alias": "호쿠라니천문대",
+   "variants": [
+    [
+     {
+      "species": "charjabug",
+      "level": 27,
+      "iv": 30,
+      "moves": [
+       "string-shot",
+       "vice-grip",
+       "mud-slap",
+       "thunder-wave"
+      ]
+     },
+     {
+      "species": "vikavolt",
+      "level": 29,
+      "iv": 30,
+      "moves": [
+       "vice-grip",
+       "charge",
+       "bug-bite",
+       "spark"
+      ],
+      "item": "occa-berry",
+      "boost": {
+       "atk": 1,
+       "def": 1,
+       "spa": 1,
+       "spd": 1,
+       "spe": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "acerola",
+   "name": "따라큐",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "슈퍼·메가싸네 철거지",
+   "badge": "고스트Z",
+   "trial": "trial",
+   "captain": "아세로라",
+   "variants": [
+    [
+     {
+      "species": "haunter",
+      "level": 27,
+      "iv": 30,
+      "moves": [
+       "lick",
+       "night-shade",
+       "sucker-punch",
+       "hypnosis"
+      ]
+     },
+     {
+      "species": "gengar",
+      "level": 27,
+      "iv": 30,
+      "moves": [
+       "night-shade",
+       "shadow-punch",
+       "shadow-ball",
+       "hypnosis"
+      ]
+     },
+     {
+      "species": "mimikyu-disguised",
+      "level": 33,
+      "iv": 30,
+      "moves": [
+       "shadow-claw",
+       "play-rough",
+       "astonish",
+       "mimic"
+      ],
+      "item": "lum-berry",
+      "boost": {
+       "atk": 1,
+       "def": 1,
+       "spa": 1,
+       "spd": 1,
+       "spe": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "nanu",
+   "name": "나누",
+   "title": "섬의 왕",
+   "champion": false,
+   "town": "말리에시티",
+   "badge": "악Z",
+   "trial": "grand",
+   "after": [
+    "sophocles",
+    "acerola"
+   ],
+   "variants": [
+    [
+     {
+      "species": "sableye",
+      "level": 38,
+      "iv": 30,
+      "moves": [
+       "power-gem",
+       "shadow-ball",
+       "fake-out"
+      ]
+     },
+     {
+      "species": "krokorok",
+      "level": 38,
+      "iv": 30,
+      "moves": [
+       "crunch",
+       "assurance",
+       "swagger",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "persian-alola",
+      "level": 39,
+      "iv": 30,
+      "moves": [
+       "power-gem",
+       "fake-out",
+       "dark-pulse"
+      ],
+      "item": "darkinium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "hapu",
+   "name": "하푸우",
+   "title": "섬의 여왕",
+   "champion": false,
+   "town": "포니대협곡",
+   "badge": "땅Z",
+   "trial": "grand",
+   "after": [
+    "nanu"
+   ],
+   "alias": "포니대협곡 입구",
+   "variants": [
+    [
+     {
+      "species": "dugtrio-alola",
+      "level": 47,
+      "iv": 30,
+      "moves": [
+       "iron-head",
+       "earthquake",
+       "sucker-punch",
+       "sandstorm"
+      ]
+     },
+     {
+      "species": "gastrodon",
+      "level": 47,
+      "iv": 30,
+      "moves": [
+       "muddy-water",
+       "mud-bomb",
+       "recover"
+      ]
+     },
+     {
+      "species": "flygon",
+      "level": 47,
+      "iv": 30,
+      "moves": [
+       "earth-power",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "mudsdale",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "heavy-slam",
+       "earthquake",
+       "double-kick",
+       "counter"
+      ],
+      "item": "groundium-z--held"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "vast-poni",
+   "name": "짜랑고우거",
+   "title": "주인 포켓몬",
+   "champion": false,
+   "town": "포니대협곡",
+   "badge": "드래곤Z",
+   "trial": "trial",
+   "after": [
+    "hapu"
+   ],
+   "variants": [
+    [
+     {
+      "species": "scizor",
+      "level": 32,
+      "iv": 30,
+      "moves": [
+       "metal-claw",
+       "pursuit",
+       "leer",
+       "fury-cutter"
+      ]
+     },
+     {
+      "species": "hakamo-o",
+      "level": 32,
+      "iv": 30,
+      "moves": [
+       "sky-uppercut",
+       "autotomize",
+       "work-up",
+       "bide"
+      ]
+     },
+     {
+      "species": "kommo-o",
+      "level": 45,
+      "iv": 30,
+      "moves": [
+       "clanging-scales",
+       "sky-uppercut",
+       "flash-cannon",
+       "protect"
+      ],
+      "item": "mental-herb",
+      "boost": {
+       "atk": 1,
+       "def": 1,
+       "spa": 1,
+       "spd": 1,
+       "spe": 1
+      }
+     }
+    ]
+   ]
+  }
  ]
 }

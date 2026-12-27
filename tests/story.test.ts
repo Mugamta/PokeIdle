@@ -90,14 +90,16 @@ describe('이벤트 데이터', () => {
     expect(problems).toEqual([])
   })
 
-  test('라이벌 엔트리는 [물, 풀, 불꽃] 순서 (벨·사나는 플레이어의 스타팅에게 약한 쪽을 고르므로 [풀, 불꽃, 물])', () => {
+  test('라이벌 엔트리는 [물, 풀, 불꽃] 순서 (벨·사나·하우는 플레이어의 스타팅에게 약한 쪽을 고르므로 [풀, 불꽃, 물])', () => {
     let checked = 0
     for (const [key, events] of Object.entries(STORY_JSON))
       for (const id of Object.keys(events))
         for (const t of storyTrainers(key, id)!) {
           if (t.variants.length < 2) continue
+          // 글라디오(썬·문)는 실버디가 지닌 메모리만 다름
+          if (t.variants.every((v) => v.map((m) => m.species).join() === t.variants[0]!.map((m) => m.species).join())) continue
           expect(t.variants, `${key} ${id}`).toHaveLength(3)
-          const types = ['벨', '사나'].includes(t.name) ? ['grass', 'fire', 'water'] : ['water', 'grass', 'fire']
+          const types = ['벨', '사나', '하우'].includes(t.name) ? ['grass', 'fire', 'water'] : ['water', 'grass', 'fire']
           checked++
           t.variants.forEach((team, i) => {
             // 이 엔트리에만 있는 포켓몬(스타팅 계열) 중에 그 타입이 있음

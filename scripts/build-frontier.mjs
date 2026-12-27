@@ -24,7 +24,7 @@ const items = await json('dex/items.json')
 const moveIds = new Set(Object.values(moves).map((m) => m.id))
 const moveByNum = new Map(Object.entries(moves).map(([n, m]) => [Number(n), m.id]))
 const ourIds = new Set(index.map((p) => p.id))
-const byNum = new Map(index.map((p) => [p.num, p.id]))
+const byNum = new Map(index.filter((p) => !p.base).map((p) => [p.num, p.id]))
 
 /** PokeAPI 종 식별자 → 이 게임의 포켓몬 id ('deoxys' → 'deoxys-normal') */
 function ourSpecies(ident) {

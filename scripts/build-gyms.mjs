@@ -11,6 +11,9 @@
 // - 6세대 자료는 에이스가 가운데에 적혀 있어 레벨이 가장 높은 포켓몬을 맨 뒤로 옮김
 // - others: 다른 관장의 배지를 모두 모아야 도전 가능 (상록 체육관)
 // - postgame: 엔딩 후 체육관 (성도 작품의 관동 체육관). 리그 도전 조건에 들어가지 않음
+// - 알로라지방은 체육관 대신 섬 순례의 시련(trial: 'trial', 주인 포켓몬과 승부)과 큰 시련(trial: 'grand', 섬의 왕·여왕과 승부)
+//   town = 시련이 있는 스테이지의 장소 또는 마을, badge = 받는 Z크리스탈, captain = 시련의 캡틴, after = 먼저 끝내야 하는 시련
+//   boost = 주인 포켓몬의 오라 (승부를 시작할 때 오르는 능력). 원작은 주인 포켓몬이 싸우는 중에 동료를 부르지만 여기서는 동료 → 주인 포켓몬 차례로 나옴
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -128,6 +131,24 @@ const XY_GYMS = [
   ['wulfric', 'GYMS_8', '이설시티', '아이스버그배지', { name: '우르프' }],
 ]
 
+// 알로라 (썬·문). 시련의 자료에는 동료 포켓몬이 뒤에 적혀 있음. 첫 시련은 썬(형사구스)과 문(알로라 레트라)의 주인 포켓몬이 다름
+const ALL_STATS = { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }
+const trial = (key, n, town, badge, totem, boost, extra = {}) => [key, `ISLANDTRIALS_${n}`, town, badge, { name: totem, title: '주인 포켓몬', trial: 'trial', boost, ...extra }]
+const kahuna = (key, n, town, badge, name, title, after, extra = {}) => [key, `GRANDTRIALS_${n}`, town, badge, { name, title, trial: 'grand', after, ...extra }]
+const SM_TRIALS = (moon) => [
+  trial('ilima', 1, '우거진 동굴', '노말Z', moon ? '알로라 레트라' : '형사구스', { def: 1 }, { captain: '일리마', pick: moon ? [2, 3] : [0, 1] }),
+  kahuna('hala', 1, '릴리마을', '격투Z', '할라', '섬의 왕', ['ilima']),
+  trial('lana', 2, '잔잔한물가언덕', '물Z', '약어리', { def: 1 }, { captain: '수련' }),
+  trial('kiawe', 3, '벨라화산공원', '불꽃Z', '염뉴트', { spd: 1 }, { captain: '키아웨' }),
+  trial('mallow', 4, '셰이드정글', '풀Z', '라란티스', { spe: 1 }, { captain: '마오' }),
+  kahuna('olivia', 2, '아칼라외곽', '바위Z', '라이치', '섬의 여왕', ['lana', 'kiawe', 'mallow'], { alias: '생명의 유적' }),
+  trial('sophocles', 5, '호쿠라니큰산', '전기Z', '투구뿌논', ALL_STATS, { captain: '마마네', alias: '호쿠라니천문대' }),
+  trial('acerola', 6, '슈퍼·메가싸네 철거지', '고스트Z', '따라큐', ALL_STATS, { captain: '아세로라' }),
+  kahuna('nanu', 3, '말리에시티', '악Z', '나누', '섬의 왕', ['sophocles', 'acerola']),
+  kahuna('hapu', 4, '포니대협곡', '땅Z', '하푸우', '섬의 여왕', ['nanu'], { alias: '포니대협곡 입구' }),
+  trial('vast-poni', 7, '포니대협곡', '드래곤Z', '짜랑고우거', ALL_STATS, { after: ['hapu'] }),
+]
+
 const GYMS = {
   'kanto-rby': ['red-blue', kanto(RBY)],
   'kanto-rby:yellow': ['yellow', kanto(RBY)],
@@ -144,6 +165,8 @@ const GYMS = {
   'unova-b2w2': ['black-2-white-2', B2W2_GYMS],
   'kalos-xy': ['x-y', XY_GYMS],
   'hoenn-oras': ['omega-ruby-alpha-sapphire', ORAS_GYMS],
+  'alola-sm': ['sun-moon', SM_TRIALS(false)],
+  'alola-sm:moon': ['sun-moon', SM_TRIALS(true)],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-league.mjs 와 같음) */
@@ -169,7 +192,7 @@ const out = {}
 for (const [key, [file, list]] of Object.entries(GYMS)) {
   files[file] ??= JSON.parse(await readFile(path.join(SRC, `${file}.json`), 'utf8'))
   const byId = new Map(files[file].trainers.map((t) => [t.id, files[file].gen >= 5 ? { ...t, noIv: true } : t]))
-  out[key] = list.map(([id, tid, town, badge, extra = {}]) => {
+  out[key] = list.map(([id, tid, town, badge, { boost, pick, ...extra } = {}]) => {
     const ts = [tid].flat().map((i) => {
       const t = byId.get(i)
       if (!t) throw new Error(`${file}: ${i} 없음`)
@@ -184,7 +207,12 @@ for (const [key, [file, list]] of Object.entries(GYMS)) {
       town,
       badge,
       ...extra,
-      variants: ts.map((x) => (files[file].gen >= 6 ? aceLast(x.team) : x.team).map((m) => mon(x, m))),
+      variants: ts.map((x) => {
+        const mons = pick ? x.team.filter((_, i) => pick.includes(i)) : x.team
+        const team = (files[file].gen >= 6 ? aceLast(mons) : mons).map((m) => mon(x, m))
+        if (boost) team.at(-1).boost = boost
+        return team
+      }),
     }
   })
 }

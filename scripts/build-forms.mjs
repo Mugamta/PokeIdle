@@ -1,8 +1,8 @@
-// 메가진화·원시회귀 폼 데이터 → public/data/dex/forms.json
+// 메가진화·원시회귀 폼, 특성으로 전투 중 바뀌는 모습 데이터 → public/data/dex/forms.json
 // 사용: node scripts/build-forms.mjs   (scripts/.cache/csv 의 PokeAPI CSV 사용, build-dex.mjs 를 먼저 실행해 캐시를 채움)
 //
 // 결과: {
-//   forms: { [폼 id]: { base, kind: 'mega' | 'primal', ko, types, stats, ability(숫자 id), item?, move? } },
+//   forms: { [폼 id]: { base, kind: 'mega' | 'primal' | 'battle', ko, types, stats, ability(숫자 id), item?, move? } },
 //   abilities: { [숫자 id]: { ko, text } }   // 도감 데이터(abilities.json)에 없는 폼 전용 특성
 // }
 // 메가스톤 대응은 public/data/pokemon.json 의 mega.item 과 아래 EXTRA_ITEMS 로 정함
@@ -33,6 +33,8 @@ const EXTRA_ITEMS = {
   'kyogre-primal': 'blue-orb',
   'groudon-primal': 'red-orb',
 }
+/** 특성으로 전투 중에 바뀌는 모습 → 도감에 있는 모습 (바뀌는 조건은 src/core/gimmicks.ts 의 battleForm) */
+const BATTLE_FORMS = { 'wishiwashi-school': 'wishiwashi-solo', 'minior-red': 'minior-red-meteor', 'darmanitan-zen': 'darmanitan-standard' }
 /** 메가스톤 없이 기술로 메가진화 */
 const MOVE_MEGA = { 'rayquaza-mega': 'dragon-ascent' }
 
@@ -66,7 +68,7 @@ const items = JSON.parse(await readFile(path.join(ROOT, 'public', 'data', 'dex',
 const sd = JSON.parse(await readFile(path.join(ROOT, 'public', 'data', 'pokemon.json'), 'utf8'))
 
 const inDex = new Set(index.map((p) => p.id))
-const dexByNum = new Map(index.map((p) => [p.num, p]))
+const dexByNum = new Map(index.filter((p) => !p.base).map((p) => [p.num, p]))
 const typeKey = Object.fromEntries(types.map((t) => [t.id, t.identifier]))
 const nameKo = {}
 for (const n of speciesNames) if (n.local_language_id === KO) nameKo[n.pokemon_species_id] = n.name
@@ -137,6 +139,12 @@ for (const p of pokemon) {
     ...(item && { item }),
     ...(move && { move }),
   }
+}
+
+for (const [id, base] of Object.entries(BATTLE_FORMS)) {
+  const p = pokemon.find((x) => x.identifier === id)
+  if (!p || !inDex.has(base)) throw new Error(`${id}: 폼 데이터 없음`)
+  forms[id] = { base, kind: 'battle', ko: nameKo[p.species_id], types: typesBy[p.id], stats: statsBy[p.id], ability: Number(abilBy[p.id][0]) }
 }
 
 await writeFile(OUT, JSON.stringify({ forms, abilities: extraAbilities }))

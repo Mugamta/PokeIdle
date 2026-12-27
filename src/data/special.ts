@@ -6,11 +6,13 @@ export const MYTHICALS: ReadonlySet<string> = new Set([
   'mew', 'celebi', 'jirachi', 'deoxys-normal', 'phione', 'manaphy', 'darkrai', 'shaymin-land', 'arceus',
   'victini', 'keldeo-ordinary', 'meloetta-aria', 'genesect',
   'diancie', 'hoopa', 'volcanion',
+  'magearna', 'marshadow', 'zeraora', 'meltan', 'melmetal',
 ])
 
-/** 1~6세대 전설·환상의 포켓몬 전국도감 번호 (배틀타워에 나오지 않음) */
+/** 1~7세대 전설·환상의 포켓몬(울트라비스트 포함) 전국도감 번호 (배틀타워에 나오지 않음) */
 const LEGEND_RANGES: [number, number][] = [
   [144, 146], [150, 151], [243, 245], [249, 251], [377, 386], [480, 494], [638, 649], [716, 721],
+  [772, 773], [785, 809],
 ]
 export const isLegendNum = (num: number): boolean => LEGEND_RANGES.some(([a, b]) => num >= a && num <= b)
 

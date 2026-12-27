@@ -5,7 +5,7 @@
 // - stages: 스토리 진행 순서. [스테이지 이름, PokeAPI location slug(들)]
 //   한국어 이름이 없는 장소(한국 미발매 작품 전용 장소)는 영문판 이름 그대로
 //   `// 확인필요` = 공식 한국어 표기 확인 안 됨
-//   'oras-…' 는 serebii 페이지에서 읽은 장소 (fetch-encounters-serebii.mjs)
+//   'oras-…' 는 serebii 페이지에서 읽은 장소 (fetch-encounters-serebii.mjs), 알로라지방은 모두 fetch-encounters-alola.mjs 의 장소
 // - 출현 데이터를 넣은 1~6세대만 여기서 정의. 나머지 지방은 src/data/stages.ts 에서 이름만 나열
 //   (PokeAPI에 있는 그 밖의 7세대 이후 데이터는 docs/TODO.md 참고)
 
@@ -390,10 +390,78 @@ const KALOS = [
 ]
 const KALOS_POST = [['프렌드사파리', 'friend-safari']]
 
+// ---------- 알로라 (썬·문) ----------
+const ar = (...ns) => ns.map((n) => [n === 15 ? '15번수로' : `${n}번도로`, `alola-route-${n}`])
+const ALOLA_SM = [
+  // 멜레멜레섬
+  ...ar(1),
+  ['하우올리시티', 'hauoli-city'],
+  ...ar(2),
+  ['하우올리 묘원', 'hauoli-cemetery'],
+  ['우거진 동굴', 'verdant-cavern'],
+  ...ar(3),
+  ['멜레멜레 화원', 'melemele-meadow'],
+  ['바다연결동굴', 'seaward-cave'],
+  // 아칼라섬
+  ...ar(4),
+  ['오하나마을', 'paniola-town'],
+  ['오하나목장', 'paniola-ranch'],
+  ['1번도로 (텐캐럿힐 쪽)', 'alola-route-1-south'],
+  ['텐캐럿힐', 'ten-carat-hill'], // 멜레멜레섬. 켄타로스를 타고 바위를 부수어야 들어감 (오하나목장 뒤)
+  ['칼라에만', 'kalae-bay'],
+  ['멜레멜레해', 'melemele-sea'],
+  ...ar(5),
+  ['잔잔한물가언덕', 'brooklet-hill'],
+  ...ar(6, 7),
+  ['벨라화산공원', 'wela-volcano-park'],
+  ...ar(8),
+  ['5번도로 (셰이드정글 쪽)', 'alola-route-5-north'],
+  ['셰이드정글', 'lush-jungle'],
+  ['디그다터널', 'digletts-tunnel'],
+  ...ar(9),
+  ['메모리얼힐', 'memorial-hill'],
+  ['아칼라외곽', 'akala-outskirts'],
+  ['하노하노비치', 'hano-beach'],
+  // 울라울라섬
+  ['말리에시티', 'malie-city'],
+  ['말리에 정원', 'malie-garden'],
+  ...ar(10),
+  ['호쿠라니큰산', 'mount-hokulani'],
+  ...ar(11, 12),
+  ['화끈산', 'blush-mountain'],
+  ['울라울라 뒤쪽 해안', 'secluded-shore'],
+  ...ar(13),
+  ['카푸마을', 'tapu-village'],
+  ...ar(14),
+  ['하이나사막', 'haina-desert'],
+  ['슈퍼·메가싸네 철거지', 'thrifty-megamart'],
+  ...ar(15, 16),
+  ['울라울라 화원', 'ulaula-meadow'],
+  ...ar(17),
+  // 포니섬
+  ['바다민족의 마을', 'seafolk-village'],
+  ['포니들판', 'poni-wilds'],
+  ['포니옛길', 'ancient-poni-path'],
+  ['포니의 거친 해안', 'poni-breaker-coast'],
+  ['나시·아일랜드', 'exeggutor-island'],
+  ['포니대협곡', 'vast-poni-canyon'],
+  ['라나키라마운틴', 'mount-lanakila'],
+]
+/** 엔딩 후에 길이 열리는 포니섬 안쪽 */
+const ALOLA_SM_POST = [
+  ['포니수림', 'poni-grove'],
+  ['포니광야', 'poni-plains'],
+  ['포니 화원', 'poni-meadow'],
+  ['엔드케이브', 'resolution-cave'],
+  ['포니해안', 'poni-coast'],
+  ['포니험로', 'poni-gauntlet'],
+]
+
 /**
  * key: 지방 key (src/data/stages.ts 와 같아야 함)
  * versions: PokeAPI version (출현표를 섞을 버전), vg: 야생 포켓몬 기술 배치 기준 버전 그룹
  * byLevel: 짙은 풀숲·엔딩 후 레벨인 구역을 레벨이 맞는 자리로 옮김. 고정 심볼은 모두 콘텐츠 목록에 있어 출현표를 나눌 때 보지 않음 (5세대부터)
+ * road: 포켓몬리그 직전의 장소 (기본값 챔피언로드). 순서를 바꾸지 않음
  */
 export const GROUPS = [
   { key: 'kanto-rby', versions: ['red', 'blue', 'yellow'], vg: 'red-blue', stages: [...KANTO_MAIN, CERULEAN_CAVE] },
@@ -412,4 +480,5 @@ export const GROUPS = [
   { key: 'unova-b2w2', versions: ['black-2', 'white-2'], vg: 'black-2-white-2', byLevel: true, stages: [...UNOVA_B2W2, ...UNOVA_B2W2_POST] },
   { key: 'kalos-xy', versions: ['x', 'y'], vg: 'x-y', byLevel: true, stages: [...KALOS, ...KALOS_POST] },
   { key: 'hoenn-oras', versions: ['omega-ruby', 'alpha-sapphire'], vg: 'omega-ruby-alpha-sapphire', byLevel: true, stages: [...HOENN_ORAS, ...HOENN_ORAS_POST] },
+  { key: 'alola-sm', versions: ['sun', 'moon'], vg: 'sun-moon', byLevel: true, road: '라나키라마운틴', stages: [...ALOLA_SM, ...ALOLA_SM_POST] },
 ]

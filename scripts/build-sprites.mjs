@@ -15,9 +15,12 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DEX_FORMS } from './dex-forms.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE = path.join(ROOT, 'scripts', '.cache', 'sprites')
+/** Showdown 의 기본 이름이 다른 모습의 도트인 것 (메테노: 기본 이름이 빨강 코어) */
+const SD_NAMES = { 'minior-red-meteor': 'minior-meteor', 'minior-red': 'minior' }
 const OUT_IMG = path.join(ROOT, 'public', 'sprites')
 const OUT_JSON = path.join(ROOT, 'public', 'data', 'sprites.json')
 const CREDITS_MD = path.join(ROOT, 'CREDITS.md')
@@ -167,11 +170,14 @@ async function main() {
     const list = (variants[p.id] = [])
     const n4 = String(p.num).padStart(4, '0')
     const node = tracker[n4]
+    /** 리전폼 등 (dex-forms.mjs): PMD 는 하위 폴더, Showdown 은 '이름-alola' */
+    const form = DEX_FORMS[p.id]
 
     // PMD 기본 + 대체 버전
     if (node) {
-      const groups = [{ key: 'pmd', dir: n4, node, label: 'PMD' }]
-      for (const [sub, g] of Object.entries(node.subgroups ?? {})) {
+      const sub = form && Object.entries(node.subgroups ?? {}).find(([, g]) => g.name === form.pmd)
+      const groups = !form ? [{ key: 'pmd', dir: n4, node, label: 'PMD' }] : sub ? [{ key: 'pmd', dir: `${n4}/${sub[0]}`, node: sub[1], label: 'PMD' }] : []
+      if (!form) for (const [sub, g] of Object.entries(node.subgroups ?? {})) {
         if (PMD_ALT.test(g.name ?? '')) {
           const base = g.name.replace(/\d+$/, '')
           const suffix = g.name.slice(base.length)
@@ -206,8 +212,10 @@ async function main() {
     }
 
     // Showdown BW 스타일
-    const sdId = sdIdByNum.get(p.num)
+    const sdNum = sdIdByNum.get(p.num)
+    const sdId = SD_NAMES[p.id] ?? (sdNum && form ? `${sdNum}-${form.sd}` : sdNum)
     if (sdId) {
+      const file = form ? `${p.num}-${form.sd}` : p.num
       const v = {
         k: 'bw',
         src: 'bw',
@@ -219,13 +227,13 @@ async function main() {
       jobs.push(async () => {
         const png = await cached(path.join(CACHE, 'bw', `${sdId}.png`), `${SHOWDOWN}sprites/gen5/${sdId}.png`)
         if (!png) return void (v.missing = true)
-        const rel = `bw/${p.num}.png`
+        const rel = `bw/${file}.png`
         await save(rel, png)
         v.file = rel
         const back = await cached(path.join(CACHE, 'bw-back', `${sdId}.png`), `${SHOWDOWN}sprites/gen5-back/${sdId}.png`)
         if (back) {
-          await save(`bw-back/${p.num}.png`, back)
-          v.back = `bw-back/${p.num}.png`
+          await save(`bw-back/${file}.png`, back)
+          v.back = `bw-back/${file}.png`
         }
       })
     }
@@ -242,7 +250,7 @@ async function main() {
     if (!p) continue
     const list = (variants[id] = [])
     formNum.set(id, p.num)
-    const suffix = id.match(/-(mega(?:-[xyz])?|primal)$/)[1].replace(/-/g, '_') // mega, mega_x, primal
+    const suffix = id.match(/-(mega(?:-[xyz])?|primal|school|red|zen)$/)[1].replace(/-/g, '_') // mega, mega_x, primal (전투 중에 바뀌는 모습: school, red, zen)
     const pmdName = suffix.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join('_') // Mega, Mega_X, Primal
     const n4 = String(p.num).padStart(4, '0')
     const sub = Object.entries(tracker[n4]?.subgroups ?? {}).find(([, g]) => g.name === pmdName)
@@ -267,7 +275,7 @@ async function main() {
     }
     const sdBase = sdIdByNum.get(p.num)
     if (sdBase) {
-      const sdId = `${sdBase}-${suffix.replace(/_/g, '')}` // charizard-megax, kyogre-primal
+      const sdId = SD_NAMES[id] ?? `${sdBase}-${suffix.replace(/_/g, '')}` // charizard-megax, kyogre-primal
       const v = { k: 'bw', src: 'bw', label: 'BW 스타일', official: false, by: [SMOGON] }
       list.push(v)
       jobs.push(async () => {
@@ -327,6 +335,7 @@ async function writeCredits(dex, artistList, variants) {
   const enName = new Map()
   const tracker = JSON.parse(await readFile(path.join(CACHE, 'tracker.json'), 'utf8'))
   for (const p of dex) enName.set(p.id, tracker[String(p.num).padStart(4, '0')]?.name?.replace(/_/g, ' ').trim() ?? p.id)
+  for (const p of dex) if (DEX_FORMS[p.id]) enName.set(p.id, `${enName.get(p.id)} (${DEX_FORMS[p.id].pmd.replace(/_/g, ' ')})`)
   const numOf = new Map([...dex.map((p) => [p.id, p.num]), ...formNum])
   for (const [id] of formNum) enName.set(id, id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))
 

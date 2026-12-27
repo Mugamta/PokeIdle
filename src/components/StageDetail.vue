@@ -3,8 +3,8 @@ import { computed, ref } from 'vue'
 import { phaseAt, useNow, type Phase } from '../core/dayNight'
 import { encountersAt, speciesName, type PhasedEntries, type WaterMethod } from '../data/encounters'
 import { FIELD_ENCOUNTER_KO, type Stage } from '../data/stages'
-import { FIELD_MOVE_KO } from '../data/fieldGates'
-import { BOSS_DEFEATS, runLabel, stageSpecies, useGameStore } from '../stores/game'
+import { needMoveText, rideFor, RIDES } from '../data/rides'
+import { BOSS_DEFEATS, regionKeyOf, runLabel, stageSpecies, useGameStore } from '../stores/game'
 import PokeSprite from './PokeSprite.vue'
 
 const props = defineProps<{ stage: Stage }>()
@@ -20,6 +20,14 @@ const METHOD_LABELS: Record<WaterMethod, string> = {
   'super-rod': '대단한낚싯대',
 }
 const viewMethod = ref<'use' | WaterMethod>('use')
+/** 이 스테이지에서 지금 쓰는 조우 방법 */
+const regionKey = computed(() => regionKeyOf(props.stage.id))
+const usable = computed(() => game.waterMethodsIn(regionKey.value))
+/** 물 위에 나가는 수단 (포켓라이드 지방은 라프라스 스윔) */
+const surfWay = computed(() => {
+  const ride = rideFor(regionKey.value, 'surf')
+  return ride ? `포켓라이드 ${RIDES[ride].ko}` : '파도타기를 아는 파티 포켓몬'
+})
 const methodList = computed(
   () => Object.keys(props.stage.encounters?.methods ?? {}) as WaterMethod[],
 )
@@ -60,8 +68,8 @@ const travelLeft = computed(() =>
         v-for="m in methodList"
         :key="m"
         type="button"
-        :class="{ active: viewMethod === m, usable: game.waterMethods.includes(m) }"
-        :title="game.waterMethods.includes(m) ? '지금 쓰는 조우 방법' : '지금 쓰지 않는 조우 방법'"
+        :class="{ active: viewMethod === m, usable: usable.includes(m) }"
+        :title="usable.includes(m) ? '지금 쓰는 조우 방법' : '지금 쓰지 않는 조우 방법'"
         @click="viewMethod = m"
       >
         {{ METHOD_LABELS[m] }}
@@ -69,9 +77,9 @@ const travelLeft = computed(() =>
     </div>
     <p v-if="methodList.length && viewMethod === 'use'" class="method-note">
       {{
-        game.waterMethods.length
-          ? `${game.waterMethods.map((m) => METHOD_LABELS[m]).join(' + ')}${game.waterMethods.length > 1 ? ' (반반 섞음)' : ''}`
-          : '파도타기를 아는 파티 포켓몬이나 낚싯대가 없습니다'
+        usable.length
+          ? `${usable.map((m) => METHOD_LABELS[m]).join(' + ')}${usable.length > 1 ? ' (반반 섞음)' : ''}`
+          : `${surfWay}이나 낚싯대가 없습니다`
       }}
     </p>
     <div v-if="hasPhases" class="phase-tabs">
@@ -110,13 +118,13 @@ const travelLeft = computed(() =>
       <button v-else-if="isHere" type="button" class="move" disabled>현재 위치</button>
       <button v-else-if="game.postgameLocked(stage.id)" type="button" class="move" disabled>🔒 이 지방의 포켓몬 리그를 제패하면 갈 수 있음</button>
       <button v-else-if="game.waterLocked(stage.id)" type="button" class="move" disabled>
-        🔒 파도타기를 아는 파티 포켓몬이나 이곳에서 쓸 수 있는 낚싯대가 있어야 이동 가능
+        🔒 {{ surfWay }}이나 이곳에서 쓸 수 있는 낚싯대가 있어야 이동 가능
       </button>
       <button v-else-if="game.methodLocked(stage.id)" type="button" class="move" disabled>
         🔒 {{ FIELD_ENCOUNTER_KO[stage.method!] }}를 쓸 수 있는 포켓몬을 잡아 도감에 등록해야 이동 가능
       </button>
       <button v-else-if="fieldMissing.length" type="button" class="move" disabled>
-        🔒 비전 기술 {{ fieldMissing.map((mv) => FIELD_MOVE_KO[mv]).join(' · ') }}(을)를 아는 파티 포켓몬이 있어야 이동 가능
+        🔒 {{ needMoveText(regionKey, fieldMissing) }}
       </button>
       <button v-else-if="!unlocked" type="button" class="move" disabled>🔒 이전 스테이지 보스를 쓰러뜨리면 해금</button>
       <button v-else-if="game.faint" type="button" class="move" disabled>포켓몬 회복 중…</button>

@@ -8,6 +8,10 @@ export interface DexEntry {
   id: string
   num: number
   ko: string
+  /** 기본 모습이 아니면 기본 모습의 id (알로라 꼬렛 → rattata). 도감 번호는 같음 */
+  base?: string
+  /** 그 지방의 모습 (지방 key 앞부분, 예: 'alola') */
+  area?: string
   genus: string
   gen: number
   types: string[]
@@ -59,7 +63,8 @@ export interface FormEntry {
   id: string
   /** 기본 폼 포켓몬 id */
   base: string
-  kind: 'mega' | 'primal'
+  /** battle = 특성으로 전투 중에 바뀌는 모습 (core/gimmicks.ts battleForm) */
+  kind: 'mega' | 'primal' | 'battle'
   ko: string
   types: string[]
   /** hp, atk, def, spa, spd, spe (HP는 기본 폼과 같게 맞춤) */
@@ -110,6 +115,12 @@ export function speciesEntry(id: string): DexEntry | undefined {
     speciesCache = { src: dex, map }
   }
   return speciesCache.map.get(id)
+}
+/** 지방의 도감에 나오는 모습: 그 지방의 모습이 있으면 그것, 없으면 기본 모습. 도감 번호 → 포켓몬 */
+export function regionForms(regionKey: string): Map<number, DexEntry> {
+  const out = new Map<number, DexEntry>()
+  for (const p of dexData.value?.index ?? []) if (!p.base || (p.area && regionKey.startsWith(p.area))) out.set(p.num, p)
+  return out
 }
 export const learnsets = shallowRef<Record<string, LearnEntry[]> | null>(null)
 let dexPromise: Promise<void> | null = null

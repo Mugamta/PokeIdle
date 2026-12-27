@@ -15,7 +15,7 @@
 import { giftName, giftPlace, keyItemGiftsOf, type KeyItemGift } from './keyItemGifts'
 import { tutorCostText, tutorPlacesOf } from './tutors'
 import type { FieldMove } from './fieldGates'
-import { josa } from '../core/battle'
+import { josa, type Stages } from '../core/battle'
 import { REGIONS } from './stages'
 
 export type ContentKind = 'gym' | 'event' | 'item' | 'gift' | 'fossil' | 'special' | 'legend' | 'tutor' | 'facility' | 'minigame'
@@ -59,6 +59,8 @@ export interface ContentMon {
   give?: string
   /** 화석: 도구 id */
   item?: string
+  /** 전투를 시작할 때 이미 올라 있는 능력 랭크 (울트라비스트의 오라) */
+  boost?: Stages
 }
 /** 도착 조건(gate) 말고 더 필요한 것 */
 export interface ContentCond {
@@ -1571,6 +1573,170 @@ const HOENN_ORAS: Content[] = [
   c('minigame', 'special', '포켓파를레 · 슈퍼트레이닝', '호연 각지', '101번도로'),
 ]
 
+// ======================= 알로라 (썬·문) =======================
+// 출처: serebii.net 의 썬·문 페이지 (Island Trials, Hau, Gladion, Team Skull, Aether Foundation, Gift·Legendary Pokémon, Ultra Beasts, Zygarde, Island Scan, Eevee Quest, Items, TM)
+// 한국어 이름은 포켓몬 위키(ko.fandom.com). 버전마다 다른 것(전설·울트라비스트 등)은 두 버전을 모두 넣음
+const SM_FOSSILS = { cranidos: 'skull-fossil', shieldon: 'armor-fossil', ...UNOVA_FOSSILS }
+/** 타입:널이 진화한 실버디에게 지니게 하는 메모리 */
+const SM_MEMORIES = ['fighting', 'flying', 'poison', 'ground', 'rock', 'bug', 'ghost', 'steel', 'fire', 'water', 'grass', 'electric', 'psychic', 'ice', 'dragon', 'dark', 'fairy']
+/** Z크리스탈 하나 찾기 */
+const zCrystal = (name: string, type: string, place: string, gate: string, desc: string, text: string, cond?: ContentCond): Content =>
+  quest(c('item', 'gimmick', name, place, gate, desc), `z-${type}`, text, { reward: [[`${type}-z--held`, 1]], ...(cond && { cond }) })
+/** 섬스캔: 원작은 요일마다 한 마리씩 */
+const islandScan = (island: string, id: string, gate: string, mons: Record<string, number>, desc = '', cond?: ContentCond): Content =>
+  get(c('special', 'gimmick', `섬스캔 (${island})`, island, gate, ['로토무도감의 QR 스캔 · 원작: QR코드로 100포인트를 모으면 그날의 한 마리가 나타남', desc].filter(Boolean).join(' · ')), id, 'battle', mons, { repeat: true, ...(cond && { cond }) })
+/** 울트라비스트: 울트라홀의 오라로 능력 하나가 2랭크 오른 채 나타남 */
+const ultraBeast = (name: string, p: string, lv: number, boost: ContentMon['boost'], place: string, gate: string, desc: string, before: string[], quests: string[] = ['ultra-beasts']): Content =>
+  get(c('legend', 'gimmick', `울트라비스트 ${name}`, place, gate, desc), p, 'battle', [{ p, lv, boost }], { cond: { quest: quests, ...(before.length && { caught: before }) } })
+
+const ALOLA_SM: Content[] = [
+  c('gym', 'special', '일리마의 시련', '우거진 동굴', '우거진 동굴', '노말 타입 · 굴에 숨은 포켓몬을 쓰러뜨리고 노말Z의 받침대로'),
+  c('gym', 'special', '할라의 큰 시련', '릴리마을', '3번도로', '멜레멜레섬의 왕 · 격투 타입'),
+  c('gym', 'special', '수련의 시련', '잔잔한물가언덕', '잔잔한물가언덕', '물 타입 · 라프라스를 타고 물보라의 정체를 살핌'),
+  c('gym', 'special', '키아웨의 시련', '벨라화산공원', '벨라화산공원', '불꽃 타입 · 텅구리의 춤에서 달라진 곳 찾기'),
+  c('gym', 'special', '마오의 시련', '셰이드정글', '셰이드정글', '풀 타입 · 요리 재료 모으기'),
+  c('gym', 'special', '라이치의 큰 시련', '생명의 유적', '아칼라외곽', '아칼라섬의 여왕 · 바위 타입'),
+  c('gym', 'special', '마마네의 시련', '호쿠라니천문대', '호쿠라니큰산', '전기 타입 · 소리 맞히기 퀴즈'),
+  c('gym', 'special', '아세로라의 시련', '슈퍼·메가싸네 철거지', '슈퍼·메가싸네 철거지', '고스트 타입 · 포켓파인더로 유령 찍기'),
+  c('gym', 'special', '나누의 큰 시련', '말리에시티', '17번도로', '울라울라섬의 왕 · 악 타입'),
+  c('gym', 'special', '하푸우의 큰 시련', '포니대협곡 입구', '포니대협곡', '포니섬의 여왕 · 땅 타입'),
+  c('gym', 'special', '포니대협곡의 시련', '포니대협곡', '포니대협곡', '드래곤 타입 · 캡틴이 없는 시련'),
+
+  quest(c('event', 'visit', '코스모그 구출', '릴리마을 마할로 산길', '1번도로', '스타팅 포켓몬'), 'start', '깨비참에게 둘러싸인 코스모그를 감싸자 흔들다리가 무너졌다. 카푸꼬꼬꼭이 떨어지는 두 사람을 구해 주고 빛나는돌을 남기고 갔다. 섬의 왕 할라가 포켓몬을 한 마리 골라 가져가라고 한다.'),
+  rival('하우', '릴리마을', '1번도로', 'hau-1', '첫 승부에서 이겼다! 할라가 빛나는돌로 Z파워링을 만들어 주기로 했다.', { quest: ['start'] }),
+  duel(c('event', 'special', '라이벌 하우 (릴리마을 축제)', '릴리마을', '1번도로', '카푸꼬꼬꼭에게 바치는 승부'), 'hau-2', '섬의 수호신에게 바치는 승부에서 이겼다! 할라가 Z파워링을 건네주었다. 이제 섬 순례를 떠날 수 있다.', { cond: { quest: ['hau-1'] } }),
+  quest(c('event', 'visit', '트레이너스쿨', '1번도로 (트레이너스쿨)', '1번도로 (트레이너스쿨)', '쿠쿠이박사의 과제'), 'trainers-school', '선생님들을 모두 이기고 트레이너스쿨을 졸업했다. 쿠쿠이박사가 학습장치를 주었다.', { reward: [['exp-share', 1]] }),
+  duel(c('event', 'special', '스컬단과 캡틴 일리마', '하우올리시티', '하우올리시티', '선착장에서 소란을 피우는 스컬단'), 'hauoli', '스컬단을 쫓아내고 일리마의 실력 시험도 통과했다. 일리마는 우거진 동굴에서 기다리겠다고 했다.'),
+  rival('하우', '3번도로', '3번도로', 'hau-3', '하우는 할라의 큰 시련에 도전하러 마을로 돌아가자고 했다.'),
+  quest(c('event', 'visit', '사라진 코스모그', '멜레멜레 화원', '멜레멜레 화원', '릴리에의 부탁'), 'meadow', '노란 꽃밭에서 놀고 있던 코스모그를 찾아 릴리에에게 데려다주었다.'),
+  duel(c('event', 'special', '일리마 (1번도로)', '1번도로', '1번도로', '일리마의 시련을 끝낸 뒤'), 'ilima-2', '일리마는 섬 순례를 즐기라며 응원해 주었다.', { cond: { badges: 1 } }),
+  duel(c('event', 'special', '덱시오와 지나', '환대시티', '4번도로', '칼로스지방에서 온 두 사람 · 원작: 둘 중 한 사람을 고름'), 'dexio-sina', '덱시오가 지가르데큐브를 맡겼다. 알로라 곳곳에 흩어진 지가르데의 셀을 모아 달라고 한다.'),
+  quest(c('event', 'visit', '공간연구소', '환대시티', '4번도로', '버넷박사와 울트라홀 연구'), 'burnet', '버넷박사에게 다른 세계로 이어지는 울트라홀과 그곳에서 온다는 울트라비스트 이야기를 들었다.'),
+  rival('하우', '오하나마을', '4번도로', 'hau-4', '하우는 오하나목장에서 만나자며 먼저 달려갔다.'),
+  duel(c('event', 'special', '글라디오 (5번도로)', '5번도로', '5번도로', '스컬단에 고용된 소년 · 타입:널'), 'gladion-1', '글라디오는 스컬단의 조무래기들을 돌려보내고 말없이 사라졌다.'),
+  duel(c('event', 'visit', '머드나기를 괴롭히는 스컬단', '6번도로', '6번도로', '하푸우와의 만남'), 'skull-route6', '스컬단을 쫓아내고 머드나기를 구했다. 하푸우가 고맙다고 인사했다.'),
+  duel(c('event', 'special', '배틀로열 체험', '로열 애버뉴 로열돔', '6번도로', '로열마스크가 권한 승부 · 원작: 네 사람이 한꺼번에 싸움'), 'battle-royal', '하우와 글라디오를 이기고 로열마스크에게 칭찬을 들었다. 어딘가 쿠쿠이박사와 닮았다.'),
+  duel(c('event', 'visit', '디그다터널의 스컬단', '디그다터널', '디그다터널'), 'digletts-tunnel', '디그다를 괴롭히던 스컬단을 하우와 함께 쫓아냈다.'),
+  rival('하우', '디그다터널', '디그다터널', 'hau-5', '하우는 라이치의 큰 시련도 기대된다며 웃었다.', { quest: ['digletts-tunnel'] }),
+  duel(c('event', 'visit', '메모리얼힐의 스컬단', '메모리얼힐', '메모리얼힐', '야돈의 꼬리를 노리는 조무래기'), 'memorial-hill', '스컬단을 쫓아냈다. 구해 준 야돈 곁의 에테르재단 직원이 인공섬에 초대하겠다고 했다.'),
+  duel(c('event', 'special', '스컬단 간부 플루메리', '아칼라외곽', '아칼라외곽', '귀여운 동생들의 원수를 갚으러 옴'), 'plumeria-1', '플루메리는 다음에는 봐주지 않겠다며 물러났다.'),
+  duel(c('event', 'special', '에테르파라다이스 견학', '에테르파라다이스', '하노하노비치', '라이치의 큰 시련을 끝낸 뒤 · 울트라홀에서 나타난 텅비드'), 'aether-ub', '울트라홀에서 나온 텅비드를 물리치자 구멍이 닫혔다. 루자미네 대표는 그 포켓몬을 구해야 한다고 했다.', { cond: { badges: 6 } }),
+  rival('하우', '말리에시티', '말리에시티', 'hau-6', '하우는 말리에 정원에서 쿠쿠이박사를 만나자고 했다.'),
+  duel(c('event', 'special', '스컬단 보스 구즈마 (말리에 정원)', '말리에시티 말리에 정원', '말리에 정원', '알로라에 포켓몬리그를 세우려는 쿠쿠이박사와 맞섬'), 'guzma-1', '구즈마를 이겼다! 쿠쿠이박사는 라나키라마운틴 꼭대기에 알로라의 첫 포켓몬리그를 세우겠다고 한다.'),
+  duel(c('event', 'visit', '10번도로의 스컬단', '10번도로', '10번도로', '호쿠라니천문대로 가는 버스 정류장'), 'skull-route10', '버스 정류장 표지판을 훔치려던 스컬단을 쫓아냈다.'),
+  duel(c('event', 'special', '멀레인', '호쿠라니큰산 호쿠라니천문대', '호쿠라니큰산', '천문대 소장 · 마마네의 사촌 형'), 'molayne', '멀레인이 쿠쿠이박사의 가면과 강철Z를 맡겼다.', { reward: [['steelium-z--held', 1]] }),
+  duel(c('event', 'visit', '15번수로의 스컬단', '15번수로', '15번수로', '에테르하우스로 가는 길목'), 'skull-route15', '조무래기를 쫓아냈다. 스컬단이 에테르하우스의 포켓몬을 노리고 있는 듯하다.'),
+  duel(c('event', 'special', '플루메리 (에테르하우스)', '에테르하우스', '15번수로', '아세로라의 시련을 끝낸 뒤'), 'plumeria-2', '스컬단이 아이들의 영구스를 데려갔다. 플루메리는 돌려받고 싶으면 포마을로 혼자 오라고 했다.', { cond: { quest: ['skull-route15'] } }),
+  duel(c('event', 'gimmick', '스컬단의 아지트 포마을', '포마을', '17번도로', '늘 비가 내리는, 스컬단이 차지한 마을 · 벽을 돌아 들어감'), 'po-town', '조무래기들을 물리치고 수상한 저택 앞까지 왔다.', { cond: { quest: ['plumeria-2'] } }),
+  duel(c('event', 'gimmick', '구즈마 (수상한 저택)', '포마을 수상한 저택', '17번도로', '암호를 대야 열리는 보스의 방'), 'guzma-2', '구즈마를 이기고 영구스를 되찾았다. 저택의 상자에서 벌레Z도 찾았다.', { reward: [['buginium-z--held', 1]], cond: { quest: ['po-town'] } }),
+  duel(c('event', 'special', '글라디오 (에테르하우스)', '에테르하우스', '15번수로', '릴리에가 플루메리를 따라간 뒤'), 'gladion-2', '코스모그가 위험하다는 말을 들은 글라디오가 배를 준비했다. 목적지는 에테르파라다이스다.', { cond: { quest: ['guzma-2'] } }),
+  duel(c('event', 'gimmick', '에테르파라다이스 잠입', '에테르파라다이스', '17번도로', '나누의 큰 시련을 끝낸 뒤 · 글라디오·하우와 함께'), 'aether-invasion', '자우보 지부장에게서 엘리베이터 열쇠를 빼앗았다. 대표의 저택은 맨 안쪽이다.', { cond: { quest: ['gladion-2'], badges: 9 } }),
+  duel(c('event', 'gimmick', '구즈마 (에테르파라다이스)', '에테르파라다이스', '17번도로', '대표의 저택을 지키는 스컬단'), 'guzma-3', '구즈마를 이기고 루자미네의 방으로 들어갔다.', { cond: { quest: ['aether-invasion'] } }),
+  duel(c('event', 'special', '에테르재단 대표 루자미네', '에테르파라다이스', '17번도로', '릴리에와 글라디오의 어머니'), 'lusamine-1', '루자미네는 코스모그의 힘으로 연 울트라홀 너머로 사라졌다. 글라디오가 마스터볼을 건네주고, 릴리에는 전설의 포켓몬을 부르는 두 피리 이야기를 했다.', { reward: [['master-ball', 1]], cond: { quest: ['guzma-3'] } }),
+  duel(c('event', 'visit', '포니옛길의 스컬단', '포니옛길', '포니옛길', '돌아오지 않는 보스를 걱정하는 단원들'), 'skull-poni', '플루메리가 구즈마를 부탁한다며 독Z를 건네주었다.', { reward: [['poisonium-z--held', 1]], cond: { quest: ['lusamine-1'] } }),
+  quest(c('event', 'visit', '나시·아일랜드의 피리', '나시·아일랜드', '나시·아일랜드', '바다민족의 마을 촌장의 배를 타고 감'), 'exeggutor-island', '비를 피하며 릴리에와 이야기를 나눈 뒤, 섬 안쪽 받침대에서 피리를 찾았다.', { cond: { quest: ['lusamine-1'] } }),
+  quest(c('event', 'gimmick', '일륜의 제단 / 월륜의 제단', '포니대협곡 꼭대기', '포니대협곡', '썬은 일륜의 제단, 문은 월륜의 제단 · 태양의피리와 달의피리를 붊 · 모든 시련을 끝낸 뒤'), 'altar', '두 피리의 소리에 제단이 빛나자 코스모움이 솔가레오(썬)·루나아라(문)로 진화했다. 그 등에 올라 울트라홀로 뛰어들었다.', { cond: { quest: ['exeggutor-island'], badges: 11 } }),
+  duel(c('event', 'special', '울트라스페이스의 루자미네', '울트라스페이스', '포니대협곡', '텅비드와 하나가 된 루자미네 · 포켓몬들이 오라에 싸여 있음'), 'lusamine-2', '루자미네를 텅비드에게서 떼어 내 함께 돌아왔다. 릴리에는 코스모그였던 포켓몬이 여행을 함께하고 싶어 한다고 했다.', { cond: { quest: ['altar'] } }),
+  duel(c('event', 'special', '글라디오 (라나키라마운틴)', '라나키라마운틴', '라나키라마운틴', '실버디로 진화한 파트너'), 'gladion-3', '글라디오는 자신도 언젠가 리그에 도전하겠다고 했다.'),
+  rival('하우', '라나키라마운틴', '라나키라마운틴', 'hau-7', '하우는 할아버지를 넘어서겠다는 다짐을 새로 했다.'),
+  // 엔딩 후
+  quest(c('event', 'visit', '릴리에의 작별', '하우올리시티', '하우올리시티', '엔딩 후'), 'farewell', '릴리에는 어머니를 낫게 하려고 관동지방으로 떠났다. 하우와 함께 멀어지는 배를 배웅했다.', { cond: { league: true } }),
+  quest(c('event', 'special', '울트라비스트 사냥', '8번도로 로드사이드모텔', '8번도로', '엔딩 후 · 국제경찰 핸섬과 리라의 부탁 · 원작: 리라와 먼저 승부'), 'ultra-beasts', '리라에게 실력을 인정받았다. 에테르파라다이스의 비케가 울트라비스트용으로 만든 울트라볼을 건네주었다.', { reward: [['beast-ball', 10]], cond: { league: true } }),
+  duel(c('event', 'special', '나누 (바다민족의 마을)', '바다민족의 마을', '바다민족의 마을', '엔딩 후 · 종이신도·철화구야를 잡은 뒤 · 10년 전 사건의 이야기'), 'nanu-2', '나누는 이제 말리지 않겠다며, 마지막 울트라비스트가 엔드케이브에 있다고 알려 주었다.', { cond: { league: true, caught: ['kartana', 'celesteela'] } }),
+  duel(c('event', 'special', '구즈마 (하우올리시티 해변)', '하우올리시티', '하우올리시티', '엔딩 후 · 할라의 제자로 돌아간 구즈마'), 'guzma-4', '구즈마는 처음부터 다시 단련하겠다며 각성의돌을 건네주었다.', { reward: [['dawn-stone', 1]], cond: { league: true } }),
+  duel(c('event', 'special', '자우보 (에테르파라다이스)', '에테르파라다이스', '하노하노비치', '엔딩 후'), 'faba-2', '평직원이 된 자우보는 다시 지부장 자리로 올라가겠다고 했다.', { cond: { league: true } }),
+  duel(c('event', 'special', '덱시오의 키스톤', '포니옛길', '포니옛길', '엔딩 후 · 메가진화를 쓰는 덱시오'), 'dexio-2', '덱시오가 Z파워링에 끼울 키스톤과 후디나이트를 선물했다.', { reward: [['alakazite', 1]], cond: { league: true } }),
+  duel(c('event', 'special', '이브이 퀘스트', '로열 애버뉴', '6번도로', '엔딩 후 · 왕년의 이브이 진화형 사용자 여덟 사람 · 원작: 알로라 곳곳을 찾아다님'), 'eevee-quest', '여덟 사람과 마지막 이브이 사용자까지 모두 이기고 이브이Z를 받았다.', { reward: [['eevium-z--held', 1]], cond: { league: true } }),
+  duel(c('event', 'special', 'GAME FREAK 모리모토', '환대시티 GAME FREAK', '4번도로', '엔딩 후 · Lv.62'), 'morimoto', '모리모토를 이겼다! 정말 강하다며 감탄했다.', { cond: { league: true } }),
+  duel(c('event', 'special', '레드와 그린', '포니험로 배틀트리', '포니험로', '엔딩 후 · 관동지방에서 온 두 전설 · 원작: 둘 중 한 사람을 고름'), 'red-blue', '두 사람을 이겼다! 그린이 배틀트리로 초대하며 관동 스타팅 포켓몬의 메가스톤을 건네주었다.', {
+    reward: [['venusaurite', 1], ['charizardite-x', 1], ['charizardite-y', 1], ['blastoisinite', 1]],
+    cond: { league: true },
+  }),
+  duel(c('event', 'special', '챔피언 방어전 하우', '포켓몬리그', '라나키라마운틴', '엔딩 후 · 원작: 리그에 다시 갈 때마다 도전자가 무작위로 나옴'), 'defense-hau', '챔피언의 자리를 지켜 냈다! 하우는 몇 번이든 다시 도전하겠다고 했다.', { cond: { league: true } }),
+  duel(c('event', 'special', '챔피언 방어전 글라디오', '포켓몬리그', '라나키라마운틴', '엔딩 후'), 'defense-gladion', '챔피언의 자리를 지켜 냈다! 글라디오와 실버디는 조용히 돌아섰다.', { cond: { league: true } }),
+  duel(c('event', 'special', '챔피언 방어전 플루메리', '포켓몬리그', '라나키라마운틴', '엔딩 후'), 'defense-plumeria', '챔피언의 자리를 지켜 냈다! 플루메리는 후련한 얼굴로 웃었다.', { cond: { league: true } }),
+
+  from(c('item', 'visit', 'Z파워링', '릴리마을 (할라)', '1번도로', 'Z크리스탈과 함께 Z기술을 쓰게 해 줌'), 'hau-2'),
+  quest(c('item', 'visit', '로토무도감', '1번도로 (쿠쿠이박사)', '1번도로'), 'rotom-dex', '포켓몬 도감에 로토무가 들어갔다. 가야 할 곳을 알려 주는 든든한 길동무다.', { cond: { quest: ['hau-2'] } }),
+  from(c('item', 'gimmick', '지가르데큐브', '환대시티 (덱시오)', '4번도로', '지가르데의 셀과 코어를 모음'), 'dexio-sina'),
+  quest(c('item', 'visit', '포켓라이드 바랜드 서치', '오하나목장 (마오)', '오하나목장', '숨겨진 도구를 냄새로 찾음'), 'ride-stoutland', '마오가 라이드기어에 바랜드를 등록해 주었다. 냄새를 맡아 숨겨진 도구를 찾아낸다.'),
+  quest(c('item', 'visit', '포켓라이드 만마드 대시', '12번도로 (하푸우)', '12번도로', '울퉁불퉁한 바윗길을 지남'), 'ride-mudsdale', '하푸우가 라이드기어에 만마드를 등록해 주었다. 울퉁불퉁한 바윗길도 거뜬하다.'),
+  quest(c('item', 'visit', '포켓라이드 샤크니아 제트', '15번수로 (블래리)', '15번수로', '물 위를 빠르게 달리며 바위를 부숨'), 'ride-sharpedo', '블래리가 라이드기어에 샤크니아를 등록해 주었다. 물 위의 바위를 부수며 달린다.'),
+  from(c('item', 'gimmick', '태양의피리 · 달의피리', '나시·아일랜드', '나시·아일랜드', '썬은 달의피리, 문은 태양의피리를 여기서 찾음 · 다른 하나는 글라디오가 줌'), 'exeggutor-island'),
+  from(c('item', 'gimmick', '키스톤', '포니옛길 (덱시오)', '포니옛길', '엔딩 후 · 메가진화'), 'dexio-2'),
+  quest(c('item', 'visit', '선제공격손톱', '1번도로 (트레이너스쿨)', '1번도로 (트레이너스쿨)'), 'quick-claw', '트레이너스쿨에서 선제공격손톱을 받았다.', { reward: [['quick-claw', 1]] }),
+  quest(c('item', 'visit', '평온의방울', '3번도로', '3번도로'), 'soothe-bell', '3번도로에서 평온의방울을 받았다.', { reward: [['soothe-bell', 1]] }),
+  quest(c('item', 'visit', '부적금화', '오하나목장', '오하나목장'), 'amulet-coin', '목장에서 부적금화를 받았다.', { reward: [['amulet-coin', 1]] }),
+  quest(c('item', 'visit', '진화의휘석', '코니코니시티', '아칼라외곽'), 'eviolite', '코니코니시티에서 진화의휘석을 받았다.', { reward: [['eviolite', 1]] }),
+  quest(c('item', 'visit', '행복의알', '1번도로 (쿠쿠이박사)', '말리에시티', '원작: 도감을 채우면 받음'), 'lucky-egg', '쿠쿠이박사가 도감을 보고 감탄하며 행복의알을 주었다.', { reward: [['lucky-egg', 1]] }),
+  quest(c('item', 'visit', '업그레이드', '에테르하우스', '15번수로'), 'up-grade', '에테르하우스에서 업그레이드를 받았다.', { reward: [['up-grade', 1]] }),
+  quest(c('item', 'gimmick', '괴상한패치', '에테르파라다이스', '17번도로', '루자미네를 막은 뒤'), 'dubious-disc', '연구실에서 괴상한패치를 찾았다.', { reward: [['dubious-disc', 1]], cond: { quest: ['lusamine-1'] } }),
+  quest(c('item', 'gimmick', '생명의구슬', '엔드케이브', '엔드케이브', '엔딩 후'), 'life-orb', '동굴 안쪽에서 생명의구슬을 찾았다.', { reward: [['life-orb', 1]] }),
+  zCrystal('비행Z', 'flyinium', '텐캐럿힐', '텐캐럿힐', '켄타로스 러시로 바위를 부수고 들어감', '텐캐럿힐의 받침대에서 비행Z를 찾았다.'),
+  zCrystal('피카츄Z', 'pikanium', '코니코니시티', '아칼라외곽', '피카츄를 보여 줌', '피카츄를 보여 주자 피카츄를 좋아하는 사람이 피카츄Z를 주었다.', { caught: ['pikachu'] }),
+  quest(c('item', 'visit', '모크나이퍼Z · 어흥염Z · 누리레느Z', '말리에시티 말리에 정원 (쿠쿠이박사)', '말리에 정원', '구즈마를 이긴 뒤 · 원작: 고른 스타팅의 것 하나'), 'z-starters', '쿠쿠이박사가 스타팅 포켓몬의 마지막 모습을 위한 Z크리스탈을 주었다.', {
+    reward: [['decidium-z--held', 1], ['incinium-z--held', 1], ['primarium-z--held', 1]],
+    cond: { quest: ['guzma-1'] },
+  }),
+  zCrystal('에스퍼Z', 'psychium', '하이나사막', '하이나사막', '모래바람 속의 갈림길', '사막 깊은 곳의 받침대에서 에스퍼Z를 찾았다.'),
+  zCrystal('페어리Z', 'fairium', '포니대협곡 (말리화)', '포니대협곡', '포니대협곡의 시련을 끝낸 뒤 · 시련을 준비하지 않은 캡틴', '말리화가 시련 대신이라며 페어리Z를 주었다.', { badges: 11 }),
+  zCrystal('알로라이Z', 'aloraichium', '바다민족의 마을', '바다민족의 마을', '알로라 라이츄를 보여 줌', '알로라 라이츄를 보여 주자 알로라이Z를 주었다.', { caught: ['raichu-alola'] }),
+  zCrystal('얼음Z', 'icium', '라나키라마운틴', '라나키라마운틴', '리그로 가는 동굴 안', '얼어붙은 동굴의 받침대에서 얼음Z를 찾았다.'),
+  zCrystal('카푸Z', 'tapunium', '전쟁의 유적', '1번도로', '엔딩 후 · 카푸꼬꼬꼭과 승부한 뒤', '카푸꼬꼬꼭이 있던 자리에 카푸Z가 남아 있었다.', { league: true, caught: ['tapu-koko'] }),
+  quest(c('item', 'visit', '메모리', '에테르파라다이스 (글라디오)', '하노하노비치', '엔딩 후 · 타입:널이 진화한 실버디의 타입을 바꾸는 도구'), 'memories', '글라디오가 타입:널과 함께 메모리를 모두 맡겼다.', {
+    reward: SM_MEMORIES.map((t) => [`${t}-memory`, 1]),
+    cond: { league: true },
+  }),
+
+  get(c('gift', 'visit', '나몰빼미 / 냐오불 / 누리공', '릴리마을 (할라)', '1번도로'), 'starters', 'gift', { rowlet: 5, litten: 5, popplio: 5 }, { pick: true }),
+  get(c('gift', 'visit', '이브이 알', '오하나목장 키우미집', '오하나목장'), 'eevee-egg', 'gift', { eevee: 1 }),
+  get(c('gift', 'visit', '프테라', '바다민족의 마을', '바다민족의 마을'), 'aerodactyl', 'gift', { aerodactyl: 40 }),
+  get(c('gift', 'visit', '폴리곤', '에테르하우스', '15번수로', '엔딩 후 · 재단 직원의 사과'), 'porygon', 'gift', { porygon: 30 }, { cond: { league: true } }),
+  get(c('gift', 'gimmick', '타입:널', '에테르파라다이스 (글라디오)', '하노하노비치', '엔딩 후'), 'type-null', 'gift', { 'type-null': 40 }, { cond: { league: true } }),
+  get(
+    c('gift', 'gimmick', '게임 내 교환', '알로라 각지', '2번도로', '파티의 포켓몬을 건네주고 교환'),
+    'trades',
+    'trade',
+    trades({ machop: 'spearow', bounsweet: 'lillipup', poliwhirl: 'zubat', happiny: 'pancham', 'golem-alola': 'haunter', steenee: 'granbull', talonflame: 'bewear' }),
+  ),
+
+  get(c('fossil', 'visit', '라이치의 보석점 화석', '코니코니시티', '아칼라외곽', '원작: 하나에 7000원 · 썬은 두개의화석·날개화석, 문은 방패의화석·덮개화석'), 'shop-fossil', 'fossil', fossils(15, SM_FOSSILS)), // 확인필요 (버전별로 파는 화석)
+  get(c('fossil', 'visit', '화석 복원', '8번도로 화석복원소', '8번도로'), 'restore', 'restore', fossils(15, SM_FOSSILS)), // 확인필요 (복원 레벨)
+
+  wild(c('special', 'visit', '난입배틀', '알로라 각지', '1번도로', '원작: 싸우던 포켓몬이 동료를 부름 · 여기서는 동료로만 나오는 포켓몬이 야생에서 낮은 확률로 나타남')),
+  islandScan('멜레멜레섬', 'scan-melemele', '3번도로', { totodile: 12, deino: 13, horsea: 18, klink: 8, chikorita: 10, litwick: 10, cyndaquil: 12 }),
+  islandScan('아칼라섬', 'scan-akala', '아칼라외곽', { spheal: 19, luxio: 20, honedge: 23, venipede: 14, bellsprout: 16, marill: 17, gothita: 17 }),
+  islandScan('울라울라섬', 'scan-ulaula', '16번도로', { swinub: 31, duosion: 33, roselia: 34, staravia: 27, vigoroth: 27, axew: 28, rhyhorn: 30 }),
+  islandScan('포니섬', 'scan-poni', '나시·아일랜드', { serperior: 43, samurott: 43, emboar: 43 }),
+  islandScan('포니섬 북쪽', 'scan-poni-2', '포니험로', { conkeldurr: 57, togekiss: 59, leavanny: 57, eelektross: 55 }, '엔딩 후'),
+
+  get(c('legend', 'gimmick', '솔가레오 / 루나아라', '일륜의 제단 / 월륜의 제단', '포니대협곡', '썬은 솔가레오, 문은 루나아라'), 'cover', 'battle', { solgaleo: 55, lunala: 55 }, { cond: { quest: ['lusamine-2'] } }),
+  get(c('legend', 'gimmick', '코스모그', '울라울라 화원 일륜의 호수 / 월륜의 호수', '울라울라 화원', '엔딩 후 · 솔가레오·루나아라와 함께 낮과 밤이 뒤집힌 세계로'), 'cosmog', 'gift', { cosmog: 5 }, { cond: { league: true, caught: ['solgaleo', 'lunala'] } }),
+  get(c('legend', 'gimmick', '카푸꼬꼬꼭', '전쟁의 유적', '1번도로', '엔딩 후 · 멜레멜레섬의 수호신'), 'tapu-koko', 'battle', { 'tapu-koko': 60 }, { cond: { league: true } }),
+  get(c('legend', 'gimmick', '카푸나비나', '생명의 유적', '아칼라외곽', '엔딩 후 · 아칼라섬의 수호신'), 'tapu-lele', 'battle', { 'tapu-lele': 60 }, { cond: { league: true } }),
+  get(c('legend', 'gimmick', '카푸브루루', '결실의 유적', '하이나사막', '엔딩 후 · 울라울라섬의 수호신'), 'tapu-bulu', 'battle', { 'tapu-bulu': 60 }, { cond: { league: true } }),
+  get(c('legend', 'gimmick', '카푸느지느', '피안의 유적', '포니의 거친 해안', '엔딩 후 · 포니섬의 수호신'), 'tapu-fini', 'battle', { 'tapu-fini': 60 }, { cond: { league: true } }),
+  ultraBeast('텅비드', 'nihilego', 55, { spd: 2 }, '벨라화산공원 · 디그다터널', '디그다터널', '엔딩 후 · UB01 PARASITE', []),
+  ultraBeast('매시붕', 'buzzwole', 65, { def: 2 }, '멜레멜레 화원', '멜레멜레 화원', '엔딩 후 · 썬 · 원작: 두 마리', ['nihilego']),
+  ultraBeast('페로코체', 'pheromosa', 60, { spe: 2 }, '우거진 동굴', '우거진 동굴', '엔딩 후 · 문 · 원작: 네 마리', ['nihilego']),
+  ultraBeast('전수목', 'xurkitree', 65, { spa: 2 }, '셰이드정글 · 메모리얼힐', '셰이드정글', '엔딩 후 · 원작: 두 마리 · 말리화와 먼저 승부', ['buzzwole', 'pheromosa']),
+  ultraBeast('종이신도', 'kartana', 60, { atk: 2 }, '17번도로 · 말리에 정원', '17번도로', '엔딩 후 · 썬 · 원작: 네 마리', ['xurkitree']),
+  ultraBeast('철화구야', 'celesteela', 65, { def: 2 }, '하이나사막 · 말리에 정원', '하이나사막', '엔딩 후 · 문 · 원작: 두 마리', ['xurkitree']),
+  ultraBeast('악식킹', 'guzzlord', 70, { atk: 2 }, '엔드케이브', '엔드케이브', '엔딩 후', [], ['nanu-2']),
+  get(c('legend', 'gimmick', '네크로즈마', '텐캐럿힐 가장 깊은 공동', '텐캐럿힐', '엔딩 후 · 울트라비스트를 모두 잡은 뒤'), 'necrozma', 'battle', { necrozma: 75 }, { cond: { league: true, caught: ['guzzlord'] } }),
+  quest(c('legend', 'gimmick', '지가르데 셀 모으기', '알로라 각지', '17번도로', '지가르데큐브 필요 · 원작: 셀 95개와 코어 5개'), 'zygarde-cells', '알로라 곳곳을 뒤져 지가르데의 셀과 코어를 쉰 개 넘게 모았다. 16번도로의 연구 캠핑카에서 지가르데를 조합할 수 있다.', { cond: { quest: ['dexio-sina'] } }),
+  get(c('legend', 'gimmick', '지가르데', '16번도로 지가르데 연구 캠핑카', '16번도로', '셀 50개 · 50%폼 · 원작: 셀을 모두 모으면 스웜체인지 특성을 가진 지가르데도 조합함'), 'zygarde', 'gift', { 'zygarde-50': 50 }, { cond: { quest: ['zygarde-cells'] } }),
+  get(c('legend', 'special', '마기아나', '하우올리시티', '하우올리시티', '원작은 QR코드 배포 이벤트 전용'), 'magearna', 'gift', { magearna: 50 }, MYTH),
+  get(c('legend', 'special', '마샤도', '이벤트', '라나키라마운틴', '원작은 배포 이벤트 전용'), 'marshadow', 'gift', { marshadow: 50 }, MYTH),
+
+  tower(c('facility', 'special', '배틀트리', '포니험로', '포니험로', '엔딩 후 연승')),
+  c('facility', 'special', '배틀로열', '로열 애버뉴 로열돔', '6번도로', '네 사람이 한꺼번에 싸우는 승부'),
+  c('minigame', 'special', '포켓리조트', '알로라 앞바다', '1번도로', '박스의 포켓몬이 노는 섬 · 나무열매와 콩'),
+  c('minigame', 'special', '페스서클', '알로라 각지', '1번도로', '다른 트레이너와 교류하는 성'),
+  c('minigame', 'special', '포켓파인더', '알로라 각지', '2번도로', '포켓몬 사진 찍기'),
+  c('minigame', 'special', '대단한 특훈', '하우올리시티', '하우올리시티', '레벨 100 포켓몬의 개체값 단련 · 은색병뚜껑·금색병뚜껑'),
+]
+
 // ======================= 지방별 =======================
 const CONTENTS: Record<string, Content[]> = {
   'kanto-rby': [
@@ -1671,19 +1837,8 @@ const CONTENTS: Record<string, Content[]> = {
   'unova-b2w2': UNOVA_B2W2,
   'kalos-xy': KALOS_XY,
   'hoenn-oras': HOENN_ORAS,
+  'alola-sm': ALOLA_SM,
   // ---- 출현 데이터가 아직 없는 지방: 큰 줄기만 (체육관 등은 출현 데이터를 넣을 때 나눔) ----
-  'alola-sm': [
-    c('gym', 'special', '섬 순례 시련 · 대시련', '알로라 각지', '2번도로'),
-    c('event', 'gimmick', '스컬단·에테르재단 스토리', '알로라 각지', '2번도로'),
-    c('facility', 'special', '배틀트리', '배틀트리', '포니험로'),
-    c('minigame', 'special', '포켓리조트', '-', '1번도로'),
-    c('minigame', 'special', '페스서클', '-', '1번도로'),
-    c('legend', 'special', '카푸 수호신', '각 섬의 유적', '텐캐럿힐'),
-    c('legend', 'gimmick', '솔가레오 / 루나아라', '일륜·월륜의 제단', '라나키라마운틴'),
-    c('legend', 'special', '울트라비스트', '알로라 각지', '라나키라마운틴', '엔딩 후 국제경찰'),
-    c('legend', 'special', '지가르데 셀 모으기', '알로라 각지', '2번도로'),
-    c('legend', 'special', '타입:널 · 코스모그', '에테르파라다이스', '라나키라마운틴'),
-  ],
   'alola-usum': [
     c('gym', 'special', '섬 순례 시련 · 대시련', '알로라 각지', '2번도로'),
     c('event', 'gimmick', '레인보우로켓단', '에테르파라다이스', '라나키라마운틴', '엔딩 후'),

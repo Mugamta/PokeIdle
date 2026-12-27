@@ -55,6 +55,18 @@ export function megaFormFor(species: string, held: Record<string, number> | null
   )
 }
 
+/**
+ * 특성으로 전투 중에 바뀌는 모습 (지금 레벨·HP 기준, 바뀌지 않으면 undefined). 최대 HP는 모습이 바뀌어도 같음
+ * - 어군(약어리): 레벨 20 이상이고 HP가 1/4보다 많으면 군집의 모습
+ * - 리밋실드(메테노): HP가 절반 이하면 코어의 모습 / 달마모드(불비달마): HP가 절반 이하면 달마모드
+ */
+export function battleForm(b: { species: string; ability?: string | null; level: number; hp: number }, maxHp: number): FormEntry | undefined {
+  if (b.species === 'wishiwashi-solo' && b.ability === 'schooling') return b.level >= 20 && b.hp > maxHp / 4 ? formOf('wishiwashi-school') : undefined
+  if (b.species === 'minior-red-meteor' && b.ability === 'shields-down') return b.hp <= maxHp / 2 ? formOf('minior-red') : undefined
+  if (b.species === 'darmanitan-standard' && b.ability === 'zen-mode') return b.hp <= maxHp / 2 ? formOf('darmanitan-zen') : undefined
+  return undefined
+}
+
 /** 메가스톤·원시회귀 구슬인지 */
 export function isMegaItem(id: string): boolean {
   const forms = dexData.value?.forms

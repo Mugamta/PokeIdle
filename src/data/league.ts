@@ -1,6 +1,7 @@
 // 포켓몬 리그: 지방(작품)별 사천왕 4명 + 챔피언. 데이터는 scripts/build-league.mjs 로 생성
+import type { Stages } from '../core/battle'
 import LEAGUE_JSON from './league.json'
-import { REGIONS, type Region, type Stage } from './stages'
+import { REGIONS, roadOf, type Region, type Stage } from './stages'
 
 export interface LeagueMon {
   species: string
@@ -13,6 +14,8 @@ export interface LeagueMon {
   abilitySlot?: number
   /** 성격 (배틀타워). 없으면 무보정 */
   nature?: string
+  /** 싸움을 시작할 때 오라로 오르는 능력 (알로라지방의 주인 포켓몬) */
+  boost?: Stages
 }
 
 export interface LeagueTrainer {
@@ -51,6 +54,11 @@ const LEAGUE_VERSIONS: Record<string, LeagueOption[]> = {
     { id: 'unova-bw', label: '블랙', versions: ['black'] },
     { id: 'unova-bw:white', label: '화이트', versions: ['white'] },
   ],
+  // 첫 시련의 주인 포켓몬이 다름 (리그의 상대는 같음)
+  'alola-sm': [
+    { id: 'alola-sm', label: '썬', versions: ['sun'] },
+    { id: 'alola-sm:moon', label: '문', versions: ['moon'] },
+  ],
 }
 
 /** 지방의 리그 목록 (리그가 없는 지방은 빈 배열) */
@@ -78,18 +86,16 @@ export function requiredLeagueRegion(region: Region): Region | null {
 }
 
 /**
- * 리그 도전 장소: 그 지방의 챔피언로드 (없으면 마지막 육지 스테이지).
+ * 리그 도전 장소: 그 지방의 챔피언로드(roadOf. 없으면 마지막 육지 스테이지).
  * 버전별 리그면 그 버전의 챔피언로드 스테이지
  */
 export function leagueStage(region: Region, id: string = region.key): Stage | undefined {
   const versions = leaguesOf(region).find((o) => o.id === id)?.versions
   const land = region.stages.filter((s) => s.kind === 'land' && !s.method)
   const ofVersion = versions ? land.filter((s) => s.encounters?.versions?.some((v) => versions.includes(v))) : []
-  const pick = (list: Stage[]) => list.find((s) => s.place === '챔피언로드') ?? list[list.length - 1]
+  const pick = (list: Stage[]) => list.find((s) => s.place === roadOf(region.key)) ?? list[list.length - 1]
   return (ofVersion.length ? pick(ofVersion) : undefined) ?? pick(land) ?? region.stages[region.stages.length - 1]
 }
-
-const CHAMPION_ROAD = '챔피언로드'
 
 interface LeagueSplit {
   /** 리그 도전 전에 지나야 하는 스테이지 id */
@@ -109,12 +115,13 @@ function leagueSplit(region: Region): LeagueSplit {
   const hit = splitCache.get(region.id)
   if (hit) return hit
   const stages = region.stages
+  const road = roadOf(region.key)
   let boundary = -1
-  if (leagueOf(region)) for (let i = 0; i < stages.length; i++) if (stages[i]!.place === CHAMPION_ROAD && stages[i]!.kind !== 'water') boundary = i
+  if (leagueOf(region)) for (let i = 0; i < stages.length; i++) if (stages[i]!.place === road && stages[i]!.kind !== 'water') boundary = i
   const required = new Set<string>()
   const postgame = new Set<string>()
   stages.forEach((s, i) => {
-    if (boundary < 0 || i <= boundary || s.place === CHAMPION_ROAD) required.add(s.id)
+    if (boundary < 0 || i <= boundary || s.place === road) required.add(s.id)
     else if (s.kind !== 'water') postgame.add(s.id)
   })
   const split = { required, postgame }

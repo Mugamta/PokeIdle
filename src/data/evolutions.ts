@@ -1,7 +1,7 @@
 // 진화 데이터 (public/data/dex/evolutions.json, scripts/build-evolutions.mjs 로 생성)
 import { shallowRef } from 'vue'
 import type { Phase } from '../core/dayNight'
-import { dexData } from './dex'
+import { dexData, speciesEntry } from './dex'
 
 export interface Evolution {
   /** 진화 후 포켓몬 id */
@@ -20,6 +20,8 @@ export interface Evolution {
   moveType?: string
   /** 1 = 공격 > 방어, -1 = 공격 < 방어, 0 = 같음 */
   stat?: number
+  /** 이 지방에서만 (지방 key 앞부분, 예: 'alola') */
+  area?: string
 }
 
 /** 친밀도 최대치 */
@@ -51,6 +53,15 @@ export function loadEvolutions(): Promise<void> {
 }
 
 export const evolutionsOf = (species: string): Evolution[] => evolutions.value?.[species] ?? []
+
+/**
+ * 지금 있는 지방에서 할 수 있는 진화인지. 피카츄·아라리·탕구리는 알로라지방에서는 알로라의 모습으로만,
+ * 다른 지방에서는 기본 모습으로만 진화함
+ */
+export function evolutionHere(species: string, e: Evolution, regionKey: string): boolean {
+  if (e.area) return regionKey.startsWith(e.area)
+  return !evolutionsOf(species).some((x) => x.area && regionKey.startsWith(x.area) && speciesEntry(x.to)?.base === e.to)
+}
 
 export interface EvoItemUse {
   /** 진화 전 포켓몬 id */

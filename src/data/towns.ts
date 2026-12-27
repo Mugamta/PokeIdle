@@ -169,6 +169,23 @@ const KALOS: Def[] = [
   ['기남시티', ['프렌드사파리']],
 ]
 
+// 썬·문. 주인공의 집은 1번도로에 있음 (하우올리시티 외곽). 도로의 포켓몬센터(2·5·8·16번도로 등)는 따로 넣지 않음
+const ALOLA_SM: Def[] = [
+  ['릴리마을', null, 'nocenter'],
+  ['하우올리시티', ['하우올리시티']],
+  ['환대시티', ['4번도로']],
+  ['오하나마을', ['오하나목장']],
+  ['로열 애버뉴', ['7번도로']],
+  ['코니코니시티', ['메모리얼힐']],
+  ['하노하노리조트', ['하노하노비치'], 'nocenter'],
+  ['에테르파라다이스', ['말리에시티'], 'nocenter'],
+  ['말리에시티', ['말리에시티']],
+  ['카푸마을', ['카푸마을']],
+  ['포마을', ['포니들판'], 'nocenter'],
+  ['바다민족의 마을', ['포니들판']],
+]
+
+// 울트라썬·울트라문 (출현 데이터가 없어 장소 순서만)
 const ALOLA: Def[] = [
   ['릴리마을', null, 'nocenter'],
   ['하우올리시티', ['2번도로']],
@@ -225,7 +242,7 @@ const DEFS: Record<string, Def[]> = {
   'unova-bw': UNOVA_BW,
   'unova-b2w2': UNOVA_B2W2,
   'kalos-xy': KALOS,
-  'alola-sm': ALOLA,
+  'alola-sm': ALOLA_SM,
   'alola-usum': ALOLA,
   'galar-swsh': GALAR,
   'paldea-sv': PALDEA,

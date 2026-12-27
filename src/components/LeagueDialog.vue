@@ -4,8 +4,8 @@
 import { computed, ref } from 'vue'
 import { speciesOf } from '../core/battle'
 import { leagueLineup, leagueOf, leagueRequiredStages, leaguesOf, requiredLeagueRegion } from '../data/league'
-import { findStage, type Region } from '../data/stages'
-import { badgeId, gymName, requiredGyms } from '../data/gyms'
+import { findStage, roadOf, type Region } from '../data/stages'
+import { badgeId, gymFoe, isTrialRegion, requiredGyms } from '../data/gyms'
 import { pickVariant, useGameStore } from '../stores/game'
 import HpBar from './HpBar.vue'
 import PokeSprite from './PokeSprite.vue'
@@ -76,11 +76,11 @@ const hpOf = (i: number) => {
       </p>
 
       <template v-if="home && !ready">
-        <p v-if="!stagesReady" class="note">먼저 {{ home.title }}의 챔피언로드까지 모든 스테이지를 클리어하세요. ({{ clearedCount }}/{{ required.length }})</p>
-        <p v-if="badgeHave < gyms.length" class="note">체육관 배지를 모두 모으세요. ({{ badgeHave }}/{{ gyms.length }})</p>
+        <p v-if="!stagesReady" class="note">먼저 {{ home.title }}의 {{ roadOf(home.key) }}까지 모든 스테이지를 클리어하세요. ({{ clearedCount }}/{{ required.length }})</p>
+        <p v-if="badgeHave < gyms.length" class="note">{{ isTrialRegion(home) ? '섬 순례의 시련을 모두 끝내고 Z크리스탈을' : '체육관 배지를' }} 모두 모으세요. ({{ badgeHave }}/{{ gyms.length }})</p>
       </template>
       <ul v-if="home && gyms.length" class="badges">
-        <li v-for="x in gyms" :key="x.g.id" :class="{ owned: x.owned }" :title="`${gymName(x.g)} 관장 ${x.g.name}`">{{ x.owned ? '●' : '○' }} {{ x.g.badge }}</li>
+        <li v-for="x in gyms" :key="x.g.id" :class="{ owned: x.owned }" :title="gymFoe(x.g)">{{ x.owned ? '●' : '○' }} {{ x.g.badge }}</li>
       </ul>
 
       <template v-if="home">

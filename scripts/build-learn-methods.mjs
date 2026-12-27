@@ -11,6 +11,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DEX_FORMS, inDex } from './dex-forms.mjs'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const CSV_DIR = path.join(ROOT, '.cache', 'csv')
@@ -57,12 +58,20 @@ const [pokemon, species, pmoves, eggGroupRows] = await Promise.all(
 
 const defaults = pokemon.filter((p) => p.is_default === '1' && Number(p.species_id) <= MAX_SPECIES)
 const identOfSpecies = Object.fromEntries(defaults.map((p) => [p.species_id, p.identifier]))
-const identOfPokemon = Object.fromEntries(defaults.map((p) => [p.id, p.identifier]))
+// 리전폼 등 (dex-forms.mjs): 알 그룹·성비는 기본 폼과 같고, 기술 기록은 따로 있음
+const formRows = pokemon.filter((p) => !identOfSpecies[p.species_id] || p.is_default !== '1').filter(inDex)
+const identOfPokemon = Object.fromEntries([...defaults, ...formRows].map((p) => [p.id, p.identifier]))
 
 
 // 진화 계열: 진화 전 단계 / 같은 계열 전체
 const parentOf = {}
 for (const s of species) if (s.evolves_from_species_id && identOfSpecies[s.id]) parentOf[identOfSpecies[s.id]] = identOfSpecies[s.evolves_from_species_id]
+// 폼의 진화 전: 같은 지방의 모습이 있으면 그것, 없으면 기본 폼 (알로라 레트라 → 알로라 꼬렛, 알로라 라이츄 → 피카츄)
+for (const f of formRows) {
+  const parent = parentOf[identOfSpecies[f.species_id]]
+  const area = DEX_FORMS[f.identifier].area
+  if (parent) parentOf[f.identifier] = area && `${parent}-${area}` in DEX_FORMS ? `${parent}-${area}` : parent
+}
 const ancestors = (id) => {
   const out = []
   for (let p = parentOf[id]; p; p = parentOf[p]) out.push(p)
@@ -97,6 +106,11 @@ for (const id of Object.values(identOfSpecies)) {
   eggGroups[id] = g.map(Number)
 }
 
+for (const f of formRows) {
+  gender[f.identifier] = gender[identOfSpecies[f.species_id]]
+  eggGroups[f.identifier] = eggGroups[identOfSpecies[f.species_id]]
+}
+
 // 기술 습득 기록
 const levelSet = {} // 포켓몬 → 레벨업 기술
 const eggSet = {}
@@ -118,7 +132,7 @@ for (const r of pmoves) {
 
 const egg = {}
 const tutor = {}
-for (const id of Object.values(identOfSpecies)) {
+for (const id of [...Object.values(identOfSpecies), ...formRows.map((f) => f.identifier)]) {
   const own = levelSet[id] ?? new Set()
   const moves = new Set()
   for (const x of [id, ...ancestors(id)]) for (const mv of eggSet[x] ?? []) if (!own.has(mv)) moves.add(mv)

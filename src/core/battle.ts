@@ -28,6 +28,7 @@ import {
   FLAG_IMMUNE,
   FLAG_POWER,
   HIT_STAT,
+  KO_STAT,
   PINCH,
   PRIORITY_BLOCK,
   SKIN,
@@ -41,10 +42,13 @@ import {
   CHOICE_ITEMS,
   CRIT_ITEMS,
   CRIT_SPECIES_ITEMS,
+  DRIVES,
   EVASION_ITEMS,
   FLINCH_ITEMS,
+  formItemType,
   GEMS,
   HEAL_HELD,
+  heldType,
   HIT_BOOST,
   LAST_ITEMS,
   ORBS,
@@ -288,11 +292,12 @@ export function activeAbility(b: Battler, foe: Battler): string | null {
 const ab = activeAbility
 
 // ---------- 날씨 ----------
-/** 필드 날씨 (원작에서 날씨가 있는 장소: 비·모래바람·싸라기눈·안개). 장소마다 고정 */
-export type Weather = 'rain' | 'sand' | 'hail' | 'fog'
-export const WEATHER_LABELS: Record<Weather, string> = { rain: '비', sand: '모래바람', hail: '싸라기눈', fog: '안개' }
+/** 필드 날씨 (원작에서 날씨가 있는 장소: 비·햇살·모래바람·싸라기눈·안개). 장소마다 고정 (낮·밤이 다른 곳도 있음) */
+export type Weather = 'rain' | 'sun' | 'sand' | 'hail' | 'fog'
+export const WEATHER_LABELS: Record<Weather, string> = { rain: '비', sun: '햇살', sand: '모래바람', hail: '싸라기눈', fog: '안개' }
 const WEATHER_START: Record<Weather, string> = {
   rain: '비가 계속 내리고 있다.',
+  sun: '햇살이 강하다.',
   sand: '모래바람이 세차게 불고 있다.',
   hail: '싸라기눈이 계속 내리고 있다.',
   fog: '안개가 깊게 끼어 있다.',
@@ -312,12 +317,14 @@ function weatherOf(x: Battler, y: Battler): Weather | null {
   return fieldWeather
 }
 /** 날씨볼: 날씨에 따라 타입이 바뀌고 위력 2배 (안개는 노말 그대로) */
-const WEATHER_BALL_TYPE: Record<Weather, string> = { rain: 'water', sand: 'rock', hail: 'ice', fog: 'normal' }
+const WEATHER_BALL_TYPE: Record<Weather, string> = { rain: 'water', sun: 'fire', sand: 'rock', hail: 'ice', fog: 'normal' }
 /** 날씨에서 반드시 맞는 기술 */
-const WEATHER_SURE_HIT: Record<Weather, string[]> = { rain: ['thunder', 'hurricane', 'bleakwind-storm', 'wildbolt-storm', 'sandsear-storm'], sand: [], hail: ['blizzard'], fog: [] }
-/** 맑음 이외의 날씨에서 위력이 절반인 기술 */
+const WEATHER_SURE_HIT: Record<Weather, string[]> = { rain: ['thunder', 'hurricane', 'bleakwind-storm', 'wildbolt-storm', 'sandsear-storm'], sun: [], sand: [], hail: ['blizzard'], fog: [] }
+/** 햇살이 강할 때 명중률이 절반이 되는 기술 */
+const SUN_POOR_HIT = new Set(['thunder', 'hurricane'])
+/** 햇살 이외의 날씨에서 위력이 절반인 기술 (햇살이 강하면 모으지 않고 바로 씀) */
 const SOLAR_MOVES = new Set(['solar-beam', 'solar-blade'])
-/** 맑음 이외의 날씨에서 회복량이 1/4인 기술 */
+/** 햇살 이외의 날씨에서 회복량이 1/4인 기술 (햇살이 강하면 2/3) */
 const SUN_HEAL_MOVES = new Set(['moonlight', 'synthesis', 'morning-sun'])
 /** 날씨 데미지를 받지 않는 특성 */
 const WEATHER_DMG_IMMUNE: Record<'sand' | 'hail', string[]> = {
@@ -430,12 +437,17 @@ function ruleOut(b: Battler, test: (cand: Battler) => boolean, base: Battler = b
 }
 const withAbility = (b: Battler, a: string | null): Battler => ({ ...b, ability: a, vol: { ...b.vol, ability: undefined } })
 
-/** 타입 (테라스탈 > 변환자재 등으로 바뀐 타입 > 원래 타입) */
 /** 지금 세대의 포켓몬 타입 */
 const speciesTypes = (species: string): string[] => eraSpeciesTypes(species, speciesOf(species)?.types ?? [])
-export const typesOf = (b: Battler): string[] => (b.tera ? [b.tera] : (b.vol?.types ?? speciesTypes(b.species)))
+/** 멀티타입(플레이트)·AR시스템(메모리)으로 바뀐 타입 */
+function itemTypes(b: Battler): string[] | null {
+  const t = heldItemsExist() ? formItemType(b.species, b.held) : null
+  return t ? [t] : null
+}
+/** 타입 (테라스탈 > 변환자재 등으로 바뀐 타입 > 플레이트·메모리로 바뀐 타입 > 원래 타입) */
+export const typesOf = (b: Battler): string[] => (b.tera ? [b.tera] : baseTypesOf(b))
 /** 테라스탈 전 타입 (자속 보정 판정) */
-const baseTypesOf = (b: Battler): string[] => b.vol?.types ?? speciesTypes(b.species)
+const baseTypesOf = (b: Battler): string[] => b.vol?.types ?? itemTypes(b) ?? speciesTypes(b.species)
 
 /**
  * 자속 보정 (적응력 반영). 테라스탈: 테라스탈 타입 기술 1.5배, 원래 타입과도 같으면 2배,
@@ -463,6 +475,12 @@ function effStat(b: Battler, key: keyof typeof STAT_INDEX, ignore?: 'neg' | 'pos
   return Math.floor(raw * stageMult(s))
 }
 
+/** 가장 높은 능력 (HP 제외, 랭크 제외. 같으면 공격·방어·특공·특방·스피드 순) */
+function bestStat(b: Battler): keyof typeof STAT_INDEX {
+  const s = statsOf(b)
+  return (Object.keys(STAT_INDEX) as (keyof typeof STAT_INDEX)[]).reduce((x, y) => (s[STAT_INDEX[y]]! > s[STAT_INDEX[x]]! ? y : x))
+}
+
 /** 스피드 (마비 시 절반, 속보·슬로스타트 반영) */
 export function speedOf(b: Battler, foe?: Battler): number {
   const a = foe ? ab(b, foe) : abilityOf(b)
@@ -471,9 +489,9 @@ export function speedOf(b: Battler, foe?: Battler): number {
   else if (b.status === 'par') s = Math.floor(s * paralysisSpeed())
   if (a === 'slow-start' && (b.vol?.turns ?? 0) < 5) s = Math.floor(s * 0.5)
   if (a === 'unburden' && b.vol?.unburden && !heldTotal(b.held)) s *= 2
-  // 날씨: 쓱쓱·모래헤치기·눈치우기
+  // 날씨: 쓱쓱·엽록소·모래헤치기·눈치우기
   const w = foe ? weatherOf(b, foe) : null
-  if ((w === 'rain' && a === 'swift-swim') || (w === 'sand' && a === 'sand-rush') || (w === 'hail' && a === 'slush-rush')) s *= 2
+  if ((w === 'rain' && a === 'swift-swim') || (w === 'sun' && a === 'chlorophyll') || (w === 'sand' && a === 'sand-rush') || (w === 'hail' && a === 'slush-rush')) s *= 2
   for (const id of itemsOf(b, foe)) {
     const n = b.held![id]!
     if (id === 'choice-scarf') s = Math.floor(s * stackMult(1.5, n))
@@ -497,6 +515,10 @@ function moveTypeOf(att: Battler, def: Battler, m: MoveData): { type: string; po
     const b = giftBerry(att, def)
     return { type: b ? (NATURAL_GIFT[b]?.[0] ?? 'normal') : 'normal', pow: 1 }
   }
+  // 심판의뭉치·멀티어택: 플레이트·메모리의 타입 / 테크노버스터: 카세트의 타입 / 깜짝댄스: 자신의 타입
+  if (m.id === 'judgment' || m.id === 'multi-attack') return { type: itemTypes(att)?.[0] ?? 'normal', pow: 1 }
+  if (m.id === 'techno-blast') return { type: (heldItemsExist() && heldType(DRIVES, att.held)) || 'normal', pow: 1 }
+  if (m.id === 'revelation-dance') return { type: typesOf(att)[0] ?? 'normal', pow: 1 }
   const w = weatherOf(att, def)
   if (m.id === 'weather-ball' && w) return { type: WEATHER_BALL_TYPE[w], pow: 2 }
   const a = ab(att, def)
@@ -691,8 +713,9 @@ function failReason(att: Battler, def: Battler, m: MoveData, prevMove: string | 
 /** 축축: 자폭 계열·깜짝헤드를 쓸 수 없음 */
 const dampBlocks = (att: Battler, def: Battler, m: MoveData) =>
   (SELF_KO_MOVES.has(m.id) || m.id === 'mind-blown') && (ab(att, def) === 'damp' || defAb(def, att) === 'damp')
-/** 2턴 기술을 모으지 않고 바로 쓰는지 (비가 올 때 일렉트로빔) */
-const chargeSkipped = (att: Battler, def: Battler, m: MoveData) => m.id === 'electro-shot' && weatherOf(att, def) === 'rain'
+/** 2턴 기술을 모으지 않고 바로 쓰는지 (비가 올 때 일렉트로빔, 햇살이 강할 때 솔라빔) */
+const chargeSkipped = (att: Battler, def: Battler, m: MoveData) =>
+  (m.id === 'electro-shot' && weatherOf(att, def) === 'rain') || (SOLAR_MOVES.has(m.id) && weatherOf(att, def) === 'sun')
 /** 회복 기술 (힐링시프트 대상) */
 const isHealMove = (m: MoveData) => !!m.extra.heal || (m.extra.drain ?? 0) > 0
 /** 부가 효과가 있는 공격기 (우격다짐 대상) */
@@ -803,7 +826,7 @@ export function damageOf(att: Battler, def: Battler, m: MoveData, rand: number, 
   if (a === 'analytic' && opts.last) power *= 1.3
   // 날씨: 솔라빔 위력 절반 / 모래바람의 모래의힘
   const w = weatherOf(att, def)
-  if (w && SOLAR_MOVES.has(m.id)) power *= 0.5
+  if (w && w !== 'sun' && SOLAR_MOVES.has(m.id)) power *= 0.5
   if (w === 'sand' && a === 'sand-force' && (type === 'rock' || type === 'ground' || type === 'steel')) power *= 1.3
   // 도구: 타입 강화·전용 구슬·주얼·힘의머리띠·박식안경·펀치글러브
   // (주얼은 소모형이라 여러 개여도 한 번에 하나만 1.3배)
@@ -836,6 +859,12 @@ export function damageOf(att: Battler, def: Battler, m: MoveData, rand: number, 
     if (a === 'toxic-boost' && (att.status === 'psn' || att.status === 'tox')) A *= 1.5
     if (a === 'slow-start' && (att.vol?.turns ?? 0) < 5) A *= 0.5
   } else if (a === 'flare-boost' && att.status === 'brn') A *= 1.5
+  // 햇살: 선파워 특수공격 1.5배, 플라워기프트 공격·특수방어 1.5배
+  if (w === 'sun') {
+    if (!physical && a === 'solar-power') A *= 1.5
+    if (physical && a === 'flower-gift') A *= 1.5
+    if (!physical && d === 'flower-gift') D *= 1.5
+  }
   if (a === 'defeatist' && att.hp * 2 <= maxHp) A *= 0.5
   if (a && PINCH[a] === type && att.hp * 3 <= maxHp) A *= 1.5
   if (att.vol?.flashFire && type === 'fire' && a === 'flash-fire') A *= 1.5
@@ -861,6 +890,9 @@ export function damageOf(att: Battler, def: Battler, m: MoveData, rand: number, 
   // 비: 물 기술 1.5배, 불꽃 기술 절반
   if (w === 'rain' && type === 'water') dmg = Math.floor(dmg * 1.5)
   if (w === 'rain' && type === 'fire') dmg = Math.floor(dmg * 0.5)
+  // 햇살: 불꽃 기술 1.5배, 물 기술 절반
+  if (w === 'sun' && type === 'fire') dmg = Math.floor(dmg * 1.5)
+  if (w === 'sun' && type === 'water') dmg = Math.floor(dmg * 0.5)
   if (crit) dmg = Math.floor(dmg * critMult() * (a === 'sniper' ? 1.5 : 1))
   dmg = Math.floor((dmg * rand) / 100)
   const stab = stabOf(att, type, a)
@@ -905,7 +937,7 @@ function accuracyOf(att: Battler, def: Battler, m: MoveData, last = false): numb
   if (w && WEATHER_SURE_HIT[w].includes(m.id)) return 1
   const accStage = d === 'unaware' ? 0 : (att.stages.acc ?? 0)
   const evaStage = a === 'unaware' || a === 'keen-eye' || a === 'minds-eye' || a === 'illuminate' ? 0 : (def.stages.eva ?? 0)
-  let acc = (m.acc / 100) * accStageMult(accStage - evaStage)
+  let acc = ((w === 'sun' && SUN_POOR_HIT.has(m.id) ? 50 : m.acc) / 100) * accStageMult(accStage - evaStage)
   if (a === 'compound-eyes') acc *= 1.3
   if (a === 'victory-star') acc *= 1.1
   if (a === 'hustle' && m.cls === 'physical') acc *= 0.8
@@ -1287,6 +1319,11 @@ const INFLICT_MSG: Record<Status, (n: string) => string> = {
   tox: (n) => `${josa(n, '은', '는')} 맹독을 입었다!`,
 }
 
+/** 햇살이 강하면 얼지 않고, 리프가드는 상태이상에 걸리지 않음 */
+const sunBlocksStatus = (target: Battler, s: Status, source?: Battler): boolean => {
+  if (!source || weatherOf(target, source) !== 'sun') return false
+  return s === 'frz' || defAb(target, source) === 'leaf-guard'
+}
 const abilityBlocksStatus = (a: string | null, s: Status) => !!a && !!STATUS_IMMUNE_AB[a]?.includes(s)
 
 /** 상태이상에 걸릴 수 있는지 (메시지 없음) */
@@ -1294,6 +1331,7 @@ function canInflict(target: Battler, s: Status, source?: Battler): boolean {
   if (target.status) return false
   const corrosion = source && ab(source, target) === 'corrosion' && (s === 'psn' || s === 'tox')
   if (!corrosion && STATUS_IMMUNE[s].some((t) => typesOf(target).includes(t))) return false
+  if (sunBlocksStatus(target, s, source)) return false
   return !abilityBlocksStatus(source ? defAb(target, source) : abilityOf(target), s)
 }
 
@@ -1316,9 +1354,9 @@ export function inflictStatus(target: Battler, s: Status, log: string[], direct:
     }
     return false
   }
-  if (abilityBlocksStatus(ta, s)) {
+  if (abilityBlocksStatus(ta, s) || sunBlocksStatus(target, s, source)) {
     if (direct) {
-      announce(target, log)
+      if (s !== 'frz' || abilityBlocksStatus(ta, s)) announce(target, log)
       log.push(`그러나 ${target.name}에게는 효과가 없었다!`)
     }
     return false
@@ -1560,7 +1598,7 @@ function endOfTurn(b: Battler, foe: Battler, log: string[]) {
 }
 
 /**
- * 턴 종료 날씨 효과: 모래바람·싸라기눈 데미지, 젖은접시·건조피부·아이스바디 회복, 촉촉바디.
+ * 턴 종료 날씨 효과: 모래바람·싸라기눈 데미지, 젖은접시·건조피부·아이스바디 회복, 촉촉바디, 햇살에서 선파워·건조피부 데미지.
  * benefitsOnly = 이로운 것만 (판정 강화: 상대를 쓰러뜨린 턴)
  */
 function weatherEndOfTurn(b: Battler, foe: Battler, log: string[], benefitsOnly: boolean) {
@@ -1585,6 +1623,10 @@ function weatherEndOfTurn(b: Battler, foe: Battler, log: string[], benefitsOnly:
     if (!immune && indirect(b, foe, Math.floor(max / 16)))
       log.push(`${josa(b.name, '은', '는')} ${w === 'sand' ? '모래바람' : '싸라기눈'}에 의한 데미지를 입었다!`)
     return
+  }
+  if (w === 'sun' && (a === 'solar-power' || a === 'dry-skin') && !benefitsOnly) {
+    announce(b, log)
+    if (indirect(b, foe, Math.floor(max / 8))) log.push(`${josa(b.name, '은', '는')} 햇살에 의한 데미지를 입었다!`)
   }
   if (w !== 'rain') return
   if ((a === 'rain-dish' || a === 'dry-skin') && b.hp < max) {
@@ -1656,16 +1698,17 @@ function applyStatusMove(user: Battler, target: Battler, m: MoveData, log: strin
   if (ex.heal) {
     const max = maxHpOf(user)
     const before = user.hp
-    // 달빛·광합성·아침햇살: 맑음 이외의 날씨에서는 1/4 / 꿀꺽: 비축한 수만큼 (1/4·1/2·전부)
-    const pct =
-      m.id === 'swallow' ? [0, 25, 50, 100][Math.min(3, uvol.stockpile ?? 0)]! : SUN_HEAL_MOVES.has(m.id) && weatherOf(user, target) ? 25 : ex.heal
+    // 달빛·광합성·아침햇살: 햇살이 강하면 2/3, 그 밖의 날씨에서는 1/4 / 꿀꺽: 비축한 수만큼 (1/4·1/2·전부)
+    const hw = SUN_HEAL_MOVES.has(m.id) ? weatherOf(user, target) : null
+    const pct = m.id === 'swallow' ? [0, 25, 50, 100][Math.min(3, uvol.stockpile ?? 0)]! : hw === 'sun' ? 200 / 3 : hw ? 25 : ex.heal
     user.hp = Math.min(max, user.hp + Math.floor((max * pct) / 100))
     log.push(user.hp > before ? `${josa(user.name, '은', '는')} 체력을 회복했다!` : `${user.name}의 체력은 이미 가득하다!`)
     did = true
   }
   for (const [key, delta] of ex.stats ?? []) {
     if (key === 'hp') continue
-    if (ex.self) changeStage(user, key, delta, log)
+    // 성장: 햇살이 강하면 2랭크
+    if (ex.self) changeStage(user, key, m.id === 'growth' && weatherOf(user, target) === 'sun' ? delta * 2 : delta, log)
     else changeStage(target, key, delta, log, user)
     did = true
   }
@@ -2153,6 +2196,13 @@ function useMoveInner(
     } else if (dd === 'innards-out') {
       announce(def, log)
       if (indirect(att, def, hpBeforeLast)) log.push(`${josa(att.name, '은', '는')} 데미지를 입었다!`)
+    }
+    // 자기과신·비스트부스트 등: 쓰러뜨리면 능력이 오름
+    const up = a ? KO_STAT[a] : undefined
+    const stat = up === 'best' ? bestStat(att) : up
+    if (stat && att.hp > 0 && (att.stages[stat] ?? 0) < 6) {
+      announce(att, log)
+      changeStage(att, stat, 1, log)
     }
   }
 

@@ -136,6 +136,17 @@ export const DROP_BLOCK: Record<string, StageKey[] | 'all'> = {
   'minds-eye': ['acc'],
 }
 
+/** 기술로 상대를 쓰러뜨리면 오르는 능력 (best = 가장 높은 능력) */
+export const KO_STAT: Record<string, StageKey | 'best'> = {
+  moxie: 'atk',
+  'chilling-neigh': 'atk',
+  'as-one-glastrier': 'atk',
+  'grim-neigh': 'spa',
+  'as-one-spectrier': 'spa',
+  'soul-heart': 'spa',
+  'beast-boost': 'best',
+}
+
 /** 접촉하면 확률로 상대를 상태이상으로 만듦 */
 export const CONTACT_STATUS: Record<string, Status> = { static: 'par', 'flame-body': 'brn', 'poison-point': 'psn' }
 

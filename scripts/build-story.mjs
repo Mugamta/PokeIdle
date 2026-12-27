@@ -407,6 +407,90 @@ const ORAS = (() => {
   }
 })()
 
+// ---------- 알로라 (썬·문) ----------
+const SM = (() => {
+  // 자료(Serebii)는 플레이어가 나몰빼미, 나옹마, 누리공을 고른 순서로 세 개씩 → [물, 풀, 불꽃] = 플레이어가 불꽃, 물, 풀
+  // (하우는 플레이어에게 약한 쪽을 고름: 엔트리 순서만 맞추면 됨)
+  const byStarter = (id, n) => [n + 1, n + 2, n].map((i) => `${id}_${i}`)
+  const hau = (n) => [t('라이벌', '하우', ...byStarter('HAU', n))]
+  const p = (title, name, ...ids) => t(title, name, ...ids)
+  const g = (page, ...ns) => ns.map((n) => `${page}_${n}`)
+  const skull = (...ids) => grunts('스컬단', ...ids)
+  const employee = (...ids) => ids.map((id) => t('에테르재단', '직원', id))
+  const gladion = (n) => p('스컬단', '글라디오', `GLADION_${n}`)
+  const plumeria = (n) => p('스컬단 간부', '플루메리', `TEAMSKULL_${n}`)
+  const guzma = (n) => p('스컬단 보스', '구즈마', `TEAMSKULL_${n}`)
+  const lusamine = (n) => p('에테르재단 대표', '루자미네', `AETHERFOUNDATION_${n}`)
+  const trainer = '포켓몬 트레이너'
+  /** 이브이 진화형 한 마리로 싸우는 왕년의 트레이너들 (엔딩 후 이브이 퀘스트) */
+  const eevee = (name, species, moves, level = 55) => custom('왕년의 트레이너', name, [{ species, level, iv: 30, moves }])
+  const moriMon = (species, moves) => ({ species, level: 62, iv: 30, moves })
+  return {
+    'hau-1': hau(1),
+    'hau-2': hau(4),
+    hauoli: [...skull("HAU'OLICITY_2"), p('캡틴', '일리마', "HAU'OLICITY_3")],
+    'hau-3': hau(7),
+    'ilima-2': [p('캡틴', '일리마', 'ROUTE1_1')],
+    'dexio-sina': [p(trainer, '덱시오', 'HEAHEACITY_1'), p(trainer, '지나', 'HEAHEACITY_2')],
+    'hau-4': hau(10),
+    'gladion-1': [gladion(1)],
+    'skull-route6': skull('ROUTE6_1'),
+    'battle-royal': [t('라이벌', '하우', ...byStarter('HAU', 13)), gladion(2)],
+    'digletts-tunnel': skull(...g("DIGLETT'STUNNEL", 1, 2)),
+    'hau-5': [t('라이벌', '하우', ...byStarter("DIGLETT'STUNNEL", 3))],
+    'memorial-hill': skull('MEMORIALHILL_1'),
+    'plumeria-1': [plumeria(1)],
+    'aether-ub': [{ ...p('에테르파라다이스', '울트라비스트', 'AETHERFOUNDATION_1'), boost: { def: 2 } }],
+    'hau-6': hau(16),
+    'guzma-1': [guzma(2)],
+    'skull-route10': skull(...g('ROUTE10', 1, 2)),
+    molayne: [p(trainer, '멀레인', 'MOUNTHOKULANI_1')],
+    'skull-route15': skull('ROUTE15_1'),
+    'plumeria-2': [plumeria(3)],
+    'po-town': skull('ROUTE17_2', 'ROUTE17_4', ...g('POTOWN', 2, 5, 6)),
+    'guzma-2': [guzma(4)],
+    'gladion-2': [gladion(3)],
+    'aether-invasion': [...employee(...g('AETHERPARADISE', 1, 5)), p('에테르재단 지부장', '자우보', 'AETHERPARADISE_6'), ...employee(...g('AETHERPARADISE', 9, 10)), p('에테르재단 지부장', '자우보', 'AETHERFOUNDATION_2')],
+    'guzma-3': [...skull(...g('AETHERPARADISE', 23, 24)), guzma(5)],
+    'lusamine-1': [lusamine(3)],
+    'skull-poni': skull(...g('ANCIENTPONIPATH', 1, 2)),
+    // 오라: WikiDex "Samina" 문서
+    'lusamine-2': [{ ...lusamine(4), boosts: { clefable: { spd: 1 }, milotic: { atk: 1 }, mismagius: { spe: 1 }, lilligant: { spa: 1 }, bewear: { def: 1 } } }],
+    'gladion-3': [p(trainer, '글라디오', ...byStarter('GLADION', 5))],
+    'hau-7': hau(22),
+    // 엔딩 후
+    'defense-hau': hau(25),
+    'defense-gladion': [p(trainer, '글라디오', ...byStarter('GLADION', 8))],
+    'defense-plumeria': [p(trainer, '플루메리', 'TEAMSKULL_7')],
+    'guzma-4': [p(trainer, '구즈마', 'TEAMSKULL_6')],
+    'faba-2': [p('에테르재단', '자우보', 'AETHERFOUNDATION_5')],
+    'nanu-2': [p('섬의 왕', '나누', 'SEAFOLKVILLAGE_1')],
+    'dexio-2': [p(trainer, '덱시오', 'ANCIENTPONIPATH_3')],
+    'red-blue': [p(trainer, '레드', 'BATTLETREE_1'), p(trainer, '그린', 'BATTLETREE_2')],
+    'eevee-quest': [
+      eevee('샤미드 사용자', 'vaporeon', ['haze', 'muddy-water', 'last-resort', 'hydro-pump']),
+      eevee('쥬피썬더 사용자', 'jolteon', ['thunder-wave', 'discharge', 'last-resort', 'thunder']),
+      eevee('부스터 사용자', 'flareon', ['smog', 'lava-plume', 'last-resort', 'flare-blitz']),
+      eevee('에브이 사용자', 'espeon', ['morning-sun', 'psychic', 'last-resort', 'power-swap']),
+      eevee('블래키 사용자', 'umbreon', ['moonlight', 'mean-look', 'last-resort', 'guard-swap']),
+      eevee('리피아 사용자', 'leafeon', ['synthesis', 'sunny-day', 'last-resort', 'leaf-blade']),
+      eevee('글레이시아 사용자', 'glaceon', ['mirror-coat', 'hail', 'last-resort', 'blizzard']),
+      eevee('님피아 사용자의 손녀', 'sylveon', ['light-screen', 'moonblast', 'last-resort', 'psych-up'], 54),
+      eevee('이브이 사용자', 'eevee', ['baton-pass', 'double-edge', 'last-resort', 'trump-card'], 57),
+    ],
+    morimoto: [
+      custom('GAME FREAK', '모리모토', [
+        moriMon('kangaskhan', ['fake-out', 'dizzy-punch', 'sucker-punch', 'earthquake']),
+        moriMon('jolteon', ['quick-attack', 'thunder', 'baby-doll-eyes', 'thunder-wave']),
+        moriMon('flareon', ['quick-attack', 'flare-blitz', 'baby-doll-eyes', 'will-o-wisp']),
+        moriMon('vaporeon', ['quick-attack', 'hydro-pump', 'baby-doll-eyes', 'toxic']),
+        moriMon('machamp', ['dynamic-punch', 'stone-edge', 'poison-jab', 'dual-chop']),
+        moriMon('dragonite', ['hurricane', 'draco-meteor', 'thunder', 'blizzard']),
+      ]),
+    ],
+  }
+})()
+
 const STORY = {
   'kanto-rby': ['red-blue', RBY],
   'johto-gs': ['gold-silver', GSC(false)],
@@ -421,13 +505,14 @@ const STORY = {
   'unova-b2w2': ['black-2-white-2', B2W2],
   'kalos-xy': ['x-y', XY],
   'hoenn-oras': ['omega-ruby-alpha-sapphire', ORAS],
+  'alola-sm': ['sun-moon', SM],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-gyms.mjs 와 같음) */
 const ivOf = (tr, m) => (m.iv != null ? m.iv : tr.dv ? Math.min(31, Math.round((tr.dv.reduce((a, b) => a + b, 0) / tr.dv.length) * 2)) : 0)
 /** 5세대부터의 개체값 (자료가 없어 정한 값): 조무래기 0, 라이벌과 함께 여행하는 친구 20, 그 밖의 이름 있는 트레이너 30 */
 const FRIENDS = new Set(['사나', '티에르노', '트로바'])
-const GEN5_IV = (x) => (x.name === '조무래기' ? 0 : x.title === '라이벌' || FRIENDS.has(x.name) ? 20 : 30)
+const GEN5_IV = (x) => (x.name === '조무래기' || x.name === '직원' ? 0 : x.title === '라이벌' || FRIENDS.has(x.name) ? 20 : 30)
 function mon(tr, m, iv) {
   const out = { species: m.species, level: m.level, iv: iv ?? ivOf(tr, m) }
   if (m.moves?.length) out.moves = m.moves
@@ -454,7 +539,11 @@ for (const [key, [file, events]] of Object.entries(STORY)) {
       const name = x.name ?? trs[0].nameKo
       const title = x.title ?? trs[0].classKo
       if (!name || !title) throw new Error(`${key} ${id}: ${trs[0].id} 이름 없음 (${trs[0].name}, ${trs[0].class})`)
-      return { id: `${id}-${i}`, name, title, champion: false, variants: trs.map((tr) => tr.team.map((m) => mon(tr, m, data.gen >= 5 ? GEN5_IV(x) : undefined))) }
+      const variants = trs.map((tr) => tr.team.map((m) => mon(tr, m, data.gen >= 5 ? GEN5_IV(x) : undefined)))
+      // 오라로 능력이 오른 포켓몬 (울트라비스트)
+      if (x.boost) for (const team of variants) team.at(-1).boost = x.boost
+      if (x.boosts) for (const team of variants) for (const m of team) if (x.boosts[m.species]) m.boost = x.boosts[m.species]
+      return { id: `${id}-${i}`, name, title, champion: false, variants }
     })
   }
 }

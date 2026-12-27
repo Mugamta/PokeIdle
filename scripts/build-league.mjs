@@ -26,6 +26,14 @@ const BW = (n) => [
   { ids: ['PLASMA_7'], name: '게치스', title: '플라스마단', iv: 30 },
 ]
 
+const SM = [
+  elite('ELITEFOUR_1', '할라'),
+  elite('ELITEFOUR_2', '라이치'),
+  elite('ELITEFOUR_3', '아세로라'),
+  elite('ELITEFOUR_4', '카일리'),
+  { ids: ['ELITEFOUR_6', 'ELITEFOUR_7', 'ELITEFOUR_5'], name: '쿠쿠이박사', title: '포켓몬박사', iv: 30, champion: true },
+]
+
 // [작품 파일, [트레이너 id 또는 id 목록(스타팅별 변형)] ]
 const LEAGUES = {
   'kanto-rby': ['red-blue', ['LORELEI_1', 'BRUNO_1', 'AGATHA_1', 'LANCE_1', ['RIVAL3_1', 'RIVAL3_2', 'RIVAL3_3']]],
@@ -87,6 +95,10 @@ const LEAGUES = {
       { ids: ['ELITEFOUR_5'], name: '성호', title: '챔피언', iv: 30, champion: true },
     ],
   ],
+  // 원작은 사천왕의 순서를 고를 수 있음. 아직 챔피언이 없는 리그라 챔피언 자리에서 쿠쿠이박사가 기다림 (첫 챔피언을 정하는 승부).
+  // 쿠쿠이박사는 플레이어의 스타팅에 유리한 포켓몬을 가짐 → [물, 풀, 불꽃]
+  'alola-sm': ['sun-moon', SM],
+  'alola-sm:moon': ['sun-moon', SM],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 */

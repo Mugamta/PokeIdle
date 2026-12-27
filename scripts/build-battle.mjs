@@ -15,6 +15,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { inDex } from './dex-forms.mjs'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const CSV_DIR = path.join(ROOT, '.cache', 'csv')
@@ -158,7 +159,7 @@ const speciesOut = {}
 const pokemonIdByName = {}
 for (const p of pokemon) {
   pokemonIdByName[p.identifier] = p.id
-  if (p.is_default !== '1' || Number(p.species_id) > MAX_SPECIES) continue
+  if (!inDex(p) || Number(p.species_id) > MAX_SPECIES) continue
   speciesOut[p.identifier] = {
     exp: Number(p.base_experience || 0),
     growth: Number(speciesById[p.species_id].growth_rate_id),

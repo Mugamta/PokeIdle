@@ -205,6 +205,44 @@ const KALOS = [
   [/ambrette/i, '가라마을'],
 ]
 
+// 썬·문
+const ALOLA = [
+  [/support us/i, null],
+  [/lake of the (moone|sunne)|ula'ula meadow/i, '울라울라 화원'],
+  [/hau'oli cemetery/i, '하우올리 묘원'],
+  [/hau'oli/i, '하우올리시티'],
+  [/iki town/i, '릴리마을'],
+  [/verdant cavern/i, '우거진 동굴'],
+  [/ten carat/i, '텐캐럿힐'],
+  [/kala'e/i, '칼라에만'],
+  [/melemele sea/i, '멜레멜레해'],
+  [/heahea/i, '환대시티'],
+  [/paniola ranch/i, '오하나목장'],
+  [/paniola town/i, '오하나마을'],
+  [/brooklet/i, '잔잔한물가언덕'],
+  [/royal avenue/i, '로열 애버뉴'],
+  [/wela volcano/i, '벨라화산공원'],
+  [/lush jungle/i, '셰이드정글'],
+  [/konikoni/i, '코니코니시티'],
+  [/akala outskirts/i, '아칼라외곽'],
+  [/hano (grand|beach)/i, '하노하노리조트'],
+  [/aether paradise/i, '에테르파라다이스'],
+  [/malie/i, '말리에시티'],
+  [/hokulani/i, '호쿠라니큰산'],
+  [/blush mountain/i, '화끈산'],
+  [/haina/i, '하이나사막'],
+  [/shady house|po town/i, '포마을'],
+  [/seafolk/i, '바다민족의 마을'],
+  [/poni plains/i, '포니들판'],
+  [/ancient poni/i, '포니옛길'],
+  [/poni breaker/i, '포니의 거친 해안'],
+  [/poni coast/i, '포니해안'],
+  [/poni meadow/i, '포니 화원'],
+  [/vast poni/i, '포니대협곡'],
+  [/resolution cave/i, '엔드케이브'],
+  [/lanakila/i, '라나키라마운틴'],
+]
+
 // 지방 → [페이지, 버전 그룹(machines.json), 장소 표]
 const REGIONS = {
   'kanto-rby': ['rb', 'red-blue', KANTO],
@@ -220,6 +258,7 @@ const REGIONS = {
   'unova-b2w2': ['black2white2', 'black-2-white-2', UNOVA],
   'kalos-xy': ['xy', 'x-y', KALOS],
   'hoenn-oras': ['omegarubyalphasapphire', 'omega-ruby-alpha-sapphire', HOENN_ORAS],
+  'alola-sm': ['sunmoon', 'sun-moon', ALOLA],
 }
 
 const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -230,10 +269,13 @@ const machines = JSON.parse(await readFile(path.join(ROOT, '..', 'src', 'data', 
 const ALIAS = { dragonsbreath: 'dragon-breath', softboiled: 'soft-boiled', selfdestruct: 'self-destruct' }
 const moveOf = (name) => ALIAS[flat(name)] ?? moveIds.get(flat(name))
 
+/** 비전머신이 없어진 7세대부터는 페이지 이름이 다름 */
+const PAGE = { sunmoon: 'tm' }
 async function page(dir) {
-  const file = path.join(CACHE, `${dir}_tmhm.html`)
+  const name = PAGE[dir] ?? 'tmhm'
+  const file = path.join(CACHE, `${dir}_${name}.html`)
   if (existsSync(file)) return readFile(file, 'latin1')
-  const res = await fetch(`https://www.serebii.net/${dir}/tmhm.shtml`)
+  const res = await fetch(`https://www.serebii.net/${dir}/${name}.shtml`)
   if (!res.ok) throw new Error(`${res.status} ${dir}`)
   const html = Buffer.from(await res.arrayBuffer()).toString('latin1')
   await mkdir(CACHE, { recursive: true })

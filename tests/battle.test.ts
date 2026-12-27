@@ -17,6 +17,7 @@ import {
   stackMult,
   surelyKo,
   typeEffect,
+  typesOf,
   wildMoveset,
   type Battler,
 } from '../src/core/battle'
@@ -401,6 +402,22 @@ describe('필드 날씨', () => {
     expect(damageOf(ch(), sq(), mv('ember'), 100, false)).toBeLessThan(fire * 0.6)
   })
 
+  test('햇살: 불꽃 기술 1.5배, 물 기술 절반, 엽록소 스피드 2배, 솔라빔을 바로 씀', () => {
+    const water = damageOf(sq(), ch(), mv('water-gun'), 100, false)
+    const fire = damageOf(ch(), sq(), mv('ember'), 100, false)
+    const plant = full(battler('oddish', 50, ['solar-beam'], { ability: 'chlorophyll' }))
+    const base = speedOf(plant, ch())
+    setWeather('sun')
+    expect(damageOf(ch(), sq(), mv('ember'), 100, false)).toBeGreaterThan(fire * 1.4)
+    expect(damageOf(sq(), ch(), mv('water-gun'), 100, false)).toBeLessThan(water * 0.6)
+    expect(speedOf(plant, ch())).toBe(base * 2)
+    const foe = sq()
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    runTurn(plant, foe, 'solar-beam', 'tackle')
+    vi.restoreAllMocks()
+    expect(foe.hp).toBeLessThan(maxHpOf(foe))
+  })
+
   test('날씨부정이 있으면 날씨 효과 없음', () => {
     const water = damageOf(sq(), ch(), mv('water-gun'), 100, false)
     setWeather('rain')
@@ -551,6 +568,33 @@ describe('부작용이 있는 기술', () => {
     expect(e.hp).toBe(maxHpOf(e))
     runTurn(p, e, 'calm-mind', 'rest')
     expect(e.hp).toBeLessThan(maxHpOf(e))
+  })
+
+  test('플레이트·메모리: 아르세우스·실버디의 타입과 심판의뭉치·멀티어택의 타입이 바뀜', () => {
+    const foe = () => full(battler('squirtle', 50, ['tackle']))
+    const hit = (species: string, move: string, held: Record<string, number>) => damageOf(full(battler(species, 50, [move], { held })), foe(), mv(move), 100, false)
+    expect(typesOf(battler('arceus', 50, [], { held: { 'meadow-plate': 1 } }))).toEqual(['grass'])
+    expect(typesOf(battler('silvally', 50, [], { held: { 'grass-memory': 1 } }))).toEqual(['grass'])
+    expect(typesOf(battler('silvally', 50, []))).toEqual(['normal'])
+    // 다른 포켓몬이 지니면 그대로
+    expect(typesOf(battler('pikachu', 50, [], { held: { 'grass-memory': 1 } }))).toEqual(['electric'])
+    expect(hit('arceus', 'judgment', { 'meadow-plate': 1 })).toBeGreaterThan(hit('arceus', 'judgment', {}) * 2)
+    expect(hit('silvally', 'multi-attack', { 'grass-memory': 1 })).toBeGreaterThan(hit('silvally', 'multi-attack', {}) * 1.8)
+    expect(hit('genesect', 'techno-blast', { 'shock-drive': 1 })).toBeGreaterThan(hit('genesect', 'techno-blast', {}) * 1.8)
+    // 깜짝댄스: 춤추새의 모습마다 다른 타입
+    expect(hit('oricorio-pom-pom', 'revelation-dance', {})).toBeGreaterThan(hit('oricorio', 'revelation-dance', {}) * 3)
+  })
+
+  test('비스트부스트·자기과신: 쓰러뜨리면 능력이 오름', () => {
+    mid()
+    const ko = (species: string, ability: string, move: string) => {
+      const p = full(battler(species, 80, [move], { ability }))
+      runTurn(p, full(battler('rattata', 5, ['tackle'])), move, 'tackle')
+      return p.stages
+    }
+    expect(ko('pheromosa', 'beast-boost', 'lunge')).toEqual({ spe: 1 })
+    expect(ko('kartana', 'beast-boost', 'leaf-blade')).toEqual({ atk: 1 })
+    expect(ko('gyarados', 'moxie', 'waterfall')).toEqual({ atk: 1 })
   })
 
   test('길동무: 길동무 상태에서 공격으로 쓰러지면 상대도 쓰러짐', () => {

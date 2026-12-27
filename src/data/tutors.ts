@@ -157,8 +157,16 @@ const VG: Record<number, VgTutors> = {
       'dragon-ascent': { region: 'hoenn-oras', place: '유성의 폭포', gate: '하늘기둥', cost: FREE }, // 에피소드 델타 뒤 전승자 할머니
     },
   },
-  // 썬·문: 궁극 기술·맹세 기술·용성군 무료
-  17: { default: { region: 'alola-sm', place: '알로라지방 기술 가르침', gate: '텐캐럿힐', cost: FREE } }, // 확인필요 (장소)
+  // 썬·문: 모두 무료. 출처: serebii.net (Sun·Moon Move Tutors)
+  17: {
+    default: { region: 'alola-sm', place: '하우올리시티 쇼핑몰', gate: '하우올리시티', cost: FREE },
+    moves: {
+      ...each([...ULTIMATE, ...PLEDGE], { region: 'alola-sm', place: '하우올리시티 쇼핑몰', gate: '하우올리시티', cost: FREE }),
+      'volt-tackle': { region: 'alola-sm', place: '코니코니시티', gate: '아칼라외곽', cost: FREE },
+      ...each(['secret-sword', 'relic-song'], { region: 'alola-sm', place: '하노하노리조트', gate: '하노하노비치', cost: FREE }),
+      ...each(['draco-meteor', 'dragon-ascent'], { region: 'alola-sm', place: '바다민족의 마을 포켓몬센터', gate: '바다민족의 마을', cost: FREE }),
+    },
+  },
   // 울트라썬·울트라문: 섬마다 BP 가르침
   18: {
     default: { region: 'alola-usum', place: '알로라 섬의 기술 가르침', gate: '텐캐럿힐', cost: { bp: 16 } }, // 확인필요 (장소별·비용)

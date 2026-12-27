@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import { FIELD_ENCOUNTER_KO, findStage, REGIONS, stageWeather, type Region, type Stage } from '../data/stages'
+import { FIELD_ENCOUNTER_KO, findStage, REGIONS, stageWeather, stageWeathers, type Region, type Stage } from '../data/stages'
 import { townsOf, type Town } from '../data/towns'
 import { FIELD_MOVE_KO } from '../data/fieldGates'
+import { needMoveText, rideFor, RIDES } from '../data/rides'
 import { DIFFICULTIES, WEATHER_LABELS, type Difficulty } from '../core/battle'
 import { runLabel, TOWN_TRIP_MS, useGameStore } from '../stores/game'
 import { useStageViewStore } from '../stores/stageView'
@@ -15,7 +16,7 @@ import StoryDialog from './StoryDialog.vue'
 import { GET_LABEL } from '../data/special'
 import { dexData } from '../data/dex'
 import { toast } from './toast'
-import { badgeId, gymIndexOfContent, gymsOf, requiredGyms } from '../data/gyms'
+import { badgeId, badgeWord, gymIndexOfContent, gymsOf, gymWord, requiredGyms } from '../data/gyms'
 import PokeSprite from './PokeSprite.vue'
 import { CONTENT_KIND_LABEL, CONTENT_KINDS, CONTENT_NEED_LABEL, contentQuest, contentsOf, type Content } from '../data/contents'
 
@@ -43,6 +44,21 @@ function contentMark(ct: Content): boolean | null {
   if (ct.quest || ct.from) return game.contentDone(region.key, ct)
   if (!ct.get || ct.get.repeat || ct.get.how === 'prize' || ct.get.how === 'restore') return null
   return game.contentDone(region.key, ct)
+}
+/** 이동에 필요한데 없는 것 (비전 기술 이름, 포켓라이드 지방이면 포켓라이드 이름) */
+const missingLabel = (stageId: string): string =>
+  game
+    .fieldMissing(stageId)
+    .map((mv) => {
+      const ride = rideFor(view.region.key, mv)
+      return ride ? RIDES[ride].ko : FIELD_MOVE_KO[mv]
+    })
+    .join('·')
+/** 날씨 표시 설명 (낮·밤이 다르면 나눠서) */
+const weatherTitle = (stageId: string): string => {
+  const [day, night] = [stageWeather(stageId, 'day'), stageWeather(stageId, 'night')]
+  if (day === night) return '이곳에서는 항상 이 날씨로 전투합니다'
+  return `이곳의 날씨 — 낮: ${day ? WEATHER_LABELS[day] : '맑음'} / 밤: ${night ? WEATHER_LABELS[night] : '맑음'}`
 }
 const contentOpen = (ct: Content) => game.stageVisited(view.region.key, ct.gate)
 const showStages = ref(false)
@@ -275,7 +291,7 @@ watch(
             <span class="stage-id">{{ row.stage.id }}</span>
             <span class="name">{{ row.stage.name }}</span>
             <span v-if="row.stage.kind === 'water'" class="tag water">수상</span>
-            <span v-if="stageWeather(row.stage.id)" class="tag weather" title="이곳에서는 항상 이 날씨로 전투합니다">{{ WEATHER_LABELS[stageWeather(row.stage.id)!] }}</span>
+            <span v-if="stageWeathers(row.stage.id).length" class="tag weather" :title="weatherTitle(row.stage.id)">{{ stageWeathers(row.stage.id).map((w) => WEATHER_LABELS[w]).join('·') }}</span>
             <span v-if="game.currentStageId === row.stage.id && !game.townVisit" class="tag here">현재</span>
             <span v-if="game.stageDexDone(row.stage)" class="tag dex" title="출현 포켓몬을 모두 잡았습니다">도감 완성</span>
             <span v-if="game.clearedStages.includes(row.stage.id)" class="tag cleared">클리어</span>
@@ -296,8 +312,8 @@ watch(
             <span
               v-else-if="game.fieldMissing(row.stage.id).length"
               class="tag lock"
-              :title="`${game.fieldMissing(row.stage.id).map((mv) => FIELD_MOVE_KO[mv]).join(' · ')} 아는 파티 포켓몬 필요`"
-              >🔒 {{ game.fieldMissing(row.stage.id).map((mv) => FIELD_MOVE_KO[mv]).join('·') }}</span
+              :title="needMoveText(view.region.key, game.fieldMissing(row.stage.id))"
+              >🔒 {{ missingLabel(row.stage.id) }}</span
             >
             <span v-else-if="!game.clearedStages.includes(row.stage.id) && !game.stageUnlocked(row.stage.id)" class="tag lock">🔒</span>
             <span class="chevron">{{ view.stageId === row.stage.id ? '▴' : '▾' }}</span>
@@ -312,7 +328,7 @@ watch(
       <h3 class="content-title">콘텐츠 <small class="muted">{{ contents.length }}</small></h3>
       <template v-for="g in contentGroups" :key="g.kind">
         <h4 class="content-kind">
-          <span class="tag" :class="`kind-${g.kind}`">{{ CONTENT_KIND_LABEL[g.kind] }}</span>
+          <span class="tag" :class="`kind-${g.kind}`">{{ g.kind === 'gym' ? gymWord(view.region) : CONTENT_KIND_LABEL[g.kind] }}</span>
           <small class="muted" :title="g.all ? '완료한 것 / 완료할 수 있는 것 (경품·안내·준비 중 제외)' : undefined">{{ g.all ? `완료 ${g.done}/${g.all}` : g.items.length }}</small>
         </h4>
         <ul class="list">
@@ -325,7 +341,7 @@ watch(
               <span v-if="!contentOpen(ct)" class="tag lock" :title="`${ct.gate}에 도착하면 열립니다`">🔒</span>
               <span v-else-if="!ct.ready && gymIdx(view.region, ct) < 0" class="tag soon">준비 중</span>
               <template v-if="gymIdx(view.region, ct) >= 0 && contentOpen(ct)">
-                <span v-if="hasGymBadge(view.region, gymIdx(view.region, ct))" class="tag owned">배지</span>
+                <span v-if="hasGymBadge(view.region, gymIdx(view.region, ct))" class="tag owned">{{ badgeWord(view.region) }}</span>
                 <button type="button" class="get" @click="gymFor = { region: view.region, index: gymIdx(view.region, ct) }">도전</button>
               </template>
               <template v-if="ct.ready && ct.quest && contentOpen(ct)">
@@ -409,7 +425,7 @@ watch(
             <span v-if="region.hidden" class="tag hidden">히든</span>
             <span v-if="game.regionLocked(region)" class="tag league" title="앞 지방의 포켓몬 리그를 제패해야 갈 수 있습니다">🔒 리그</span>
             <span v-if="game.leagueCleared.includes(region.key)" class="tag champ" title="이 지방의 포켓몬 리그를 제패했습니다">리그 제패</span>
-            <span v-else-if="badgeCount(region)" class="tag badge" title="리그 도전에 필요한 체육관 배지">배지 {{ badgeCount(region)!.have }}/{{ badgeCount(region)!.all }}</span>
+            <span v-else-if="badgeCount(region)" class="tag badge" :title="`리그 도전에 필요한 ${badgeWord(region)}`">{{ badgeWord(region) }} {{ badgeCount(region)!.have }}/{{ badgeCount(region)!.all }}</span>
             <span v-if="game.regionDexDone(region)" class="tag dex" title="모든 스테이지의 출현 포켓몬을 잡았습니다">도감 완성</span>
             <span v-if="game.regionCleared(region)" class="tag cleared" title="모든 스테이지를 클리어했습니다">전부 클리어</span>
           </div>

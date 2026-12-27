@@ -26,6 +26,14 @@ const STAGE_KO: Record<StageKey | 'hp', string> = {
   eva: '회피율',
 }
 
+/** 능력 변화 표시 (예: "방어 +1", "모든 능력 +1") */
+export function stagesText(stages: Partial<Record<StageKey, number>>): string {
+  const list = Object.entries(stages).filter(([, n]) => n) as [StageKey, number][]
+  const all = (['atk', 'def', 'spa', 'spd', 'spe'] as const).every((k) => stages[k] && stages[k] === stages.atk)
+  if (all) return `모든 능력 ${stages.atk! > 0 ? '+' : ''}${stages.atk}`
+  return list.map(([k, n]) => `${STAGE_KO[k]} ${n > 0 ? '+' : ''}${n}`).join(', ')
+}
+
 /** 부가효과 설명. 없으면 빈 문자열 */
 export function moveEffectText(moveId: string, moveNum: number | string): string {
   if (MOVE_DESC[moveId]) return MOVE_DESC[moveId]

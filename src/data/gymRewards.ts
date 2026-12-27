@@ -51,6 +51,13 @@ const REWARDS: Record<string, Record<string, string>> = {
     norman: 'retaliate', winona: 'roost', 'tate-and-liza': 'calm-mind', wallace: 'waterfall',
   },
 }
+/** 기술머신이 아닌 보상: 지방 key → 관장 id → 아이템 (알로라지방의 시련에서 받는 Z크리스탈) */
+const ITEM_REWARDS: Record<string, Record<string, string>> = {
+  'alola-sm': {
+    ilima: 'normalium', hala: 'fightinium', lana: 'waterium', kiawe: 'firium', mallow: 'grassium', olivia: 'rockium',
+    sophocles: 'electrium', acerola: 'ghostium', nanu: 'darkinium', hapu: 'groundium', 'vast-poni': 'dragonium',
+  },
+}
 REWARDS['johto-c'] = REWARDS['johto-gs']!
 REWARDS['hoenn-e'] = REWARDS['hoenn-rs']!
 REWARDS['sinnoh-pt'] = REWARDS['sinnoh-dp']!
@@ -65,8 +72,10 @@ export function machineOfMove(move: string): string | undefined {
 export const gymRewardMove = (regionKey: string, gym: { id: string; postgame?: boolean }): string | undefined =>
   REWARDS[regionKey]?.[`${gym.postgame ? 'kanto-' : ''}${gym.id}`]
 
-/** 관장의 보상 기술머신 (이 게임에 그 기술머신이 없으면 undefined) */
+/** 관장의 보상 아이템: 기술머신 (이 게임에 그 기술머신이 없으면 undefined) 또는 Z크리스탈 */
 export function gymRewardItem(regionKey: string, gym: { id: string; postgame?: boolean }): string | undefined {
+  const z = ITEM_REWARDS[regionKey]?.[gym.id]
+  if (z) return dexData.value?.items[`${z}-z--held`] ? `${z}-z--held` : undefined
   const move = gymRewardMove(regionKey, gym)
   return move ? machineOfMove(move) : undefined
 }
