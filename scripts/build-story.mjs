@@ -5,7 +5,7 @@
 // - 회복 없이 이어서 싸우므로 조직의 조무래기는 원작의 일부만 넣음 (그곳에 실제로 있는 트레이너)
 // - 라이벌처럼 플레이어의 스타팅에 따라 엔트리가 바뀌면 [물, 풀, 불꽃] 순서 (라이벌이 가진 스타팅의 타입 = 플레이어가 불꽃, 물, 풀)
 // - 합친 지방(적·청·피카츄)은 적·청 엔트리. 다이아몬드·펄 조무래기의 위치는 Bulbapedia 의 장소별 트레이너 표로 확인
-// - 5세대는 원작 데이터에 한국어 이름·개체값이 없어 이름을 직접 적고, 개체값은 GEN5_IV 로 정함
+// - 5세대부터는 원작 데이터에 한국어 이름·개체값이 없어 이름을 직접 적고, 개체값은 GEN5_IV 로 정함
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -316,6 +316,49 @@ const B2W2 = (() => {
   }
 })()
 
+// ---------- 칼로스 ----------
+const XY = (() => {
+  // 라이벌은 세레나로 고정 (원작: 주인공이 남자면 세레나, 여자면 칼름. 엔트리는 같음).
+  // 자료의 _1·_2·_3 = 주인공이 개구마르·도치마론·푸호꼬를 고름 → [물, 풀, 불꽃] = 주인공이 [불꽃, 물, 풀]
+  const serena = (page) => [t('라이벌', '세레나', ...[3, 1, 2].map((i) => `${page}_${i}`))]
+  // 사나는 라이벌과 반대로 주인공에게 약한 타입의 스타팅을 고름 → 주인공이 [불꽃, 물, 풀] 이면 [풀, 불꽃, 물]
+  const shauna = (...ids) => t('포켓몬 트레이너', '사나', ...ids)
+  const friend = (name, id) => t('포켓몬 트레이너', name, id)
+  const flare = (page, ...ns) => grunts('플레어단', ...ns.map((n) => `${page}_${n}`))
+  const p = (id, name, title = '플레어단') => t(title, name, id)
+  return {
+    'shauna-1': [shauna('AQUACORDETOWN_2', 'AQUACORDETOWN_3', 'AQUACORDETOWN_1')],
+    sycamore: [
+      custom('포켓몬박사', '플라타느박사', ['bulbasaur', 'charmander', 'squirtle'].map((species) => ({ species, level: 10, iv: 20 }))),
+    ],
+    'tierno-1': [friend('티에르노', 'ROUTE5_1')],
+    'friends-1': [friend('티에르노', 'ROUTE7_1'), friend('트로바', 'ROUTE7_2')],
+    'glittering-cave': flare('GLITTERINGCAVE', 1, 2, 3, 4),
+    'route-10': flare('ROUTE10', 1, 2, 3),
+    'korrina-1': [p('GEOSENGETOWN_1', '코르니', '체육관 관장')],
+    'rival-1': serena('TOWEROFMASTERY'),
+    'mega-ring': [p('TOWEROFMASTERY_7', '코르니', '메가진화 계승자')],
+    'rival-2': serena('COUMARINECITY'),
+    'power-plant-pass': flare('ROUTE13', 1),
+    'power-plant': [...flare('KALOSPOWERPLANT', 2, 6), t('플레어단', '간부', 'KALOSPOWERPLANT_9'), p('KALOSPOWERPLANT_10', '아케비')],
+    'rival-3': serena('ROUTE14'),
+    'ball-factory': [...flare('POKEBALLFACTORY', 1, 3), t('플레어단', '간부', 'POKEBALLFACTORY_5'), p('POKEBALLFACTORY_6', '코레아'), p('POKEBALLFACTORY_7', '바라')],
+    'frost-cavern': [...flare('FROSTCAVERN', 1), p('FROSTCAVERN_2', '모미지')],
+    'rival-4': serena('ANISTARCITY'),
+    'flare-cafe': [...flare('FLARECAFE', 1, 2), p('LYSANDRELABS_1', '플라드리')],
+    'lysandre-labs': [p('LYSANDRELABS_3', '아케비'), p('LYSANDRELABS_11', '코레아'), p('LYSANDRELABS_12', '바라'), p('LYSANDRELABS_13', '모미지'), p('LYSANDRELABS_14', '크세로시키')],
+    'flare-hq': [...flare('GEOSENGETOWN', 2), p('TEAMFLAREHQ_1', '플라드리'), t('플레어단', '간부', 'TEAMFLAREHQ_4'), t('플레어단', '간부', 'TEAMFLAREHQ_10')],
+    lysandre: [p('TEAMFLAREHQ_12', '플라드리', '플레어단 보스')],
+    'sycamore-2': [p('COURIWAYTOWN_1', '플라타느박사', '포켓몬박사')],
+    'friends-2': [shauna('ROUTE19_2', 'ROUTE19_3', 'ROUTE19_1'), friend('티에르노', 'ROUTE19_4'), friend('트로바', 'ROUTE19_5')],
+    'rival-5': serena('VICTORYROAD'),
+    // 엔딩 후
+    az: [friend('AZ', 'AZ_1')],
+    'rival-6': serena('KILOUDECITY'),
+    essentia: [1, 2, 3, 4].map((n) => friend('에스프리', `LOOKER_${n}`)),
+  }
+})()
+
 const STORY = {
   'kanto-rby': ['red-blue', RBY],
   'johto-gs': ['gold-silver', GSC(false)],
@@ -328,12 +371,14 @@ const STORY = {
   'johto-hgss': ['heartgold-soulsilver', HGSS],
   'unova-bw': ['black-white', BW],
   'unova-b2w2': ['black-2-white-2', B2W2],
+  'kalos-xy': ['x-y', XY],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-gyms.mjs 와 같음) */
 const ivOf = (tr, m) => (m.iv != null ? m.iv : tr.dv ? Math.min(31, Math.round((tr.dv.reduce((a, b) => a + b, 0) / tr.dv.length) * 2)) : 0)
-/** 5세대 개체값 (자료가 없어 정한 값): 조무래기 0, 라이벌 20, 그 밖의 이름 있는 트레이너 30 */
-const GEN5_IV = (x) => (x.name === '조무래기' ? 0 : x.title === '라이벌' ? 20 : 30)
+/** 5세대부터의 개체값 (자료가 없어 정한 값): 조무래기 0, 라이벌과 함께 여행하는 친구 20, 그 밖의 이름 있는 트레이너 30 */
+const FRIENDS = new Set(['사나', '티에르노', '트로바'])
+const GEN5_IV = (x) => (x.name === '조무래기' ? 0 : x.title === '라이벌' || FRIENDS.has(x.name) ? 20 : 30)
 function mon(tr, m, iv) {
   const out = { species: m.species, level: m.level, iv: iv ?? ivOf(tr, m) }
   if (m.moves?.length) out.moves = m.moves
@@ -360,7 +405,7 @@ for (const [key, [file, events]] of Object.entries(STORY)) {
       const name = x.name ?? trs[0].nameKo
       const title = x.title ?? trs[0].classKo
       if (!name || !title) throw new Error(`${key} ${id}: ${trs[0].id} 이름 없음 (${trs[0].name}, ${trs[0].class})`)
-      return { id: `${id}-${i}`, name, title, champion: false, variants: trs.map((tr) => tr.team.map((m) => mon(tr, m, data.gen === 5 ? GEN5_IV(x) : undefined))) }
+      return { id: `${id}-${i}`, name, title, champion: false, variants: trs.map((tr) => tr.team.map((m) => mon(tr, m, data.gen >= 5 ? GEN5_IV(x) : undefined))) }
     })
   }
 }

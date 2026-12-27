@@ -4948,5 +4948,299 @@
     ]
    ]
   }
+ ],
+ "kalos-xy": [
+  {
+   "id": "ELITEFOUR_1",
+   "name": "파키라",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "pyroar-male",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "hyper-voice",
+       "noble-roar",
+       "flamethrower",
+       "wild-charge"
+      ]
+     },
+     {
+      "species": "torkoal",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "curse",
+       "flame-wheel",
+       "stone-edge",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "chandelure",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "flamethrower",
+       "confuse-ray",
+       "confide",
+       "shadow-ball"
+      ]
+     },
+     {
+      "species": "talonflame",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "quick-attack",
+       "brave-bird",
+       "flare-blitz",
+       "flail"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_4",
+   "name": "즈미",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "clawitzer",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "dragon-pulse",
+       "water-pulse",
+       "aura-sphere",
+       "dark-pulse"
+      ]
+     },
+     {
+      "species": "starmie",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "light-screen",
+       "surf",
+       "dazzling-gleam"
+      ]
+     },
+     {
+      "species": "gyarados",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "waterfall",
+       "ice-fang",
+       "dragon-dance",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "barbaracle",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "stone-edge",
+       "razor-shell",
+       "cross-chop",
+       "x-scissor"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_2",
+   "name": "간피",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "klefki",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "spikes",
+       "torment",
+       "dazzling-gleam",
+       "flash-cannon"
+      ]
+     },
+     {
+      "species": "probopass",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "power-gem",
+       "earth-power",
+       "flash-cannon",
+       "discharge"
+      ]
+     },
+     {
+      "species": "scizor",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "x-scissor",
+       "iron-head",
+       "bullet-punch",
+       "night-slash"
+      ]
+     },
+     {
+      "species": "aegislash-shield",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "sacred-sword",
+       "iron-head",
+       "shadow-claw"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_3",
+   "name": "드라세나",
+   "title": "사천왕",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "dragalge",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "sludge-bomb",
+       "surf",
+       "thunderbolt",
+       "dragon-pulse"
+      ]
+     },
+     {
+      "species": "altaria",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "dragon-pulse",
+       "moonblast",
+       "sing",
+       "cotton-guard"
+      ]
+     },
+     {
+      "species": "druddigon",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "dragon-tail",
+       "revenge",
+       "retaliate",
+       "chip-away"
+      ]
+     },
+     {
+      "species": "noivern",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "flamethrower",
+       "boomburst",
+       "air-slash",
+       "dragon-pulse"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ELITEFOUR_5",
+   "name": "카르네",
+   "title": "챔피언",
+   "champion": true,
+   "variants": [
+    [
+     {
+      "species": "hawlucha",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "poison-jab",
+       "flying-press",
+       "swords-dance",
+       "x-scissor"
+      ]
+     },
+     {
+      "species": "tyrantrum",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "head-smash",
+       "dragon-claw",
+       "earthquake",
+       "crunch"
+      ]
+     },
+     {
+      "species": "aurorus",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "thunder",
+       "blizzard",
+       "reflect",
+       "light-screen"
+      ]
+     },
+     {
+      "species": "gourgeist-average",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "trick-or-treat",
+       "phantom-force",
+       "seed-bomb",
+       "shadow-sneak"
+      ]
+     },
+     {
+      "species": "goodra",
+      "level": 66,
+      "iv": 30,
+      "moves": [
+       "focus-blast",
+       "dragon-pulse",
+       "fire-blast",
+       "muddy-water"
+      ]
+     },
+     {
+      "species": "gardevoir",
+      "level": 68,
+      "iv": 30,
+      "moves": [
+       "thunderbolt",
+       "moonblast",
+       "psychic",
+       "shadow-ball"
+      ],
+      "item": "gardevoirite"
+     }
+    ]
+   ]
+  }
  ]
 }

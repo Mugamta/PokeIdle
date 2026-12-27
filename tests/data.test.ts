@@ -14,6 +14,9 @@ import { wildMoveset } from '../src/core/battle'
 import { GIMMICKS } from '../src/core/gimmicks'
 import { regionOfGimmick } from '../src/data/stages'
 import { tutorTableProblems } from '../src/data/tutors'
+import { machineMovesOf, machinePlacesOf } from '../src/data/fieldGates'
+import { regionPlayable } from '../src/data/league'
+import { townsOf } from '../src/data/towns'
 
 beforeAll(loadAllData)
 
@@ -192,5 +195,23 @@ describe('상점', () => {
 describe('기술가르침 표', () => {
   test('지방 key·도착 판정 스테이지 이름이 실제로 있음', () => {
     expect(tutorTableProblems()).toEqual([])
+  })
+})
+
+describe('기술머신을 얻는 곳', () => {
+  test('장소가 그 지방의 스테이지·마을이고, 그 작품의 기술머신임', () => {
+    const problems: string[] = []
+    for (const r of REGIONS) {
+      const places = new Set([...r.stages.map((s) => s.place), ...townsOf(r).map((t) => t.name)])
+      const machines = new Set(machineMovesOf(r.key))
+      const list = Object.entries(machinePlacesOf(r.key))
+      for (const [move, at] of list) {
+        if (!machines.has(move)) problems.push(`${r.key} ${move}: 기술머신이 아님`)
+        for (const p of at) if (!places.has(p)) problems.push(`${r.key} ${move}: ${p} 없음`)
+      }
+      // 플레이할 수 있는 지방은 절반 넘게 장소가 있음 (나머지는 체육관·배틀시설 상품)
+      if (regionPlayable(r)) expect(list.length, r.key).toBeGreaterThan(machines.size / 2)
+    }
+    expect(problems).toEqual([])
   })
 })

@@ -8,7 +8,7 @@ import type { Gimmick } from '../core/gimmicks'
 import type { Weather } from '../core/battle'
 import { ENCOUNTERS, type EncounterSet } from './encounters'
 import { KANTO_JOHTO_MAP, KANTO_MAP } from './maps/kantoJohto'
-import { LEGACY_REGIONS, LEGACY_RENAMES, LEGACY_V1, LEGACY_V2, LEGACY_V3, LEGACY_V4, LEGACY_V5 } from './legacyStages'
+import { LEGACY_REGIONS, LEGACY_RENAMES, LEGACY_V1, LEGACY_V2, LEGACY_V3, LEGACY_V4, LEGACY_V5, LEGACY_V6 } from './legacyStages'
 import type { RegionMap } from './maps/types'
 
 /** 이전 저장 데이터의 스테이지 이름 → 지금 이름 ("Kindle Road (수상)" → "저녁 노을 길 (수상)") */
@@ -139,24 +139,6 @@ const SINNOH = [
   '귀혼동굴',
   '하드마운틴',
 ]
-const KALOS = [
-  ...routes(2),
-  '백단숲',
-  ...routes(3, 22, 4, 5, 6, 7),
-  '땅이음의 동굴',
-  ...routes(8, 9),
-  '반짝임의 동굴',
-  ...routes(10, 11),
-  '비춤의 동굴',
-  ...routes(12),
-  '아쥐르만',
-  ...routes(13, 14, 15, 16),
-  '프로스트케이브',
-  ...routes(17, 18),
-  '끝의 동굴',
-  ...routes(19, 20, 21),
-  '챔피언로드',
-]
 const ALOLA = [
   ...routes(1, 2),
   '우거진 동굴',
@@ -259,7 +241,7 @@ const RAW: {
   { key: 'johto-hgss', gens: [4], name: '성도지방', version: '하트골드·소울실버', map: KANTO_JOHTO_MAP },
   { key: 'unova-bw', gens: [5], name: '하나지방', version: '블랙·화이트' },
   { key: 'unova-b2w2', gens: [5], name: '하나지방', version: '블랙2·화이트2' },
-  { key: 'kalos-xy', gens: [6], name: '칼로스지방', version: 'X·Y', unlocks: 'mega', stages: KALOS },
+  { key: 'kalos-xy', gens: [6], name: '칼로스지방', version: 'X·Y', unlocks: 'mega' },
   { key: 'hoenn-oras', gens: [6], name: '호연지방', version: '오메가루비·알파사파이어', unlocks: 'mega', stages: HOENN },
   { key: 'alola-sm', gens: [7], name: '알로라지방', version: '썬·문', unlocks: 'z', stages: ALOLA },
   { key: 'alola-usum', gens: [7], name: '알로라지방', version: '울트라썬·울트라문', unlocks: 'z', stages: ALOLA },
@@ -356,13 +338,14 @@ const stagesOfBase = (key: string, name: string | undefined) =>
  * - stageOrder 1·2 (지방을 작품별로 나누기 전): 관동·성도는 이름이 같은 스테이지로
  *   (관동 → 적·녹·청·피카츄, 성도 → 금·은), 나머지 지방은 해당 지방의 첫 스테이지로
  * - stageOrder 3·4 (버전별 / 구역·조우 방법별 분리 전): 그 스테이지에서 나뉜 스테이지들로 (base 가 같음)
- * - stageOrder 3~5 의 하나지방 (출현 데이터가 없어 장소 이름만 있던 때): 그 장소의 스테이지들로
+ * - stageOrder 3~5 의 하나지방·3~6 의 칼로스지방 (출현 데이터가 없어 장소 이름만 있던 때): 그 장소의 스테이지들로
  */
 export function migrateLegacyStageId(oldId: string, stageOrder: number): string[] {
   const [r, n] = oldId.split('-').map(Number) as [number, number]
   if (stageOrder >= 3) {
     const key = REGIONS[r - 1]?.key
-    const names = key ? (({ 3: LEGACY_V3, 4: LEGACY_V4 } as Record<number, typeof LEGACY_V3>)[stageOrder]?.[key] ?? LEGACY_V5[key]) : undefined
+    const byOrder: Record<number, typeof LEGACY_V3> = { 3: LEGACY_V3, 4: LEGACY_V4 }
+    const names = key ? (byOrder[stageOrder]?.[key] ?? (stageOrder <= 5 ? LEGACY_V5[key] : undefined) ?? LEGACY_V6[key]) : undefined
     if (!key || !names) return [oldId]
     const hit = stagesOfBase(key, renameLegacy(names[n - 1]))
     return hit.length ? hit : [REGIONS[r - 1]!.stages[0]?.id ?? oldId]
@@ -403,9 +386,9 @@ export function regionsOfGen(gen: number): Region[] {
 export type Terrain = 'grass' | 'forest' | 'cave' | 'ice' | 'volcano' | 'building' | 'sand' | 'water'
 
 const TERRAIN_RULES: [Terrain, RegExp][] = [
-  ['ice', /얼음|빙|동토|Icefall|쌍둥이섬|냉동컨테이너/],
+  ['ice', /얼음|빙|동토|Icefall|쌍둥이섬|냉동컨테이너|프로스트/],
   ['volcano', /불꽃샛길|하드마운틴|Mt\. Ember|리버스마운틴/],
-  ['building', /탑|타워|저택|발전소|제철소|게이트|양옥집|하늘기둥|신전|기둥|Pillar|버려진배|고대의 성|하우스|콤비나트|하수도|도개교|래버러토리|원더브리지/],
+  ['building', /탑|타워|저택|발전소|제철소|게이트|양옥집|하늘기둥|신전|기둥|Pillar|버려진배|고대의 성|하우스|콤비나트|하수도|도개교|래버러토리|원더브리지|호텔/],
   [
     'cave',
     /동굴|터널|굴|지하도|탄갱|우물|(?<!풍요의 )사당|챔피언로드|태엽산|해변동혈|고대샛길|야콘로드|땅밑유적|의 방|길잡이의 공간|자이언트홀|달맞이산|은빛산|절구산|천관산(?! 기슭)|유성의 폭포|소용돌이섬|알프의 유적(?! \(바깥\))|Cave|미혹(?!의 숲)|귀혼|신수유적|강철섬/,
@@ -439,6 +422,7 @@ const FIELD_WEATHER: Record<string, Record<string, Weather>> = {
   'sinnoh-pt': SINNOH_WEATHER,
   'unova-bw': { '4번도로': 'sand', 리조트데저트: 'sand' },
   'unova-b2w2': { 리조트데저트: 'sand' },
+  'kalos-xy': { '17번도로': 'hail' }, // 늘 눈보라가 치는 길
 }
 
 /** 스테이지의 필드 날씨 (없으면 null) */

@@ -5,11 +5,12 @@ import type { GetHow } from './contents'
 export const MYTHICALS: ReadonlySet<string> = new Set([
   'mew', 'celebi', 'jirachi', 'deoxys-normal', 'phione', 'manaphy', 'darkrai', 'shaymin-land', 'arceus',
   'victini', 'keldeo-ordinary', 'meloetta-aria', 'genesect',
+  'diancie', 'hoopa', 'volcanion',
 ])
 
-/** 1~5세대 전설·환상의 포켓몬 전국도감 번호 (배틀타워에 나오지 않음) */
+/** 1~6세대 전설·환상의 포켓몬 전국도감 번호 (배틀타워에 나오지 않음) */
 const LEGEND_RANGES: [number, number][] = [
-  [144, 146], [150, 151], [243, 245], [249, 251], [377, 386], [480, 494], [638, 649],
+  [144, 146], [150, 151], [243, 245], [249, 251], [377, 386], [480, 494], [638, 649], [716, 721],
 ]
 export const isLegendNum = (num: number): boolean => LEGEND_RANGES.some(([a, b]) => num >= a && num <= b)
 
@@ -17,6 +18,14 @@ export const isLegendNum = (num: number): boolean => LEGEND_RANGES.some(([a, b])
 export const ROAM_RATE = 0.02
 /** 쓰러뜨린 특별 포켓몬이 다시 나타날 때까지 */
 export const SPECIAL_WAIT_MS = 10 * 60_000
+
+/** 꿀나무에 꿀을 바른 뒤 포켓몬이 모여들 때까지 (원작 6시간) */
+export const HONEY_WAIT_MS = 10 * 60_000
+/** 꿀나무에 모인 포켓몬 고르기 */
+export function rollHoney<T extends { rate?: number }>(mons: T[]): T {
+  let r = Math.random() * mons.reduce((a, m) => a + (m.rate ?? 0), 0)
+  return mons.find((m) => (r -= m.rate ?? 0) < 0) ?? mons[0]!
+}
 
 /** 얻는 방법별 버튼·완료 표시 */
 export const GET_LABEL: Record<GetHow, { act: string; done: string }> = {
@@ -27,11 +36,13 @@ export const GET_LABEL: Record<GetHow, { act: string; done: string }> = {
   trade: { act: '교환', done: '교환함' },
   fossil: { act: '받기', done: '받음' },
   restore: { act: '복원', done: '' },
+  honey: { act: '보기', done: '' },
 }
 
 /** 화석 도구 (포켓몬으로 복원하는 데 쓰므로 팔 수 없음) */
 export const FOSSIL_ITEMS: ReadonlySet<string> = new Set([
   'helix-fossil', 'dome-fossil', 'old-amber', 'root-fossil', 'claw-fossil', 'skull-fossil', 'armor-fossil', 'cover-fossil', 'plume-fossil',
+  'jaw-fossil', 'sail-fossil',
 ])
 
 /** 게임코너에서 파는 코인 [개수, 가격] (원작 가격) */

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// 콘텐츠의 포켓몬 창: 전설·특별 포켓몬 도전, 떠돌이, 선물, 게임코너 경품, 게임 내 교환, 화석
+// 콘텐츠의 포켓몬 창: 전설·특별 포켓몬 도전, 떠돌이, 선물, 게임코너 경품, 게임 내 교환, 화석, 꿀나무
 import { computed, onUnmounted, ref } from 'vue'
 import { josa, speciesOf } from '../core/battle'
 import { contentGet, obtainKey, type ContentMon } from '../data/contents'
 import { dexData } from '../data/dex'
 import { SHOP_ITEMS } from '../data/shop'
-import { COIN_PACKS, GET_LABEL, ROAM_RATE, SPECIAL_WAIT_MS } from '../data/special'
+import { COIN_PACKS, GET_LABEL, HONEY_WAIT_MS, ROAM_RATE, SPECIAL_WAIT_MS } from '../data/special'
 import type { Region } from '../data/stages'
 import { useGameStore } from '../stores/game'
 import ItemIcon from './ItemIcon.vue'
@@ -64,6 +64,21 @@ function act(mon: ContentMon) {
   else if (random.value) toast(born ? `알에서 ${josa(ko(born), '이', '가')} 태어났습니다` : '알에서 포켓몬이 태어났습니다')
   else toast(`${josa(ko(mon.p), '을', '를')} 얻었습니다`)
 }
+/** 꿀나무: 꿀을 발랐는지, 포켓몬이 모였는지 */
+const honeyLeft = computed(() => (now.value, game.honeyLeft(props.region.key)))
+const honeyLabel = computed(() => {
+  const s = Math.ceil((honeyLeft.value ?? 0) / 1000)
+  return s ? `${Math.floor(s / 60)}분 ${s % 60}초 뒤에 모여듭니다` : '나무가 흔들립니다!'
+})
+function honey() {
+  if (honeyLeft.value == null) {
+    if (game.spreadHoney(props.region.key)) now.value = Date.now()
+    return
+  }
+  if (!game.checkHoney(props.region.key, manual.value)) return
+  activeTab.value = 'battle'
+  emit('close')
+}
 function buyCoins(i: number) {
   if (game.buyCoins(props.region.key, props.id, i)) toast(`코인 ${COIN_PACKS[i]![0]}개를 샀습니다`)
 }
@@ -75,7 +90,11 @@ function buyCoins(i: number) {
       <strong class="title">{{ ct.name }}</strong>
       <p class="muted">📍 {{ ct.place }}<br v-if="ct.desc" />{{ ct.desc }}</p>
       <p v-if="how === 'battle'" class="muted">
-        그곳으로 가서 한 마리와 싸웁니다. 잡으면 다시 나타나지 않고, 쓰러뜨리면 {{ SPECIAL_WAIT_MS / 60_000 }}분 뒤에 다시 나타납니다. 끝나면 원래 있던 곳으로 돌아옵니다.
+        그곳으로 가서 한 마리와 싸웁니다.
+        {{ ct.get.repeat ? '잡거나 쓰러뜨리면' : '잡으면 다시 나타나지 않고, 쓰러뜨리면' }} {{ SPECIAL_WAIT_MS / 60_000 }}분 뒤에 다시 나타납니다. 끝나면 원래 있던 곳으로 돌아옵니다.
+      </p>
+      <p v-else-if="how === 'honey'" class="muted">
+        꿀을 바르고 {{ HONEY_WAIT_MS / 60_000 }}분이 지나면 아래 포켓몬 중 한 마리가 모여듭니다. 싸우고 나면 꿀은 없어지므로 다시 발라야 합니다.
       </p>
       <p v-else-if="how === 'roam'" class="muted">
         이 지방에서 야생 포켓몬을 만날 때마다 {{ ROAM_RATE * 100 }}% 확률로 대신 나타납니다. 잡을 때까지 계속 떠돌아다닙니다.
@@ -94,6 +113,12 @@ function buyCoins(i: number) {
       </template>
 
       <p v-if="lock" class="note">🔒 {{ lock }}</p>
+      <div v-else-if="how === 'honey'" class="egg honey" :class="{ ready: honeyLeft === 0 }">
+        <span class="hstate">{{ honeyLeft == null ? `꿀 ${ct.get.money}원 · 소지금 ${game.money.toLocaleString()}원` : honeyLabel }}</span>
+        <button type="button" class="go" :disabled="honeyLeft == null ? game.money < ct.get.money! : honeyLeft > 0 || !!blocked" @click="honey">
+          {{ honeyLeft == null ? '꿀 바르기' : '확인하기' }}
+        </button>
+      </div>
 
       <div v-if="random" class="egg">
         <span class="mons"><PokeSprite v-for="r in rows" :key="r.mon.p" :species="r.mon.p" :size="36" lazy /></span>
@@ -105,22 +130,23 @@ function buyCoins(i: number) {
           <PokeSprite :species="r.mon.p" :size="44" lazy />
           <div class="info">
             <span>
-              {{ ko(r.mon.p) }} <small v-if="r.mon.lv" class="muted">Lv.{{ r.mon.lv }}</small>
+              {{ ko(r.mon.p) }} <small v-if="r.mon.lv" class="muted">Lv.{{ r.mon.lv }}<template v-if="r.mon.lvMax">~{{ r.mon.lvMax }}</template></small>
               <span v-if="game.caught.includes(r.mon.p)" class="caught" title="도감에 등록된 포켓몬">●</span>
             </span>
             <small v-if="r.mon.give" class="muted">{{ ko(r.mon.give) }} → {{ ko(r.mon.p) }}</small>
             <small v-else-if="r.mon.coin" class="muted">코인 {{ r.mon.coin.toLocaleString() }}개</small>
             <small v-else-if="r.mon.item" class="muted item"><ItemIcon :id="r.mon.item" :size="16" /> {{ itemKo(r.mon.item) }} ×{{ game.items[r.mon.item] ?? 0 }}</small>
-            <small v-else-if="ct.get.money" class="muted">{{ ct.get.money.toLocaleString() }}원</small>
-            <small v-if="!lock && !r.done && r.reason && (how !== 'roam' || r.waiting)" class="why">{{ r.reason }}</small>
+            <small v-else-if="ct.get.money && how !== 'honey'" class="muted">{{ ct.get.money.toLocaleString() }}원</small>
+            <small v-if="!lock && !r.done && r.reason && how !== 'honey' && (how !== 'roam' || r.waiting)" class="why">{{ r.reason }}</small>
           </div>
           <span v-if="r.done" class="tag">{{ GET_LABEL[how].done }}</span>
           <span v-else-if="how === 'roam'" class="tag roam">{{ lock ? '🔒' : r.waiting ? '숨음' : '배회 중' }}</span>
+          <span v-else-if="how === 'honey'" class="muted">{{ Math.round(r.mon.rate! * 10) / 10 }}%</span>
           <button v-else type="button" class="go" :disabled="!!r.reason || !!blocked" @click="act(r.mon)">{{ GET_LABEL[how].act === '교환소' ? '교환' : GET_LABEL[how].act }}</button>
         </li>
       </ul>
 
-      <template v-if="how === 'battle' && !lock">
+      <template v-if="(how === 'battle' || (how === 'honey' && honeyLeft != null)) && !lock">
         <p class="balls">
           <template v-if="balls.length">가진 볼: <span v-for="b in balls" :key="b.id" class="ball"><ItemIcon :id="b.id" :size="16" />×{{ game.items[b.id] }}</span></template>
           <template v-else>⚠ 가진 몬스터볼이 없습니다. 상점에서 사 오세요.</template>
@@ -219,6 +245,13 @@ p.muted {
 }
 .egg {
   margin-top: 10px;
+}
+.honey.ready {
+  background: #4a3f1a;
+}
+.hstate {
+  flex: 1;
+  font-size: 13px;
 }
 .mons {
   flex: 1;

@@ -5,8 +5,8 @@
 // - stages: 스토리 진행 순서. [스테이지 이름, PokeAPI location slug(들)]
 //   한국어 이름이 없는 장소(한국 미발매 작품 전용 장소)는 영문판 이름 그대로
 //   `// 확인필요` = 공식 한국어 표기 확인 안 됨
-// - 출현 데이터를 넣은 1~5세대 작품만 여기서 정의. 나머지 지방은 src/data/stages.ts 에서 이름만 나열
-//   (PokeAPI에는 6세대 이후 데이터도 일부 있음: docs/TODO.md 참고)
+// - 출현 데이터를 넣은 1~5세대와 X·Y만 여기서 정의. 나머지 지방은 src/data/stages.ts 에서 이름만 나열
+//   (PokeAPI에 있는 그 밖의 6세대 이후 데이터는 docs/TODO.md 참고)
 
 const r = (n) => [`${n}번도로`, n >= 19 && n <= 21 ? `kanto-sea-route-${n}` : `kanto-route-${n}`]
 const kr = (...ns) => ns.map(r)
@@ -311,10 +311,45 @@ const UNOVA_B2W2_POST = [
   ['자연보호구역', 'nature-sanctuary'],
 ]
 
+// ---------- 칼로스 (X·Y) ----------
+const xr = (...ns) => ns.map((n) => [`${n}번도로`, `kalos-route-${n}`])
+const KALOS = [
+  ...xr(2),
+  ['백단숲', 'santalune-forest'],
+  ...xr(3, 22, 4, 5, 6),
+  ['파르팽 궁전', 'parfum-palace'],
+  ...xr(7),
+  ['땅이음의 동굴', 'connecting-cave'],
+  ...xr(8),
+  ['가라마을', 'ambrette-town'],
+  ...xr(9),
+  ['반짝임의 동굴', 'glittering-cave'],
+  ['삼채시티', 'cyllage-city'],
+  ...xr(10, 11),
+  ['비춤의 동굴', 'reflection-cave'],
+  ['사라시티', 'shalour-city'],
+  ...xr(12),
+  ['아쥐르만', 'azure-bay'],
+  ...xr(13, 14),
+  ['후늬시티', 'laverre-city'],
+  ...xr(15),
+  ['황폐해진 호텔', 'lost-hotel'],
+  ...xr(16),
+  ['프로스트케이브', 'frost-cavern'],
+  ...xr(17, 18),
+  ['끝의 동굴', 'terminus-cave'],
+  ['배롱마을', 'couriway-town'],
+  ...xr(19, 20),
+  ['포켓몬마을', 'pokemon-village'],
+  ...xr(21),
+  ['챔피언로드', 'kalos-victory-road'],
+]
+const KALOS_POST = [['프렌드사파리', 'friend-safari']]
+
 /**
  * key: 지방 key (src/data/stages.ts 와 같아야 함)
  * versions: PokeAPI version (출현표를 섞을 버전), vg: 야생 포켓몬 기술 배치 기준 버전 그룹
- * byLevel: 짙은 풀숲·엔딩 후 레벨인 구역을 레벨이 맞는 자리로 옮김 (5세대)
+ * byLevel: 짙은 풀숲·엔딩 후 레벨인 구역을 레벨이 맞는 자리로 옮김. 고정 심볼은 모두 콘텐츠 목록에 있어 출현표를 나눌 때 보지 않음 (5세대부터)
  */
 export const GROUPS = [
   { key: 'kanto-rby', versions: ['red', 'blue', 'yellow'], vg: 'red-blue', stages: [...KANTO_MAIN, CERULEAN_CAVE] },
@@ -331,4 +366,5 @@ export const GROUPS = [
   { key: 'johto-hgss', versions: ['heartgold', 'soulsilver'], vg: 'heartgold-soulsilver', stages: johto({ hgss: true }) },
   { key: 'unova-bw', versions: ['black', 'white'], vg: 'black-white', byLevel: true, stages: [...UNOVA_BW, ...UNOVA_BW_POST] },
   { key: 'unova-b2w2', versions: ['black-2', 'white-2'], vg: 'black-2-white-2', byLevel: true, stages: [...UNOVA_B2W2, ...UNOVA_B2W2_POST] },
+  { key: 'kalos-xy', versions: ['x', 'y'], vg: 'x-y', byLevel: true, stages: [...KALOS, ...KALOS_POST] },
 ]

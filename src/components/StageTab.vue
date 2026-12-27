@@ -149,12 +149,18 @@ function questState(ct: Content): { done: boolean; lock: string; act: string } {
     act: q.battle ? (done ? '재도전' : '도전') : done ? '보기' : ct.kind === 'item' ? '받기' : '진행',
   }
 }
-/** 콘텐츠 항목의 상태 (얻는 포켓몬이 있는 것) */
-function getState(ct: Content): { done: boolean; lock: string; roaming: boolean } {
+/** 콘텐츠 항목의 상태 (얻는 포켓몬이 있는 것). honey = 꿀나무에 포켓몬이 모이기까지 남은 시간 표시 */
+function getState(ct: Content): { done: boolean; lock: string; roaming: boolean; honey?: string } {
   const key = view.region.key
   const done = game.contentDone(key, ct)
   const lock = done ? '' : (now.value, game.contentLockReason(key, ct.get!.id))
-  return { done, lock, roaming: !done && !lock && ct.get!.how === 'roam' }
+  const left = ct.get!.how === 'honey' && !lock ? game.honeyLeft(key) : null
+  return {
+    done,
+    lock,
+    roaming: !done && !lock && ct.get!.how === 'roam',
+    ...(left != null && { honey: left ? `⏳ ${Math.ceil(left / 60_000)}분` : '흔들림!' }),
+  }
 }
 const digLock = computed(() => (now.value, game.digLockReason(view.region.key)))
 function dig() {
@@ -337,6 +343,7 @@ watch(
                 <template v-else>
                   <span v-if="getState(ct).lock" class="tag lock" :title="getState(ct).lock">🔒</span>
                   <span v-else-if="getState(ct).roaming" class="tag roam">배회 중</span>
+                  <span v-else-if="getState(ct).honey" class="tag roam" title="꿀을 바른 꿀나무">{{ getState(ct).honey }}</span>
                   <button type="button" class="get" :class="{ dim: !!getState(ct).lock }" @click="monsFor = { region: view.region, id: ct.get.id }">{{ GET_LABEL[ct.get.how].act }}</button>
                 </template>
               </template>

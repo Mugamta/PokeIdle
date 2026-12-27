@@ -69,6 +69,8 @@ const hm = (move: HmMove, at: { town: string } | { stage: string }, npc: string,
   ...(note && { note }),
 })
 
+const bike = (town: string, gate: string, note?: string): KeyItemGift => ({ item: 'bicycle', town, npc: '자전거가게', gate, ...(note && { note }) })
+
 const KANTO: KeyItemGift[] = [
   { item: 'bicycle', town: '블루시티', npc: '자전거가게', gate: '6번도로', note: '원작: 갈색시티 포켓몬 팬클럽의 자전거 교환권 필요' },
   { item: 'old-rod', town: '갈색시티', npc: '낚시꾼의 집', gate: '6번도로' },
@@ -155,8 +157,20 @@ const UNOVA_B2W2: KeyItemGift[] = [
   { item: 'super-rod', town: '마름꽃마을', npc: '주박사의 아버지', gate: '1번도로', note: '원작: 엔딩 후' },
 ]
 
-// 6세대 이후: 출현 데이터가 없어 낚싯대는 쓸 곳이 없으므로 자전거만
-const bike = (town: string, gate: string, note?: string): KeyItemGift => ({ item: 'bicycle', town, npc: '자전거가게', gate, ...(note && { note }) })
+// 칼로스. 출처: serebii.net (X·Y TM/HM, Items). 바위깨기는 기술머신94
+const KALOS_XY: KeyItemGift[] = [
+  hm('cut', { stage: '6번도로' }, '파르팽 궁전의 미로 정원', '6번도로'),
+  { item: 'old-rod', town: '가라마을', npc: '수족관의 낚시꾼', gate: '땅이음의 동굴' },
+  hm('rock-smash', { town: '가라마을' }, '마을 사람', '땅이음의 동굴', '원작: 기술머신94로 받음 · 이 게임에서는 비전머신으로 받음'),
+  bike('삼채시티', '8번도로', '원작: 초록·노랑 중 색을 고름'),
+  hm('strength', { town: '삼채시티' }, '체육관 관장 자크로', '반짝임의 동굴', '원작: 삼채 체육관을 이긴 뒤'),
+  hm('surf', { town: '사라시티' }, '세레나', '비춤의 동굴', '원작: 사라 체육관을 이기고 메가링을 받은 뒤'),
+  { item: 'good-rod', town: '비익시티', npc: '낚시꾼', gate: '12번도로' },
+  hm('fly', { town: '비익시티' }, '플라타느박사', '12번도로', '원작: 비익 체육관을 이긴 뒤'),
+  { item: 'super-rod', stage: '16번도로', npc: '낚시꾼의 집', gate: '16번도로' },
+  hm('waterfall', { stage: '19번도로' }, '사나', '19번도로', '원작: 친구들과 승부한 뒤'),
+]
+
 
 export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'kanto-rby': KANTO,
@@ -171,7 +185,8 @@ export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'sinnoh-bdsp': SINNOH('bdsp'),
   'unova-bw': UNOVA_BW,
   'unova-b2w2': UNOVA_B2W2,
-  'kalos-xy': [bike('삼채시티', '8번도로', '원작: 초록·노랑 중 색을 고름')],
+  'kalos-xy': KALOS_XY,
+  // 그 밖의 6세대 이후: 출현 데이터가 없어 낚싯대는 쓸 곳이 없으므로 자전거만
   'hoenn-oras': [bike('보라시티', '110번도로', '원작: 마하자전거·곡예자전거 중 하나 (부탁 세 가지를 들어주면 나머지도)')],
   'galar-swsh': [
     { item: 'bicycle', stage: '5번도로', npc: '다리 위에서 도와준 사람', gate: '5번도로', note: '원작: 로토무자전거 (9번도로에서 물 위를 달리게 개조)' },

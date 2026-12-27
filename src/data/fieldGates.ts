@@ -1,11 +1,13 @@
 // 진행 조건: 비전 기술이 있어야 지나갈 수 있는 곳 · 기술머신을 얻을 수 있는 때
-// (원작의 퀘스트는 아직 구현하지 않음. 기술머신은 "그 작품의 지방을 클리어함"으로 대신. 비전머신은 원작 위치에서 받음: keyItemGifts.ts)
+// (비전머신은 원작 위치에서 받음: keyItemGifts.ts)
 //
 // - FIELD_GATES: 파티 포켓몬 중 하나가 그 기술을 알아야 이동할 수 있는 장소 (장소 이름 = 스테이지의 place, 모든 조우 방법·층 포함)
 //     side = 진행에 필수가 아닌 곳 (수상 스테이지처럼 다음 스테이지 해금을 막지 않음)
 //   원작에서 그 기술 없이 못 지나가는 곳만 넣음 (플래시처럼 없어도 지나갈 수 있는 것은 뺌)
-// - REGION_VGS: 지방 → 작품(PokeAPI 버전 그룹). 클리어한 지방의 작품에서 쓰는 기술머신(비전머신 제외)을 상점에서 팖
+// - REGION_VGS: 지방 → 작품(PokeAPI 버전 그룹). 리그를 제패한 지방의 작품에서 쓰는 기술머신(비전머신 제외)을 상점에서 모두 팖
+// - TM_PLACES: 아직 제패하지 않은 지방의 기술머신은 원작에서 얻는 곳에 갈 수 있게 되면 팖 (scripts/build-tm-places.mjs)
 import MACHINES from './machines.json'
+import TM_PLACES from './tmPlaces.json'
 
 export type FieldMove = 'cut' | 'surf' | 'strength' | 'rock-smash' | 'waterfall' | 'whirlpool' | 'dive'
 
@@ -36,6 +38,13 @@ const KANTO: FieldGate[] = [
   { place: '챔피언로드', moves: ['surf', 'strength'] },
   { place: '블루시티동굴', moves: ['surf'] },
 ]
+/** 일곱섬: 섬 마을에서 바다를 건너야 하는 곳 */
+const KANTO_FRLG: FieldGate[] = [
+  ...KANTO,
+  ...['저녁 노을 길', '보물만', '횃불산', '얼음폭포 동굴', '추억의 탑', '물의 미로', '럭셔리 리조트', '돌아올 수 없는 동굴', '떨어진 섬', '녹색 산책길', '옥포그리 유적'].map(
+    (place): FieldGate => ({ place, moves: ['surf'], side: true }),
+  ),
+]
 
 // ---------- 성도 (금·은·크리스탈 / 하트골드·소울실버) + 엔딩 후 관동 ----------
 const JOHTO = (hgss: boolean): FieldGate[] => [
@@ -46,7 +55,16 @@ const JOHTO = (hgss: boolean): FieldGate[] => [
   { place: '27번도로', moves: ['surf'] }, // 연두마을 동쪽 바다
   { place: '9번도로', moves: ['cut'] },
   { place: '21번도로', moves: ['surf'] },
-  ...(hgss ? [{ place: '쌍둥이섬', moves: ['surf'] }, { place: '블루시티동굴', moves: ['surf'] }] satisfies FieldGate[] : []),
+  ...(hgss
+    ? ([
+        { place: '쌍둥이섬', moves: ['surf'] },
+        { place: '블루시티동굴', moves: ['surf'] },
+        // 진청시티 너머 (진청시티는 바다로만 갈 수 있음)
+        { place: '47번도로', moves: ['surf'], side: true },
+        { place: '48번도로', moves: ['surf'], side: true },
+        { place: '사파리존 (성도)', moves: ['surf'], side: true },
+      ] satisfies FieldGate[])
+    : []),
   { place: '은빛산', moves: ['surf', 'waterfall'] },
 ]
 
@@ -78,9 +96,16 @@ const UNOVA_B2W2: FieldGate[] = [
   { place: '해변동혈', moves: ['surf'] }, // 21번수로
 ]
 
+// ---------- 칼로스 (X·Y) ----------
+const KALOS_XY: FieldGate[] = [
+  { place: '12번도로', moves: ['surf'] }, // 사라시티 동쪽 물길
+  { place: '아쥐르만', moves: ['surf'], side: true },
+  { place: '챔피언로드', moves: ['surf', 'strength'] },
+]
+
 export const FIELD_GATES: Record<string, FieldGate[]> = {
   'kanto-rby': KANTO,
-  'kanto-frlg': KANTO,
+  'kanto-frlg': KANTO_FRLG,
   'johto-gs': JOHTO(false),
   'johto-c': JOHTO(false),
   'johto-hgss': JOHTO(true),
@@ -90,6 +115,7 @@ export const FIELD_GATES: Record<string, FieldGate[]> = {
   'sinnoh-pt': SINNOH,
   'unova-bw': UNOVA_BW,
   'unova-b2w2': UNOVA_B2W2,
+  'kalos-xy': KALOS_XY,
 }
 
 export const REGION_VGS: Record<string, string[]> = {
@@ -118,6 +144,9 @@ export const REGION_VGS: Record<string, string[]> = {
 const machines = MACHINES as Record<string, string[]>
 /** 그 지방의 작품에서 기술머신·기술레코드로 가르치는 기술 (비전머신 제외) */
 export const machineMovesOf = (regionKey: string): string[] => (REGION_VGS[regionKey] ?? []).flatMap((vg) => machines[vg] ?? [])
+
+/** 그 지방의 작품에서 기술머신을 얻는 곳: 기술 → 장소들 (스테이지의 place 또는 마을 이름). 체육관·배틀시설에서만 얻는 것은 없음 */
+export const machinePlacesOf = (regionKey: string): Record<string, string[]> => (TM_PLACES as Record<string, Record<string, string[]>>)[regionKey] ?? {}
 
 /** 장소의 비전 기술 조건 (없으면 undefined) */
 export const fieldGateOf = (regionKey: string, place: string): FieldGate | undefined =>

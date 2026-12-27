@@ -7,7 +7,8 @@
 // - alias: 콘텐츠 목록(src/data/contents.ts)의 장소 이름이 town 과 다를 때
 // - badge: 배지 이름 (포켓몬 위키(ko.fandom.com)의 표기)
 // - names: 플레이어의 스타팅에 따라 관장이 바뀌는 체육관(성신)의 관장 이름. 엔트리(variants)와 같은 [물, 풀, 불꽃] 순서
-// - 5세대는 원작 데이터에 한국어 이름·개체값이 없어 직접 적음 (개체값 30은 정한 값)
+// - 5세대부터는 원작 데이터에 한국어 이름·개체값이 없어 직접 적음 (개체값 30은 정한 값)
+// - 6세대 자료는 에이스가 가운데에 적혀 있어 레벨이 가장 높은 포켓몬을 맨 뒤로 옮김
 // - others: 다른 관장의 배지를 모두 모아야 도전 가능 (상록 체육관)
 // - postgame: 엔딩 후 체육관 (성도 작품의 관동 체육관). 리그 도전 조건에 들어가지 않음
 import { readFile, writeFile } from 'node:fs/promises'
@@ -111,6 +112,18 @@ const B2W2_GYMS = [
   ['marlon', 'GYMS_15', '기하시티', '웨이브배지', { name: '시즈' }],
 ]
 
+// 칼로스 (6세대). 미르 체육관은 사라·비익을 지나 발전소를 되찾은 뒤에 열림
+const XY_GYMS = [
+  ['viola', 'GYMS_1', '백단시티', '버그배지', { name: '비올라' }],
+  ['grant', 'GYMS_2', '삼채시티', '월배지', { name: '자크로' }],
+  ['korrina', 'GYMS_3', '사라시티', '파이트배지', { name: '코르니' }],
+  ['ramos', 'GYMS_4', '비익시티', '플랜트배지', { name: '후쿠지' }],
+  ['clemont', 'GYMS_5', '미르시티', '볼티지배지', { name: '시트론' }],
+  ['valerie', 'GYMS_6', '후늬시티', '페어리배지', { name: '마슈' }],
+  ['olympia', 'GYMS_7', '향전시티', '사이킥배지', { name: '고지카' }],
+  ['wulfric', 'GYMS_8', '이설시티', '아이스버그배지', { name: '우르프' }],
+]
+
 const GYMS = {
   'kanto-rby': ['red-blue', kanto(RBY)],
   'kanto-rby:yellow': ['yellow', kanto(RBY)],
@@ -125,10 +138,11 @@ const GYMS = {
   'unova-bw': ['black-white', BW_GYMS('GYMS_10', '사간')],
   'unova-bw:white': ['black-white', BW_GYMS('GYMS_11', '아이리스')],
   'unova-b2w2': ['black-2-white-2', B2W2_GYMS],
+  'kalos-xy': ['x-y', XY_GYMS],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-league.mjs 와 같음) */
-const ivOf = (t, m) => (m.iv != null ? m.iv : t.gen5 ? 30 : t.dv ? Math.min(31, Math.round((t.dv.reduce((a, b) => a + b, 0) / t.dv.length) * 2)) : 0)
+const ivOf = (t, m) => (m.iv != null ? m.iv : t.noIv ? 30 : t.dv ? Math.min(31, Math.round((t.dv.reduce((a, b) => a + b, 0) / t.dv.length) * 2)) : 0)
 
 function mon(t, m) {
   const out = { species: m.species, level: m.level, iv: ivOf(t, m) }
@@ -138,11 +152,18 @@ function mon(t, m) {
   return out
 }
 
+/** 레벨이 가장 높은 포켓몬(여럿이면 뒤쪽)을 맨 뒤로 */
+function aceLast(team) {
+  const top = Math.max(...team.map((m) => m.level))
+  const at = team.findLastIndex((m) => m.level === top)
+  return [...team.slice(0, at), ...team.slice(at + 1), team[at]]
+}
+
 const files = {}
 const out = {}
 for (const [key, [file, list]] of Object.entries(GYMS)) {
   files[file] ??= JSON.parse(await readFile(path.join(SRC, `${file}.json`), 'utf8'))
-  const byId = new Map(files[file].trainers.map((t) => [t.id, files[file].gen === 5 ? { ...t, gen5: true } : t]))
+  const byId = new Map(files[file].trainers.map((t) => [t.id, files[file].gen >= 5 ? { ...t, noIv: true } : t]))
   out[key] = list.map(([id, tid, town, badge, extra = {}]) => {
     const ts = [tid].flat().map((i) => {
       const t = byId.get(i)
@@ -158,7 +179,7 @@ for (const [key, [file, list]] of Object.entries(GYMS)) {
       town,
       badge,
       ...extra,
-      variants: ts.map((x) => x.team.map((m) => mon(x, m))),
+      variants: ts.map((x) => (files[file].gen >= 6 ? aceLast(x.team) : x.team).map((m) => mon(x, m))),
     }
   })
 }

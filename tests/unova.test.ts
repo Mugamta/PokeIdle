@@ -88,15 +88,14 @@ describe('하나지방 포켓몬 리그', () => {
     expect(game.regionLocked(b2w2())).toBe(false)
   })
 
-  test('블랙2·화이트2: 챔피언 아이리스를 이기면 제패, 다음 지방은 아직 준비 중', () => {
+  test('블랙2·화이트2: 챔피언 아이리스를 이기면 제패, 6세대로 넘어가 칼로스지방으로', () => {
     const game = gameIn('unova-b2w2', { badges: true })
     expect(leagueOf(b2w2())!.map((t) => t.name)).toEqual(['망초', '블래리', '카틀레야', '연무', '아이리스'])
     expect(game.startLeague('unova-b2w2', false)).toBe(true)
     while (game.league) beatTrainer(game)
     expect(game.leagueCleared).toContain('unova-b2w2')
     expect(game.eraGen).toBe(6)
-    // 갈 수 있는 다음 지방이 없으므로 하나지방에 머무름
-    expect(findStage(game.currentStageId)?.region.key).toBe('unova-b2w2')
+    expect(findStage(game.currentStageId)?.region.key).toBe('kalos-xy')
   })
 })
 

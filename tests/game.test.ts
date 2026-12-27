@@ -489,7 +489,7 @@ describe('비전 기술 잠금 · 기술머신 판매', () => {
     expect(hoenn.stages.find((s) => s.name === '111번도로 (바위깨기)')?.method).toBe('rock-smash')
   })
 
-  test('기술머신: 리그를 제패한 지방의 것만 상점에서 팔고, 비전머신은 팔지 않고 원작 위치에서 받음', () => {
+  test('기술머신: 얻는 곳에 가면 그것만, 리그를 제패하면 그 지방 것을 모두 상점에서 팔고, 비전머신은 팔지 않고 원작 위치에서 받음', () => {
     const game = useGameStore()
     game.validate()
     game.chooseStarter(starter())
@@ -497,6 +497,19 @@ describe('비전 기술 잠금 · 기술머신 판매', () => {
     game.perks.push('remoteShop:buy')
     expect(game.machineMovesAvailable.has('thunderbolt')).toBe(false)
     expect(game.buyItem('hm01')).toBe(false)
+
+    // 달맞이산에 가면 메가톤펀치, 무지개시티에 가면 백화점·게임코너의 기술머신 (체육관 보상인 10만볼트는 아직)
+    expect(game.machineMovesAvailable.size).toBe(0)
+    const kanto = REGIONS[0]!
+    const clearTo = (place: string) => {
+      for (const s of kanto.stages.slice(0, kanto.stages.findIndex((x) => x.place === place))) if (!game.clearedStages.includes(s.id)) game.clearedStages.push(s.id)
+    }
+    clearTo('달맞이산')
+    expect(game.machineMovesAvailable.has('mega-punch')).toBe(true)
+    expect(game.machineMovesAvailable.has('rock-slide')).toBe(false)
+    clearTo('포켓몬타워')
+    expect(game.machineMovesAvailable.has('rock-slide')).toBe(true)
+    expect(game.machineMovesAvailable.has('thunderbolt')).toBe(false)
 
     // 관동 리그 제패 → 적·녹·청·피카츄의 기술머신 전부 (비전머신 제외)
     game.leagueCleared.push('kanto-rby')

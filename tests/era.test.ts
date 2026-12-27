@@ -168,6 +168,9 @@ describe('세대 규칙', () => {
     expect(game.eraGen).toBe(5)
     game.leagueCleared.push('unova-b2w2')
     expect(game.eraGen).toBe(6)
+    // 리그가 있는 지방을 모두 제패하면 마지막 리그 세대 + 1
+    game.leagueCleared.push('kalos-xy')
+    expect(game.eraGen).toBe(7)
   })
 
   test('세대 변화 안내: 1→2세대에 규칙·기술 변화가 있음', () => {

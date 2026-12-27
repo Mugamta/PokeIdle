@@ -13,7 +13,7 @@ import { gymListOptions, gymsOf } from '../src/data/gyms'
 import { regionPlayable } from '../src/data/league'
 import { regionalDexOf } from '../src/data/regionalDex'
 import { priceOf } from '../src/data/shop'
-import { COIN_PACKS, DIG_COUNT, DIG_TABLE, DIG_WAIT_MS, MYTHICALS, ROAM_RATE, SPECIAL_WAIT_MS } from '../src/data/special'
+import { COIN_PACKS, DIG_COUNT, DIG_TABLE, DIG_WAIT_MS, HONEY_WAIT_MS, MYTHICALS, ROAM_RATE, SPECIAL_WAIT_MS } from '../src/data/special'
 import { findStage, REGIONS } from '../src/data/stages'
 import { buildTowerSet, TOWER_MONS, TOWER_TRAINERS, towerBp, towerSpecies } from '../src/data/tower'
 import { PARTY_MAX, useGameStore } from '../src/stores/game'
@@ -64,11 +64,12 @@ describe('콘텐츠의 포켓몬 데이터', () => {
         if (!g.mons.length) problems.push(`${key} ${name}: 포켓몬 없음`)
         for (const m of g.mons) {
           for (const p of [m.p, ...(m.give ? [m.give] : [])]) if (!ids.has(p)) problems.push(`${key} ${g.id}: ${p} 없음`)
-          if (g.how === 'trade' ? !m.give : !(m.lv >= 1 && m.lv <= 100)) problems.push(`${key} ${g.id} ${m.p}: 레벨 ${m.lv}`)
+          if (g.how === 'trade' ? !m.give : !(m.lv >= 1 && m.lv <= (m.lvMax ?? 100) && (m.lvMax ?? 1) <= 100)) problems.push(`${key} ${g.id} ${m.p}: 레벨 ${m.lv}`)
           if ((g.how === 'fossil' || g.how === 'restore') && !dexData.value!.items[m.item ?? '']) problems.push(`${key} ${g.id}: ${m.item} 없음`)
           if (g.how === 'prize' && !m.coin) problems.push(`${key} ${g.id} ${m.p}: 코인 없음`)
         }
         for (const p of g.cond?.caught ?? []) if (!ids.has(p)) problems.push(`${key} ${g.id}: ${p} 없음`)
+        if (g.how === 'honey' && Math.abs(g.mons.reduce((a, m) => a + (m.rate ?? 0), 0) - 100) > 0.01) problems.push(`${key} ${g.id}: 확률 합이 100이 아님`)
       }
     }
     expect(problems).toEqual([])
@@ -85,7 +86,7 @@ describe('콘텐츠의 포켓몬 데이터', () => {
     for (const { region, g } of gets()) if (g.cond?.badges) expect(g.cond.badges, `${region.key} ${g.id}`).toBeLessThanOrEqual(gymsOf(region).length)
   })
 
-  test('1~5세대 포켓몬은 모두 얻을 방법이 있고, 조건(잡아야 하는 포켓몬·먼저 할 이벤트·지방도감)이 서로 막히지 않음', () => {
+  test('1~6세대 포켓몬은 모두 얻을 방법이 있고, 조건(잡아야 하는 포켓몬·먼저 할 이벤트·지방도감)이 서로 막히지 않음', () => {
     const got = new Set<string>()
     for (const r of playable)
       for (const s of Object.values(ENCOUNTERS[r.key]!.stages)) {
@@ -111,7 +112,7 @@ describe('콘텐츠의 포켓몬 데이터', () => {
         for (const m of g.mons) if (!m.give || got.has(m.give)) got.add(m.p)
       }
     }
-    const missing = dexData.value!.index.filter((p) => p.gen <= 5 && !got.has(p.id)).map((p) => p.id)
+    const missing = dexData.value!.index.filter((p) => p.gen <= 6 && !got.has(p.id)).map((p) => p.id)
     expect(missing).toEqual([])
     expect(quests.filter(({ region, q }) => !done.has(questKey(region.key, q.id))).map(({ region, q }) => `${region.key} ${q.id}`)).toEqual([])
     expect(gets().filter(({ region, g }) => !met(region.key, g.cond)).map(({ region, g }) => `${region.key} ${g.id}`)).toEqual([])
@@ -271,6 +272,80 @@ describe('특별 포켓몬 도전', () => {
     expect(Object.keys(game.specialWait)).toEqual(['b'])
     expect(game.towers).toEqual({})
     expect(game.digAt).toBe(0)
+  })
+})
+
+describe('빈티나 낚시·꿀나무', () => {
+  test('빈티나: 낚싯대가 있으면 그곳의 물가에서 싸우고, 10분마다 다시 나타남', () => {
+    for (const [key, name, lv, max] of [['hoenn-rs', '119번도로', 20, 25], ['hoenn-e', '119번도로', 20, 25], ['sinnoh-dp', 'B1F', 10, 20], ['sinnoh-pt', 'B1F', 10, 20]] as const) {
+      setActivePinia(createPinia())
+      const game = gameIn(key)
+      const from = game.currentStageId
+      game.rods = []
+      expect(game.monLockReason(key, 'feebas', 'feebas'), key).toBe('낚싯대가 필요합니다')
+      game.rods = ['old-rod']
+      expect(game.startSpecial(key, 'feebas', 'feebas'), key).toBe(true)
+      const { stage } = findStage(game.currentStageId)!
+      expect(stage.kind).toBe('water')
+      expect(stage.name).toContain(name)
+      expect(game.enemy!.species).toBe('feebas')
+      expect(game.enemy!.level).toBeGreaterThanOrEqual(lv)
+      expect(game.enemy!.level).toBeLessThanOrEqual(max)
+      catchNow(game)
+      expect(game.currentStageId).toBe(from)
+      expect(game.monObtained(key, 'feebas', 'feebas')).toBe(false)
+      expect(game.monLockReason(key, 'feebas', 'feebas')).toContain('분 뒤에 다시')
+    }
+  })
+
+  test('꿀나무: 꿀을 바르고 기다리면 한 마리가 모이고, 싸우고 나면 꿀이 없어짐', () => {
+    const game = gameIn('sinnoh-dp')
+    const from = game.currentStageId
+    const mons = contentGet('sinnoh-dp', 'honey-tree')!.get!.mons.map((m) => m.p)
+    expect(mons).toContain('munchlax')
+    game.money = 99
+    expect(game.spreadHoney('sinnoh-dp')).toBe(false)
+    game.money = 250
+    expect(game.checkHoney('sinnoh-dp')).toBe(false)
+    expect(game.spreadHoney('sinnoh-dp')).toBe(true)
+    expect(game.money).toBe(150)
+    expect(game.spreadHoney('sinnoh-dp')).toBe(false)
+    expect(game.checkHoney('sinnoh-dp')).toBe(false)
+    now += HONEY_WAIT_MS
+    vi.setSystemTime(now)
+    expect(game.honeyLeft('sinnoh-dp')).toBe(0)
+    game.validate()
+    expect(game.checkHoney('sinnoh-dp')).toBe(true)
+    expect(mons).toContain(game.enemy!.species)
+    expect(game.enemy!.level).toBeGreaterThanOrEqual(5)
+    expect(game.enemy!.level).toBeLessThanOrEqual(15)
+    expect(game.honeyLeft('sinnoh-dp')).toBeNull()
+    game.enemy!.hp = 0
+    game.onEnemyFainted()
+    expect(game.currentStageId).toBe(from)
+    // 기다리는 시간 없이 바로 다시 바를 수 있음
+    expect(game.specialWait).toEqual({})
+    expect(game.spreadHoney('sinnoh-dp')).toBe(true)
+    now += HONEY_WAIT_MS
+    vi.setSystemTime(now)
+    vi.spyOn(Math, 'random').mockReturnValue(0.999)
+    expect(game.checkHoney('sinnoh-dp')).toBe(true)
+    vi.restoreAllMocks()
+    catchNow(game)
+    expect(game.obtained).toEqual([])
+    expect(game.specialWait).toEqual({})
+  })
+
+  test('꿀나무: 신오지방에만 있고, 저장 데이터를 보정함', () => {
+    const game = gameIn('sinnoh-pt')
+    expect(game.spreadHoney('kanto-rby')).toBe(false)
+    const st = game.$state as unknown as Record<string, unknown>
+    st.honeyAt = { 'sinnoh-pt': now + 99 * HONEY_WAIT_MS, 'sinnoh-dp': now - 1000, 'kanto-rby': now, x: null }
+    game.validate()
+    expect(game.honeyAt).toEqual({ 'sinnoh-pt': now + HONEY_WAIT_MS, 'sinnoh-dp': now - 1000 })
+    st.honeyAt = undefined
+    game.validate()
+    expect(game.honeyAt).toEqual({})
   })
 })
 

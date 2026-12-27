@@ -32,7 +32,7 @@ const REWARDS: Record<string, Record<string, string>> = {
     roark: 'stealth-rock', gardenia: 'grass-knot', maylene: 'drain-punch', wake: 'brine',
     fantina: 'shadow-claw', byron: 'flash-cannon', candice: 'avalanche', volkner: 'charge-beam',
   },
-  // 5세대: 원작 보상 (기술머신01~95)
+  // 5세대부터: 원작 보상 (기술머신)
   'unova-bw': {
     striaton: 'work-up', lenora: 'retaliate', burgh: 'struggle-bug', elesa: 'volt-switch',
     clay: 'bulldoze', skyla: 'acrobatics', brycen: 'frost-breath', opelucid: 'dragon-tail',
@@ -40,6 +40,10 @@ const REWARDS: Record<string, Record<string, string>> = {
   'unova-b2w2': {
     cheren: 'work-up', roxie: 'venoshock', burgh: 'struggle-bug', elesa: 'volt-switch',
     clay: 'bulldoze', skyla: 'acrobatics', opelucid: 'dragon-tail', marlon: 'scald',
+  },
+  'kalos-xy': {
+    viola: 'infestation', grant: 'rock-tomb', korrina: 'power-up-punch', ramos: 'grass-knot',
+    clemont: 'thunderbolt', valerie: 'dazzling-gleam', olympia: 'calm-mind', wulfric: 'ice-beam',
   },
 }
 REWARDS['johto-c'] = REWARDS['johto-gs']!

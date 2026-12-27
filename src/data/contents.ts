@@ -8,7 +8,7 @@
 //   레벨은 원작 기준 (PokeAPI 조우 데이터의 static·gift, 없는 것은 원작 공략 기준)
 // - quest: 스토리 이벤트·중요한 도구. 한 번 해결하면 지금 난이도에 완료 기록이 남고, 다른 콘텐츠의 조건(cond.quest)이 됨
 //   트레이너와 싸우는 것(battle)의 상대는 story.json (scripts/build-story.mjs). from: 다른 이벤트를 해결하면 얻는 도구
-//   보상은 원작에서 그때 받는 것 중 이 게임에 있는 아이템 (출처: 1~4세대 Bulbapedia, 5세대 serebii.net)
+//   보상은 원작에서 그때 받는 것 중 이 게임에 있는 아이템 (출처: 1~4세대 Bulbapedia, 5세대부터 serebii.net)
 // - wild: 스테이지의 야생 출현으로 만나는 것 (안내용)
 // - 기술 가르침은 tutors.ts, 낚싯대·자전거·비전머신은 keyItemGifts.ts 에서 자동으로 만듦
 // 공식 한국어 표기·장소를 확인하지 못한 것에는 `// 확인필요`
@@ -42,12 +42,17 @@ export const CONTENT_NEED_LABEL: Record<ContentNeed, string> = { visit: '방문'
  * - battle: 그곳에 가서 한 마리와 싸워 잡음 / roam: 열리면 그 지방 야생에서 가끔 나타남 (떠돌이)
  * - gift: 바로 받음 / prize: 게임코너 경품 (코인, 몇 번이든) / trade: 파티의 포켓몬과 교환
  * - fossil: 화석(도구)을 받음 / restore: 가진 화석을 포켓몬으로 복원
+ * - honey: 꿀나무에 꿀을 바르고 기다리면 한 마리가 모여듦 (rate 확률로 하나, 몇 번이든)
  */
-export type GetHow = 'battle' | 'roam' | 'gift' | 'prize' | 'trade' | 'fossil' | 'restore'
+export type GetHow = 'battle' | 'roam' | 'gift' | 'prize' | 'trade' | 'fossil' | 'restore' | 'honey'
 export interface ContentMon {
   p: string
   /** 레벨 (교환은 건네준 포켓몬의 레벨을 따르므로 0) */
   lv: number
+  /** 레벨이 정해져 있지 않으면 lv ~ lvMax */
+  lvMax?: number
+  /** 꿀나무: 나올 확률 (%) */
+  rate?: number
   /** 경품 코인 */
   coin?: number
   /** 교환: 건네줄 포켓몬 */
@@ -72,6 +77,8 @@ export interface ContentCond {
   move?: FieldMove
   /** 먼저 해결해야 하는 이벤트·도구 (같은 지방의 ContentQuest.id) */
   quest?: string[]
+  /** 낚싯대 (아무거나) */
+  rod?: true
 }
 export interface ContentGet {
   /** 저장에 쓰는 id (지방 안에서 겹치지 않음. 저장 데이터가 깨지므로 바꾸지 말 것) */
@@ -87,6 +94,8 @@ export interface ContentGet {
   cond?: ContentCond
   /** 가격 (원) */
   money?: number
+  /** 물가에서 싸움: gate 와 같은 장소에서 이름에 이 글자가 있는 수상 스테이지로 감 */
+  water?: string
 }
 
 /** 스토리 이벤트·중요한 도구: 한 번 해결하면 지금 난이도에 완료 기록이 남음 */
@@ -150,14 +159,26 @@ const from = (ct: Content, id: string): Content => ({ ...ct, from: id })
 /** 스테이지의 야생 출현으로 만나는 포켓몬 */
 const wild = (ct: Content): Content => ({ ...ct, wild: true })
 /** 라이벌과의 승부 */
-const rival = (name: string, at: string, gate: string, id: string, text: string, cond?: ContentCond): Content =>
-  duel(c('event', 'special', `라이벌 ${name} (${at})`, at, gate), id, text, cond ? { cond } : {})
+const rival = (name: string, at: string, gate: string, id: string, text: string, cond?: ContentCond, reward?: ContentQuest['reward']): Content =>
+  duel(c('event', 'special', `라이벌 ${name} (${at})`, at, gate), id, text, { ...(cond && { cond }), ...(reward && { reward }) })
 /** 화석: { 포켓몬: 도구 } */
 const fossils = (lv: number, items: Record<string, string>): ContentMon[] => Object.entries(items).map(([p, item]) => ({ p, lv, item }))
 /** 게임 내 교환: { 받는 포켓몬: 주는 포켓몬 } */
 const trades = (list: Record<string, string>): ContentMon[] => Object.entries(list).map(([p, give]) => ({ p, lv: 0, give }))
 /** 게임코너 경품: { 포켓몬: [레벨, 코인] } */
 const prizes = (list: Record<string, [number, number]>): ContentMon[] => Object.entries(list).map(([p, [lv, coin]]) => ({ p, lv, coin }))
+/** 빈티나가 숨어 있는 정해진 칸에서 낚시: 원작은 그 칸을 찾아야 하고, 찾으면 절반이 빈티나 */
+const feebas = (place: string, gate: string, water: string, lv: number, lvMax: number, desc: string): Content =>
+  get(c('special', 'gimmick', '빈티나 낚시', place, gate, desc), 'feebas', 'battle', [{ p: 'feebas', lv, lvMax }], { repeat: true, water, cond: { rod: true } })
+/**
+ * 꿀나무: 원작의 조우표(그룹 A 흔함·B 드묾)를 섞은 확률.
+ * 원작은 A 70% · B 20% · 허탕 10% (먹고자 나무 네 그루만 먹고자 1%) → 허탕 없이 A 75% · B 20% · 먹고자 5%
+ */
+const honeyMons = (a: Record<string, number>, b: Record<string, number>): ContentMon[] => {
+  const rate: Record<string, number> = { munchlax: 5 }
+  for (const [table, share] of [[a, 0.75], [b, 0.2]] as const) for (const [p, r] of Object.entries(table)) rate[p] = (rate[p] ?? 0) + r * share
+  return Object.entries(rate).sort((x, y) => y[1] - x[1]).map(([p, r]) => ({ p, lv: 5, lvMax: 15, rate: r }))
+}
 /** 배틀타워: 7연승 세트마다 BP */
 const tower = (ct: Content): Content => ({ ...ct, tower: true })
 /** 환상의 포켓몬: 원작은 배포 이벤트 전용이라, 대신 리그 제패 + 지방도감 완성 */
@@ -746,7 +767,7 @@ const HOENN_FOSSILS = (v: HoennVer): Content[] => [
 ]
 const HOENN_SPECIAL: Content[] = [
   get(c('special', 'gimmick', '켈리몬', '119·120번도로', '120번도로', '데봉스코프 필요'), 'kecleon', 'battle', { kecleon: 30 }, { cond: { quest: ['devon-scope'] } }),
-  wild(c('special', 'gimmick', '빈티나', '119번도로 물가의 정해진 칸', '119번도로', '119번도로 (수상)에서 낮은 확률로 나타남')),
+  feebas('119번도로 물가의 정해진 칸', '119번도로', '119번도로', 20, 25, '원작: 400여 칸 중 여섯 칸에서만 낚임 (유행어가 바뀌면 자리도 바뀜)'),
   get(
     c('special', 'gimmick', '해초 숲의 포켓몬', '124·126번수로 해저', '124번수로', '해저의 해초 속에 숨어 있음'),
     'seafloor',
@@ -902,7 +923,19 @@ const SINNOH_FOSSILS: Content[] = [
 const SINNOH_SPECIAL = (v: SinnohVer): Content[] => [
   get(c('special', 'gimmick', '흔들풍손 (금요일)', '골짜기 발전소', '골짜기 발전소', '갤럭시단을 쫓아낸 뒤 금요일에만'), 'drifloon', 'battle', { drifloon: 22 }, { cond: { weekday: 5, quest: ['windworks'] } }),
   get(c('special', 'gimmick', '화강돌', '209번도로 부서진 탑', '209번도로', '원작: 쐐기돌을 끼우고 지하통로에서 32명과 이야기'), 'spiritomb', 'battle', { spiritomb: 25 }),
-  wild(c('special', 'gimmick', '꿀나무 포켓몬', '신오 각지의 꿀나무', '205번도로', '원작: 달콤한꿀을 바르고 기다림 · 꿀나무가 있는 도로의 풀숲에서 낮은 확률로 나타남')),
+  get(
+    c('special', 'gimmick', '꿀나무', '205번도로 등 신오 각지의 꿀나무', '205번도로', '달콤한꿀을 발라 두면 포켓몬이 모여듦 · 원작은 6시간을 기다림'),
+    'honey-tree',
+    'honey',
+    v === 'pt'
+      ? honeyMons({ combee: 40, wurmple: 20, burmy: 20, cherubi: 10, aipom: 10 }, { burmy: 40, combee: 20, cherubi: 20, aipom: 15, heracross: 5 })
+      : honeyMons(
+          { wurmple: 40, silcoon: 10, cascoon: 10, combee: 20, burmy: 10, cherubi: 5, aipom: 5 },
+          { combee: 40, burmy: 20, cherubi: 20, aipom: 10, wurmple: 5, heracross: 5 },
+        ),
+    { repeat: true, money: 100 },
+  ),
+  feebas('천관산 B1F 호수의 정해진 칸', v === 'bdsp' ? '천관산' : '천관산 B1F', 'B1F', 10, 20, '원작: 안개 낀 호수의 네 칸에서만 낚임 (날마다 바뀜)'),
   wild(c('special', 'gimmick', '대습초원 매일 바뀌는 포켓몬', '대습초원', '대습초원', '원작: 날마다 바뀜 · 대습초원에서 낮은 확률로 나타남')),
   wild(c('special', 'visit', '안농', '신수유적', '신수유적', '유적의 방에서 나타남')),
   ...(v !== 'bdsp'
@@ -1233,6 +1266,126 @@ const UNOVA_B2W2: Content[] = [
   c('minigame', 'special', '조인애버뉴', '구름시티 북쪽', '모란만콤비나트', '상점가 키우기'),
 ]
 
+// ======================= 칼로스 (6세대) =======================
+// 출처: serebii.net 의 X·Y 페이지 (Pokéarth Kalos, Gift·Interactable·Legendary Pokémon, Team Flare, TM/HM, Items, Looker)
+const KALOS_FOSSILS = { tyrunt: 'jaw-fossil', amaura: 'sail-fossil' }
+/** 엔딩 후 반짝임의 동굴의 바위에서 나오는 옛 화석 */
+const KALOS_OLD_FOSSILS = { ...OLD_FOSSILS, ...UNOVA_FOSSILS }
+/** 메가링을 강화하면 칼로스 곳곳에서 찾을 수 있는 메가스톤 */
+const SUNDIAL_STONES = [
+  'heracronite', 'pinsirite', 'alakazite', 'mawilite', 'tyranitarite', 'aggronite', 'medichamite', 'houndoominite', 'manectite', 'scizorite', 'gyaradosite', 'banettite', 'garchompite',
+]
+
+const KALOS_XY: Content[] = [
+  c('gym', 'special', '백단 체육관 (비올라)', '백단시티', '3번도로', '벌레 타입'),
+  c('gym', 'special', '삼채 체육관 (자크로)', '삼채시티', '반짝임의 동굴', '바위 타입 · 암벽 타기'),
+  c('gym', 'special', '사라 체육관 (코르니)', '사라시티', '비춤의 동굴', '격투 타입'),
+  c('gym', 'special', '비익 체육관 (후쿠지)', '비익시티', '12번도로', '풀 타입'),
+  c('gym', 'special', '미르 체육관 (시트론)', '미르시티', '13번도로', '전기 타입 · 프리즘타워의 퀴즈 · 원작: 발전소를 되찾은 뒤'),
+  c('gym', 'special', '후늬 체육관 (마슈)', '후늬시티', '14번도로', '페어리 타입 · 워프 패널'),
+  c('gym', 'special', '향전 체육관 (고지카)', '향전시티', '17번도로', '에스퍼 타입'),
+  c('gym', 'special', '이설 체육관 (우르프)', '이설시티', '19번도로', '얼음 타입 · 원작: 포켓몬마을에 있는 우르프를 찾아간 뒤'),
+
+  duel(c('event', 'special', '사나 (수미마을)', '수미마을', '2번도로', '첫 포켓몬을 받은 뒤 첫 승부'), 'shauna-1', '첫 승부에서 이겼다! 세레나·사나·티에르노·트로바와 함께하는 여행이 시작되었다.'),
+  quest(c('event', 'visit', '팬지의 학습장치', '백단시티', '3번도로', '백단 체육관을 이긴 뒤 · 관장 비올라의 언니'), 'alexa', '체육관을 나서자 기자 팬지가 축하한다며 학습장치를 건네주었다.', {
+    reward: [['exp-share', 1]],
+    cond: { badges: 1 },
+  }),
+  duel(c('event', 'special', '플라타느박사 (미르시티)', '미르시티 플라타느연구소', '4번도로', '이상해씨·파이리·꼬부기와 승부'), 'sycamore', '플라타느박사는 메가진화의 수수께끼를 풀어 달라며 관동지방의 포켓몬을 한 마리 고르게 해 주었다.'),
+  duel(c('event', 'special', '티에르노 (5번도로)', '5번도로', '5번도로', '춤을 좋아하는 친구'), 'tierno-1', '티에르노는 춤추는 듯한 가재군의 움직임을 더 연구해 보겠다고 했다.'),
+  quest(c('event', 'gimmick', '트리미앙 찾기', '파르팽 궁전', '6번도로', '미로 정원에서 달아난 트리미앙 쫓기'), 'poke-flute', '미로 정원에서 트리미앙을 찾아 주자 궁전의 주인이 포켓몬피리를 빌려주었다. 밤하늘에 불꽃이 터졌다.'),
+  duel(c('event', 'special', '티에르노·트로바 (7번도로)', '7번도로', '7번도로', '원작: 세레나와 함께 태그배틀'), 'friends-1', '두 사람은 도감을 더 채우겠다며 배틀샤토를 나섰다.'),
+  duel(c('event', 'gimmick', '반짝임의 동굴의 플레어단', '반짝임의 동굴', '반짝임의 동굴', '화석을 노리는 플레어단'), 'glittering-cave', '플레어단이 달아났다. 구해 준 화석 연구원이 답례로 화석을 하나 고르라고 했다.'),
+  duel(c('event', 'visit', '10번도로의 플레어단', '10번도로', '10번도로', '늘어선 돌을 조사하는 플레어단'), 'route-10', '길에 늘어선 돌을 조사하던 플레어단을 쫓아냈다.'),
+  duel(c('event', 'special', '코르니 (옥유마을)', '옥유마을', '10번도로', '루카리오 두 마리와 승부'), 'korrina-1', '코르니의 루카리오 한 마리가 네게서 눈을 떼지 못한다. 코르니는 사라 체육관에서 기다리겠다고 했다.'),
+  rival('세레나', '사라시티 마스터타워', '비춤의 동굴', 'rival-1', '하나뿐인 메가링을 받을 사람은 네가 되었다. 콘콤부르는 먼저 사라 체육관의 배지를 받아 오라고 했다.'),
+  duel(c('event', 'gimmick', '메가링과 코르니 (마스터타워 꼭대기)', '사라시티 마스터타워', '비춤의 동굴', '사라 체육관을 이긴 뒤 · 원작은 루카리오끼리 메가진화 승부'), 'mega-ring', '메가진화의 계승자로 인정받아 메가링과 루카리오나이트를 받았다. 코르니의 루카리오도 함께 가고 싶어 한다.', {
+    reward: [['lucarionite', 1]],
+    cond: { badges: 3, quest: ['rival-1'] },
+  }),
+  rival('세레나', '비익시티', '12번도로', 'rival-2', '세레나는 네 곁에 있으면 자신이 더 강해지는 것 같다고 했다.'),
+  duel(c('event', 'visit', '13번도로의 플레어단', '13번도로', '13번도로', '발전소 앞을 막은 조무래기'), 'power-plant-pass', '달아난 조무래기가 발전소패스를 떨어뜨렸다.'),
+  duel(c('event', 'gimmick', '칼로스발전소 해방', '칼로스발전소', '13번도로', '발전소패스 필요'), 'power-plant', '플레어단이 빼돌리던 전기가 미르시티로 돌아왔다. 프리즘타워에 다시 불이 켜졌다.', { cond: { badges: 4, quest: ['power-plant-pass'] } }),
+  rival('세레나', '14번도로', '14번도로', 'rival-3', '승부를 마친 친구들은 근처의 으스스한 집을 구경하러 갔다.'),
+  duel(c('event', 'gimmick', '볼 공장의 플레어단', '후늬시티 볼 공장', '14번도로', '후늬 체육관을 이긴 뒤 · 트로바와 함께'), 'ball-factory', '볼을 독차지하려던 플레어단을 몰아냈다. 사장이 마스터볼과 큰금구슬을 모두 건네주었다.', {
+    reward: [['master-ball', 1], ['big-nugget', 1]],
+    cond: { badges: 6 },
+  }),
+  duel(c('event', 'gimmick', '프로스트케이브의 플레어단', '프로스트케이브 안쪽', '프로스트케이브', '눈설왕을 괴롭히는 플레어단'), 'frost-cavern', '모미지가 물러갔다. 풀려난 눈설왕이 눈설왕나이트를 건네주었다.', { reward: [['abomasite', 1]] }),
+  rival('세레나', '향전시티', '17번도로', 'rival-4', '세레나는 네게 한 번도 이기지 못하는 이유를 생각하기 시작했다.'),
+  duel(c('event', 'special', '플라드리 카페', '미르시티 플라드리 카페', '17번도로', '향전 체육관을 이긴 뒤 · 플레어단 보스의 정체'), 'flare-cafe', '세상을 되돌리겠다고 선언한 플라드리가 책장 뒤의 래버러토리로 사라졌다.', { cond: { badges: 7 } }),
+  duel(c('event', 'gimmick', '플라드리 래버러토리', '미르시티 플라드리 래버러토리', '17번도로', '플레어단의 과학자 다섯 명과 연달아 승부'), 'lysandre-labs', '엘리베이터키로 지하 깊은 곳에 내려가 3000년을 살아온 남자 AZ를 만났다. 최종병기는 끝내 옥유마을에서 깨어났다.', {
+    reward: [['move:taunt', 1]],
+    cond: { quest: ['flare-cafe'] },
+  }),
+  duel(c('event', 'gimmick', '플레어단 비밀기지', '옥유마을 플레어단 비밀기지', '17번도로', '플라드리와 두 번째 승부'), 'flare-hq', '최종병기에 힘을 빼앗기던 전설의 포켓몬이 눈을 떴다.', { cond: { quest: ['lysandre-labs'] } }),
+  duel(c('event', 'special', '플라드리와 마지막 승부', '옥유마을 플레어단 비밀기지', '17번도로', '갸라도스가 메가진화함'), 'lysandre', '플라드리가 마지막으로 쏜 최종병기가 기지를 무너뜨렸다. 칼로스지방은 평화를 되찾았다.', { cond: { quest: ['flare-hq'] } }),
+  duel(c('event', 'special', '플라타느박사 (배롱마을)', '배롱마을', '끝의 동굴', '플레어단을 막은 뒤'), 'sycamore-2', '플라타느박사는 플라드리를 말리지 못한 것을 뉘우치며, 너희에게 고맙다고 했다.', { cond: { quest: ['lysandre'] } }),
+  duel(c('event', 'special', '사나·티에르노·트로바 (19번도로)', '19번도로', '19번도로', '다리 위에서 세 사람과 차례로'), 'friends-2', '세 친구는 저마다 여행에서 찾은 꿈을 들려주었다.', { cond: { badges: 7 } }),
+  duel(c('event', 'special', '라이벌 세레나 (챔피언로드)', '챔피언로드', '챔피언로드', '포켓몬리그 앞에서'), 'rival-5', '세레나는 최고의 라이벌이 되어 주어 고맙다며 기력의덩어리를 건네주었다.', { reward: [['max-revive', 1]], cond: { badges: 8 } }),
+  duel(c('event', 'special', 'AZ', '미르시티', '챔피언로드', '엔딩 후 · 3000년을 살아온 남자'), 'az', '승부를 마친 AZ의 얼굴에 웃음이 떠올랐다. 하늘에서 3000년 전에 헤어진 플라엣테가 내려와 AZ의 품에 안겼다.', { cond: { league: true } }),
+  rival('세레나', '기남시티 · 엔딩 후', '챔피언로드', 'rival-6', '세레나는 앱솔나이트를 건네며, 다음에는 메가진화한 포켓몬끼리 겨루자고 했다.', { league: true, quest: ['tmv-pass'] }, [['absolite', 1]]),
+  quest(c('event', 'visit', '메가링 강화', '향전시티 해시계', '17번도로', '엔딩 후 · 기남시티에서 세레나를 이긴 뒤 · 원작: 밤 8~9시에만 메가스톤이 보임'), 'sundial', '해시계의 빛으로 메가링이 더 강해졌다. 칼로스 곳곳에서 빛나는 메가스톤을 찾아냈다.', {
+    reward: SUNDIAL_STONES.map((id) => [id, 1]),
+    cond: { league: true, quest: ['mega-ring', 'rival-6'] },
+  }),
+  quest(c('event', 'visit', '카르네와의 만남', '미르시티 카페', '챔피언로드', '엔딩 후 · 챔피언 카르네'), 'diantha', '쉬고 있던 카르네가 자신의 랄토스를 맡기고 싶다며 가디안나이트를 함께 건네주었다.', { reward: [['gardevoirite', 1]], cond: { league: true } }),
+  quest(c('event', 'gimmick', '핸섬 하우스', '미르시티 핸섬 하우스', '챔피언로드', '엔딩 후 · 핸섬티켓 다섯 장 찾기'), 'looker', '핸섬의 조수가 되어 뒷골목의 소녀 마티에르와 냐스퍼 모냥을 만났다. 얼마 뒤 포켓몬을 훔치는 괴한 에스프리가 나타났다.', { cond: { league: true } }),
+  duel(c('event', 'special', '에스프리', '미르시티 플라드리 래버러토리', '챔피언로드', '엔딩 후 · 네 번 연달아 승부'), 'essentia', '슈트에 조종당하던 마티에르를 구했다. 크세로시키는 잘못을 뉘우치고 핸섬과 함께 떠났다.', { cond: { quest: ['looker'] } }),
+
+  quest(c('item', 'visit', '홀로캐스터', '22번도로 (플라드리)', '22번도로'), 'holo-caster', '플라타느박사와 아는 사이라는 플라드리가 홀로캐스터를 선물해 주었다.'),
+  from(c('item', 'gimmick', '포켓몬피리', '파르팽 궁전', '6번도로'), 'poke-flute'),
+  from(c('item', 'gimmick', '메가링', '사라시티 마스터타워', '비춤의 동굴'), 'mega-ring'),
+  from(c('item', 'visit', '발전소패스', '13번도로', '13번도로'), 'power-plant-pass'),
+  from(c('item', 'gimmick', '엘리베이터키', '미르시티 플라드리 래버러토리', '17번도로'), 'lysandre-labs'),
+  quest(c('item', 'visit', 'TMV패스', '미르시티 (플라타느박사)', '챔피언로드', '엔딩 후 · 기남시티로 가는 초고속철도'), 'tmv-pass', '플라타느박사가 챔피언이 된 것을 축하하며 TMV패스를 건네주었다.', { cond: { league: true } }),
+  quest(c('item', 'visit', '부적금화', '파르팽 궁전', '6번도로'), 'amulet-coin', '궁전 안에서 부적금화를 찾았다.', { reward: [['amulet-coin', 1]] }),
+  quest(c('item', 'visit', '캥카나이트', '반짝임의 동굴', '반짝임의 동굴'), 'kangaskhanite', '동굴 안쪽에서 캥카나이트를 찾았다.', { reward: [['kangaskhanite', 1]] }),
+  quest(c('item', 'visit', '프테라나이트', '가라마을 화석 연구소', '반짝임의 동굴', '플레어단에게서 연구원을 구한 뒤'), 'aerodactylite', '연구소 사람이 프테라나이트를 건네주었다.', { reward: [['aerodactylite', 1]], cond: { quest: ['glittering-cave'] } }),
+  quest(c('item', 'gimmick', '전룡나이트', '아쥐르만', '아쥐르만'), 'ampharosite', '바다 건너 섬에서 전룡나이트를 받았다.', { reward: [['ampharosite', 1]] }),
+  quest(c('item', 'visit', '행복의알', '비익시티', '12번도로', '원작: 포켓몬과 친하면 받음'), 'lucky-egg', '포켓몬과 사이가 아주 좋아 보인다며 행복의알을 건네주었다.', { reward: [['lucky-egg', 1]] }),
+  quest(c('item', 'visit', '팬텀나이트', '후늬시티', '14번도로'), 'gengarite', '오컬트마니아가 팬텀나이트를 건네주었다.', { reward: [['gengarite', 1]] }),
+  quest(c('item', 'gimmick', '뮤츠나이트X / 뮤츠나이트Y', '이름없는 동굴', '포켓몬마을', '뮤츠를 잡은 뒤 · X는 뮤츠나이트X, Y는 뮤츠나이트Y'), 'mewtwonite', '뮤츠가 있던 자리에 이상한 돌이 남아 있었다.', {
+    reward: [['mewtwonite-x', 1], ['mewtwonite-y', 1]],
+    cond: { league: true, caught: ['mewtwo'] },
+  }),
+
+  get(c('gift', 'visit', '도치마론 / 푸호꼬 / 개구마르', '수미마을 티에르노', '2번도로'), 'starters', 'gift', { chespin: 5, fennekin: 5, froakie: 5 }, { pick: true }),
+  get(c('gift', 'gimmick', '이상해씨 / 파이리 / 꼬부기', '미르시티 플라타느연구소', '4번도로', '플라타느박사를 이긴 뒤 · 원작: 메가스톤도 함께 받음 (여기서는 상점에서 팖)'), 'kanto-starters', 'gift', { bulbasaur: 10, charmander: 10, squirtle: 10 }, {
+    pick: true,
+    cond: { quest: ['sycamore'] },
+  }),
+  get(c('gift', 'gimmick', '루카리오', '사라시티 마스터타워', '비춤의 동굴', '메가링을 받은 뒤 코르니에게서'), 'lucario', 'gift', { lucario: 32 }, { cond: { quest: ['mega-ring'] } }),
+  get(c('gift', 'visit', '라프라스', '12번도로', '12번도로'), 'lapras', 'gift', { lapras: 30 }),
+  get(c('gift', 'gimmick', '랄토스', '미르시티 카페', '챔피언로드', '엔딩 후 · 원작: 카르네와 아무 포켓몬이나 교환'), 'ralts', 'gift', { ralts: 30 }, { cond: { quest: ['diantha'] } }),
+  get(
+    c('gift', 'gimmick', '게임 내 교환', '칼로스 각지', '3번도로', '파티의 포켓몬을 건네주고 교환'),
+    'trades',
+    'trade',
+    trades({ farfetchd: 'bunnelby', steelix: 'luvdisc', bisharp: 'jigglypuff', magikarp: 'gyarados' }),
+  ),
+  get(c('fossil', 'gimmick', '턱화석 / 지느러미화석', '반짝임의 동굴', '반짝임의 동굴', '플레어단을 쫓아낸 뒤 둘 중 하나 선택'), 'cave-fossil', 'fossil', fossils(20, KALOS_FOSSILS), { pick: true, cond: { quest: ['glittering-cave'] } }),
+  get(c('fossil', 'gimmick', '옛날 화석', '반짝임의 동굴', '반짝임의 동굴', '엔딩 후 · 원작: 바위깨기로 부순 바위에서 가끔 나옴'), 'old-fossil', 'fossil', fossils(20, KALOS_OLD_FOSSILS), { pick: true, cond: { league: true } }),
+  get(c('fossil', 'visit', '화석 복원', '가라마을 화석 연구소', '반짝임의 동굴'), 'restore', 'restore', fossils(20, { ...KALOS_FOSSILS, ...KALOS_OLD_FOSSILS })),
+
+  get(c('special', 'gimmick', '잠만보 (7번도로)', '7번도로', '7번도로', '포켓몬피리로 깨움'), 'snorlax', 'battle', { snorlax: 15 }, { cond: { quest: ['poke-flute'] } }),
+  wild(c('special', 'visit', '무리배틀·튀어나오는 포켓몬', '칼로스 각지', '5번도로', '원작: 다섯 마리가 한꺼번에 나오거나 풀숲 밖에서 덮침 · 야생에서 낮은 확률로 나타남')),
+  wild(c('special', 'visit', '프렌드사파리', '기남시티', '챔피언로드', '엔딩 후 · 원작: 등록한 친구마다 타입이 하나씩 열림 · 여기서는 타입마다 스테이지가 있음')),
+
+  get(c('legend', 'gimmick', '제르네아스 / 이벨타르', '옥유마을 플레어단 비밀기지', '17번도로', 'X는 제르네아스, Y는 이벨타르'), 'xerneas', 'battle', { xerneas: 50, yveltal: 50 }, { cond: { quest: ['flare-hq'] } }),
+  get(c('legend', 'gimmick', '지가르데', '끝의 동굴 깊은 곳', '끝의 동굴', '엔딩 후'), 'zygarde', 'battle', { 'zygarde-50': 70 }, { cond: { league: true } }),
+  get(c('legend', 'special', '프리져 / 썬더 / 파이어', '칼로스 각지 (배회)', '챔피언로드', '엔딩 후 · 원작: 고른 스타팅에 따라 한 마리 · 여러 번 달아난 뒤 해신의 굴에서 만남'), 'birds', 'roam', { articuno: 70, zapdos: 70, moltres: 70 }, { cond: { league: true } }),
+  get(c('legend', 'gimmick', '뮤츠', '이름없는 동굴', '포켓몬마을', '엔딩 후'), 'mewtwo', 'battle', { mewtwo: 70 }, { cond: { league: true } }),
+  get(c('legend', 'special', '디안시', '이벤트', '비춤의 동굴', '원작은 배포 이벤트 전용'), 'diancie', 'gift', { diancie: 50 }, MYTH),
+  get(c('legend', 'special', '후파', '이벤트', '17번도로', '원작은 배포 이벤트 전용'), 'hoopa', 'gift', { hoopa: 50 }, MYTH),
+  get(c('legend', 'special', '볼케니온', '이벤트', '13번도로', '원작은 배포 이벤트 전용'), 'volcanion', 'gift', { volcanion: 70 }, MYTH),
+
+  tower(c('facility', 'special', '배틀하우스', '기남시티', '챔피언로드', '엔딩 후 연승')),
+  c('facility', 'special', '배틀샤토', '7번도로', '7번도로', '작위를 올리며 트레이너와 승부'),
+  c('minigame', 'special', '포켓파를레', '칼로스 각지', '2번도로', '포켓몬과 놀며 친해짐'),
+  c('minigame', 'special', '슈퍼트레이닝', '칼로스 각지', '2번도로', '기초 포인트 훈련'),
+]
+
 // ======================= 지방별 =======================
 const CONTENTS: Record<string, Content[]> = {
   'kanto-rby': [
@@ -1331,19 +1484,8 @@ const CONTENTS: Record<string, Content[]> = {
   ],
   'unova-bw': UNOVA_BW,
   'unova-b2w2': UNOVA_B2W2,
+  'kalos-xy': KALOS_XY,
   // ---- 출현 데이터가 아직 없는 지방: 큰 줄기만 (체육관 등은 출현 데이터를 넣을 때 나눔) ----
-  'kalos-xy': [
-    c('gym', 'special', '칼로스지방 체육관 8곳', '칼로스 각지', '2번도로'), // 확인필요
-    c('event', 'gimmick', '플레어단 스토리', '칼로스 각지', '13번도로'),
-    c('event', 'special', '메가진화 (메가링)', '칼로스 각지', '10번도로'), // 확인필요
-    c('facility', 'special', '배틀하우스', '키로드시티', '19번도로'), // 확인필요
-    c('minigame', 'special', '포켓파를레', '칼로스 각지', '2번도로'), // 확인필요
-    c('minigame', 'special', '슈퍼트레이닝', '칼로스 각지', '2번도로'),
-    c('legend', 'gimmick', '제르네아스 / 이벨타르', '플레어단 비밀기지', '13번도로'),
-    c('legend', 'gimmick', '지가르데', '끝의 동굴', '끝의 동굴'),
-    c('legend', 'special', '전설의 새 세 마리 (배회)', '칼로스 각지', '챔피언로드'),
-    c('legend', 'special', '뮤츠', '미지의 던전', '챔피언로드'), // 확인필요
-  ],
   'hoenn-oras': [
     c('gym', 'special', '호연지방 체육관 8곳', '호연 각지', '104번도로'), // 확인필요
     c('event', 'gimmick', '아쿠아단·마그마단 스토리', '호연 각지', '104번도로'),

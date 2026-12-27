@@ -18,6 +18,8 @@
 //   일반 포켓몬은 출현율 0.1% 고정 (고정 심볼류는 풀숲 스테이지에). 전설/환상, 선물/교환 포켓몬은 제외
 // - 5세대: 짙은 풀숲은 별도 육지 스테이지 "OO (짙은 풀숲)". 흔들리는 풀숲·흙먼지·다리 그림자·거품은 같은 곳의 출현표에 5%(SPOT_RATE)로 섞음
 //   사계절 출현표는 네 계절을 평균 냄. 은혈(숨겨진 굴)은 특수 출현 0.1%
+// - X·Y: 꽃밭·거친 땅은 풀숲과 같은 것으로 합침(METHOD_ALIAS). 풀숲보다 레벨이 훨씬 높은 꽃밭만 별도 스테이지 "OO (꽃밭)". 무리 배틀(horde)과 흔들리는 덤불·천장·하늘·쓰레기통에서 튀어나오는 것은
+//   같은 곳의 출현표에 5%(SPOT_RATE)로 섞음. 프렌드사파리는 타입마다 한 스테이지, 세 칸의 포켓몬이 모두 고르게 나옴
 //   짙은 풀숲과 엔딩 후 레벨인 층은 레벨이 맞는 육지 스테이지 뒤로 옮김 (group.byLevel)
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -36,7 +38,7 @@ const VERSION_KO = {
   red: '적', blue: '청', yellow: '피카츄', gold: '금', silver: '은', crystal: '크리스탈',
   ruby: '루비', sapphire: '사파이어', emerald: '에메랄드', firered: '파이어레드', leafgreen: '리프그린',
   diamond: '디아루가', pearl: '펄기아', platinum: '플라티나', heartgold: '하트골드', soulsilver: '소울실버',
-  black: '블랙', white: '화이트', 'black-2': '블랙2', 'white-2': '화이트2',
+  black: '블랙', white: '화이트', 'black-2': '블랙2', 'white-2': '화이트2', x: 'X', y: 'Y',
 }
 
 // 버전 → 버전 그룹 (야생 포켓몬 기술 배치)
@@ -44,23 +46,32 @@ const VERSION_VG = {
   red: 'red-blue', blue: 'red-blue', yellow: 'yellow', gold: 'gold-silver', silver: 'gold-silver', crystal: 'crystal',
   ruby: 'ruby-sapphire', sapphire: 'ruby-sapphire', emerald: 'emerald', firered: 'firered-leafgreen', leafgreen: 'firered-leafgreen',
   diamond: 'diamond-pearl', pearl: 'diamond-pearl', platinum: 'platinum', heartgold: 'heartgold-soulsilver', soulsilver: 'heartgold-soulsilver',
-  black: 'black-white', white: 'black-white', 'black-2': 'black-2-white-2', 'white-2': 'black-2-white-2',
+  black: 'black-white', white: 'black-white', 'black-2': 'black-2-white-2', 'white-2': 'black-2-white-2', x: 'x-y', y: 'x-y',
 }
 
 // 육지 조우 방법 (각각 별도 스테이지) → 이름에 붙는 표기
-const LAND_METHODS = { walk: null, 'dark-grass': '짙은 풀숲', headbutt: '박치기', 'rock-smash': '바위깨기' }
+const LAND_METHODS = { walk: null, 'dark-grass': '짙은 풀숲', 'flower-field': '꽃밭', headbutt: '박치기', 'rock-smash': '바위깨기' }
 // 수상 조우 방법별 가중치 (전체 출현표용)
 const WATER_WEIGHTS = { surf: 0.4, 'old-rod': 0.2, 'good-rod': 0.2, 'super-rod': 0.2 }
 const SPECIAL_METHODS = new Set(['static', 'pokeflute', 'squirt-bottle', 'honey-tree', 'feebas-tile-fishing', 'devon-scope', 'seaweed', 'hidden-grotto'])
-// 콘텐츠 목록(src/data/contents.ts)에서 한 마리씩 싸우는 고정 심볼: 출현표에는 넣지 않음
-const CONTENT_METHODS = new Set(['static', 'pokeflute', 'squirt-bottle', 'devon-scope', 'seaweed'])
-const EXCLUDED_METHODS = new Set(['gift', 'gift-egg', 'npc-trade'])
+// 콘텐츠 목록(src/data/contents.ts)에서 한 마리씩 싸우는 고정 심볼·꿀나무·빈티나 낚시: 출현표에는 넣지 않음
+const CONTENT_METHODS = new Set(['static', 'pokeflute', 'squirt-bottle', 'devon-scope', 'seaweed', 'honey-tree', 'feebas-tile-fishing'])
+const EXCLUDED_METHODS = new Set(['gift', 'gift-egg', 'npc-trade', 'berry-trees'])
 // 같은 방법으로 묶어서 계산 (하트골드·소울실버 박치기 나무 높이별 구분)
-// 도감에 따로 없는 모습 → 도감의 포켓몬 (배쓰나이 청색근의 모습)
-const SPECIES_ALIAS = { 'basculin-blue-striped': 'basculin-red-striped' }
-const METHOD_ALIAS = { 'headbutt-low': 'headbutt', 'headbutt-normal': 'headbutt', 'headbutt-high': 'headbutt' }
+// 도감에 따로 없는 모습 → 도감의 포켓몬 (배쓰나이 청색근의 모습, 호바귀의 크기)
+const SPECIES_ALIAS = {
+  'basculin-blue-striped': 'basculin-red-striped',
+  'pumpkaboo-small': 'pumpkaboo-average', 'pumpkaboo-large': 'pumpkaboo-average', 'pumpkaboo-super': 'pumpkaboo-average',
+}
+const FLOWERS = new Set(['yellow-flowers', 'red-flowers', 'purple-flowers'])
+const METHOD_ALIAS = { 'headbutt-low': 'headbutt', 'headbutt-normal': 'headbutt', 'headbutt-high': 'headbutt',
+  ...Object.fromEntries([...FLOWERS].map((m) => [m, 'walk'])), 'rough-terrain': 'walk' }
 // 5세대: 가끔 생기는 자리(흔들리는 풀숲 등) → 그 자리가 생기는 곳의 조우 방법
-const SPOT_METHODS = { 'grass-spots': 'walk', 'cave-spots': 'walk', 'bridge-spots': 'walk', 'surf-spots': 'surf', 'super-rod-spots': 'super-rod' }
+// X·Y: 무리 배틀, 덤불·땅속·천장·하늘·쓰레기통에서 튀어나오는 것
+const SPOT_METHODS = {
+  horde: 'walk', 'rustling-bush-ambush': 'walk', 'ground-ambush': 'walk', 'ceiling-ambush': 'walk', 'sky-ambush': 'walk', 'trash-can-ambush': 'walk',
+  'grass-spots': 'walk', 'cave-spots': 'walk', 'bridge-spots': 'walk', 'surf-spots': 'surf', 'super-rod-spots': 'super-rod',
+}
 
 // 이전(stageOrder 3)에 장소와 다른 이름의 스테이지로 나눴던 구역. base 계산용. 키 = 장소 이름
 const LEGACY_SPLITS = {
@@ -100,6 +111,8 @@ const dimOf = (c) =>
   : c.startsWith('great-marsh-daily-') ? 'marsh-daily'
   : c.startsWith('backlot-') ? 'backlot'
   : c.startsWith('season-') ? 'season'
+  : c.startsWith('friend-safari-slot-') ? 'safari-slot'
+  : c.startsWith('trash-can-type-') ? 'trash'
   : c
 
 // 일반(비특수) 상황에서 각 조건 차원이 가질 수 있는 값. 여러 개면 평균
@@ -117,6 +130,8 @@ function normalOptions(dim, phase) {
     case 'marsh-daily': return ['great-marsh-daily-slot-none']
     case 'backlot': return ['backlot-not-mentioned']
     case 'season': return ['season-spring', 'season-summer', 'season-autumn', 'season-winter']
+    case 'safari-slot': return ['friend-safari-slot-1', 'friend-safari-slot-2', 'friend-safari-slot-3']
+    case 'trash': return ['trash-can-type-daily']
     default: return [null] // weekday 등: 일반 상황에서는 해당 조건이 성립하지 않음
   }
 }
@@ -267,6 +282,16 @@ const AREA_KO = {
   ...Object.fromEntries([[53, 53, '1F'], [54, 61, '중간층'], [62, 66, '위층']].flatMap(([a, b, l]) => Array.from({ length: b - a + 1 }, (_, i) => [`unova-victory-road|unknown-area-${a + i}`, l]))),
   ...Object.fromEntries([48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60].map((n) => [`reversal-mountain|unknown-area-${n}`, n === 48 ? '바깥' : n === 50 || n === 56 ? '깊은 곳' : '안'])),
   ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`unova-victory-road-2|unknown-area-${71 + i}`, `${i + 1}구역`])),
+  // 칼로스지방
+  'glittering-cave|unknown-area-303': '통로', 'glittering-cave|unknown-area-304': '안쪽',
+  'reflection-cave|unknown-area-305': '1F', 'reflection-cave|unknown-area-306': 'B1F', 'reflection-cave|unknown-area-307': 'B2F', 'reflection-cave|unknown-area-308': 'B3F',
+  'frost-cavern|unknown-area-313': '바깥', 'frost-cavern|unknown-area-314': '1F', 'frost-cavern|unknown-area-315': '2F', 'frost-cavern|unknown-area-316': '3F', 'frost-cavern|unknown-area-317': '1F',
+  'zygardes-chamber': 'B3F', 'terminus-cave|b1f-left': 'B1F', 'terminus-cave|b1f-right': 'B1F',
+  'kalos-victory-road|unknown-area-322': '동굴 1', 'kalos-victory-road|unknown-area-324': '동굴 2', 'kalos-victory-road|unknown-area-326': '동굴 3', 'kalos-victory-road|unknown-area-328': '동굴 4',
+  ...Object.fromEntries(Object.entries({
+    normal: '노말', fire: '불꽃', fighting: '격투', water: '물', flying: '비행', grass: '풀', poison: '독', electric: '전기', ground: '땅',
+    psychic: '에스퍼', rock: '바위', ice: '얼음', bug: '벌레', dragon: '드래곤', ghost: '고스트', dark: '악', steel: '강철', fairy: '페어리',
+  }).map(([k, v]) => [`friend-safari|${k}`, v])),
   'mt-moon-square': '달맞이산 광장', '1f-top': '1F 위쪽', mountainside: '산기슭',
 }
 function areaLabel(slug, area) {
@@ -349,7 +374,7 @@ function orderByLevel(order, stages) {
   items.forEach((x, i) => {
     if (!x.land || x.place === '챔피언로드') return
     const next = items.find((y, k) => k > i && y.land && y.place !== x.place)
-    if (/짙은 풀숲/.test(x.name) || (next && x.max > next.max + 5)) late.add(x)
+    if (/짙은 풀숲|[(,] ?꽃밭/.test(x.name) || (next && x.max > next.max + 5)) late.add(x)
   })
   const after = new Map()
   for (const x of late) {
@@ -371,15 +396,23 @@ for (const group of GROUPS) {
   const usedSpecies = new Set()
   for (const [place, slugs] of group.stages) {
     const slugList = [slugs].flat()
-    const rows = slugList.flatMap((slug) => raw.locations[slug] ?? [])
+    const allRows = slugList.flatMap((slug) => raw.locations[slug] ?? [])
+    // 풀숲보다 레벨이 훨씬 높은 꽃밭(22번도로: 나중에 가는 안쪽)은 별도 스테이지
+    const grassMax = Math.max(0, ...allRows.filter((r) => r.method === 'walk').map((r) => r.max))
+    const farFlowers = grassMax > 0 && allRows.some((r) => FLOWERS.has(r.method) && r.min > grassMax + 5)
+    const rows = allRows
       .filter((r) => group.versions.includes(r.version) && !EXCLUDED_METHODS.has(r.method))
       // 하나지방의 고정 심볼은 모두 콘텐츠 목록에 있음 (구역을 나누는 기준으로도 쓰지 않음)
       .filter((r) => !(group.byLevel && r.method === 'static'))
       .map((r) => (SPECIES_ALIAS[r.pokemon] ? { ...r, pokemon: SPECIES_ALIAS[r.pokemon] } : r))
+      .map((r) => (FLOWERS.has(r.method) && farFlowers ? { ...r, method: 'flower-field' } : r))
       .map((r) => (METHOD_ALIAS[r.method] ? { ...r, method: METHOD_ALIAS[r.method] } : SPOT_METHODS[r.method] ? { ...r, method: SPOT_METHODS[r.method], spot: true } : r))
     // 은혈은 그 장소의 첫 풀숲 구역에 넣음
     const mainArea = rows.find((r) => r.method === 'walk')?.area
     for (const r of rows) if (r.method === 'hidden-grotto' && mainArea) r.area = mainArea
+    // 풀숲이 없는 구역(물가·바위뿐인 방)의 튀어나오는 것도 첫 풀숲 구역에 넣음
+    const walkAreas = new Set(rows.filter((r) => r.method === 'walk' && !r.spot).map((r) => r.area))
+    for (const r of rows) if (r.spot && r.method === 'walk' && mainArea && walkAreas.size && !walkAreas.has(r.area)) r.area = [...walkAreas][0]
     const slugOf = (area) => slugList.find((s) => area === s || area.startsWith(s + '-')) ?? slugList[0]
     const legacyBase = (areas) => LEGACY_SPLITS[place]?.find((p) => areas.some((a) => p.areas.includes(a)))?.name ?? place
     const vgOf = (versions) => VERSION_VG[versions[0]] ?? group.vg

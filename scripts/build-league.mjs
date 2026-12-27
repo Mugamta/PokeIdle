@@ -3,7 +3,7 @@
 //
 // 지방(작품) key → 도전 순서대로 5명. 첫 대전 엔트리만 씀 (재대결 엔트리 제외)
 // 챔피언이 플레이어 스타팅에 따라 엔트리가 바뀌는 작품(라이벌 챔피언)은 variants 에 모두 넣음
-// 5세대는 원작 데이터에 한국어 이름·개체값이 없어 { ids, name, title, iv } 로 직접 적음
+// 5세대부터는 원작 데이터에 한국어 이름·개체값이 없어 { ids, name, title, iv } 로 직접 적음
 // 한 지방에 묶인 버전의 리그가 다르면 "지방 key:버전" 으로 따로 (src/data/league.ts 의 LEAGUE_VERSIONS)
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -13,7 +13,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const SRC = path.join(ROOT, '..', 'public', 'data', 'trainers')
 const OUT = path.join(ROOT, '..', 'src', 'data', 'league.json')
 
-// 5세대 (개체값은 자료가 없어 정한 값)
+// 5세대부터 (개체값은 자료가 없어 정한 값)
 const elite = (id, name) => ({ ids: [id], name, title: '사천왕', iv: 30 })
 // 블랙·화이트의 첫 리그: 사천왕을 이기면 N의 성이 나타나 챔피언이 된 N, 이어서 게치스와 싸움 (노간주는 엔딩 후: story)
 // heal = 이 상대 앞에서 회복 (원작: N의 성에서 두 여신이 회복시켜 줌)
@@ -63,6 +63,17 @@ const LEAGUES = {
       elite('ELITEFOUR_5', '카틀레야'),
       elite('ELITEFOUR_7', '연무'),
       { ids: ['ELITEFOUR_9'], name: '아이리스', title: '챔피언', iv: 30, champion: true },
+    ],
+  ],
+  // 원작은 사천왕의 순서를 고를 수 있음. 카르네의 가디안은 메가진화함
+  'kalos-xy': [
+    'x-y',
+    [
+      elite('ELITEFOUR_1', '파키라'),
+      elite('ELITEFOUR_4', '즈미'),
+      elite('ELITEFOUR_2', '간피'),
+      elite('ELITEFOUR_3', '드라세나'),
+      { ids: ['ELITEFOUR_5'], name: '카르네', title: '챔피언', iv: 30, champion: true },
     ],
   ],
 }

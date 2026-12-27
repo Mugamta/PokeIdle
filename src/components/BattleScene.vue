@@ -115,7 +115,7 @@ const leagueProg = computed(() => {
 /** 이벤트 승부의 등장 연출 문구 (라이벌·악의 조직·그 밖의 트레이너) */
 function storyBand(title: string): string {
   if (title === '라이벌') return 'RIVAL'
-  const team = Object.entries({ 로켓단: 'TEAM ROCKET', 마그마단: 'TEAM MAGMA', 아쿠아단: 'TEAM AQUA', 갤럭시단: 'TEAM GALACTIC', 플라스마단: 'TEAM PLASMA' }).find(([ko]) => title.startsWith(ko))
+  const team = Object.entries({ 로켓단: 'TEAM ROCKET', 마그마단: 'TEAM MAGMA', 아쿠아단: 'TEAM AQUA', 갤럭시단: 'TEAM GALACTIC', 플라스마단: 'TEAM PLASMA', 플레어단: 'TEAM FLARE' }).find(([ko]) => title.startsWith(ko))
   return team?.[1] ?? 'CHALLENGER'
 }
 
@@ -177,7 +177,11 @@ watch(
 const foe = computed(() => {
   const e = game.enemy ?? fallen.value
   if (!e) return null
-  return { enemy: e, info: hpInfo(e.species, e.level, e.ivs, e.evs ?? [0, 0, 0, 0, 0, 0], e.nature, e.hp) }
+  const info = hpInfo(e.species, e.level, e.ivs, e.evs ?? [0, 0, 0, 0, 0, 0], e.nature, e.hp)
+  // 트레이너의 메가진화한 포켓몬
+  const form = e.form ? formOf(e.form) : undefined
+  if (info && form) info.name = form.ko
+  return { enemy: e, info, sprite: form?.id ?? e.species, mega: !!form }
 })
 const foeFallen = computed(() => !game.enemy && !!fallen.value)
 /** 상대 기술 (강화상점 상대 기술 표시 개선, HP 바 아래). 2단계면 남은 PP까지
@@ -317,8 +321,8 @@ const foeItem = computed(() => {
           {{ foeItem.label }}
         </div>
       </div>
-      <div class="platform foe-pos" :class="{ 'boss-enter': !!bossIntro, fallen: foeFallen, gone: foeFallen && foeGone }">
-        <PokeSprite :key="foe.enemy.species" :species="foe.enemy.species" :size="96" pose="foe" class="mon" />
+      <div class="platform foe-pos" :class="{ 'boss-enter': !!bossIntro, mega: foe.mega, fallen: foeFallen, gone: foeFallen && foeGone }">
+        <PokeSprite :key="foe.sprite" :species="foe.sprite" :size="96" pose="foe" class="mon" />
         <span v-if="evYield && !foeFallen" class="ev-yield">노력치 {{ evYield }}</span>
       </div>
     </template>
@@ -602,6 +606,7 @@ const foeItem = computed(() => {
   }
 }
 
+.foe-pos.mega .mon,
 .mine-pos.mega .mon {
   animation: mega-glow 3s linear infinite;
 }

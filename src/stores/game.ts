@@ -73,7 +73,7 @@ import { calcStats } from '../data/natures'
 import { encountersAt, encountersWith, ROD_IDS, type EncounterSet, type RodId, type WaterMethod } from '../data/encounters'
 import { nearestTown } from '../data/mapGraph'
 import { findTown, HOME_TOWNS, TOWN_RENAMES, townsOf, type Town } from '../data/towns'
-import { FIELD_MOVE_KO, fieldGateOf, machineMovesOf, type FieldMove } from '../data/fieldGates'
+import { FIELD_MOVE_KO, fieldGateOf, machineMovesOf, machinePlacesOf, type FieldMove } from '../data/fieldGates'
 import { GIFT_MACHINES, giftName, giftPlace, isRodGift, KEY_ITEM_KO, type KeyItemGift } from '../data/keyItemGifts'
 import { NATURES } from '../data/natures'
 import type { SpriteDefault } from '../data/sprites'
@@ -171,7 +171,7 @@ import { isPostgameStage, leagueLineup, leagueOf, leagueRequiredStages, leaguesO
 import { useBattleLogStore } from './battleLog'
 import { badgeId, gymContent, gymListId, gymName, gymsOf, leaderName, requiredGyms, type Gym } from '../data/gyms'
 import { contentGet, contentQuest, contentsOf, obtainKey, questKey, type Content, type ContentCond, type ContentMon } from '../data/contents'
-import { COIN_PACKS, DIG_COUNT, DIG_WAIT_MS, MYTHICALS, ROAM_RATE, rollDig, SPECIAL_WAIT_MS } from '../data/special'
+import { COIN_PACKS, DIG_COUNT, DIG_WAIT_MS, HONEY_WAIT_MS, MYTHICALS, ROAM_RATE, rollDig, rollHoney, SPECIAL_WAIT_MS } from '../data/special'
 import { buildTowerSet, TOWER_MIN_LEVEL, TOWER_TRAINERS, towerBp } from '../data/tower'
 import { gymRewardItem } from '../data/gymRewards'
 import { questRewards, RIVAL_VARIANT, storyTrainers } from '../data/story'
@@ -236,9 +236,10 @@ export const AUTO_GIMMICK_LABELS: Record<AutoGimmick, string> = { off: '안 씀'
 
 /**
  * 스테이지 순서 버전. 2 = 수상 스테이지를 레벨에 맞게 뒤로 옮김, 3 = 같은 지방도 작품별로 나눔,
- * 4 = 버전마다 출현표가 다른 스테이지를 버전별로 나눔, 5 = 구역(층)·조우 방법·버전 그룹별로도 나눔
+ * 4 = 버전마다 출현표가 다른 스테이지를 버전별로 나눔, 5 = 구역(층)·조우 방법·버전 그룹별로도 나눔,
+ * 6 = 하나지방, 7 = 칼로스지방에 출현 데이터를 넣음
  */
-const STAGE_ORDER = 6
+const STAGE_ORDER = 7
 
 /** 보스 등장 연출 시간 */
 export const BOSS_INTRO_MS = 2400
@@ -625,6 +626,8 @@ export interface WildPokemon {
   evs?: number[]
   /** 난이도 보정으로 지닌 도구: 쓰러뜨리거나 잡아도 얻을 수 없음 */
   noDrop?: boolean
+  /** 메가진화한 모습 (맞는 메가스톤을 지닌 트레이너의 포켓몬은 나오자마자 메가진화) */
+  form?: string
   /** 콘텐츠의 특별 포켓몬 (전설·떠돌이 등). 잡으면 다시 나타나지 않음 */
   special?: SpecialBattle
 }
@@ -636,6 +639,8 @@ export interface SpecialBattle {
   roam?: boolean
   /** 몇 번이든 다시 나타나는 포켓몬 */
   repeat?: boolean
+  /** 꿀나무에 모인 포켓몬: 꿀을 다시 발라야 나타나므로 기다리는 시간이 따로 없음 */
+  honey?: boolean
   /** 도전하러 오기 전에 있던 스테이지 (전투가 끝나면 돌아감) */
   from?: string
 }
@@ -798,6 +803,15 @@ function stageVisitedIn(all: DifficultyProgress[], regionKey: string, stageName:
   )
 }
 
+/** 콘텐츠의 도착 조건(gate)에 해당하는 스테이지들 */
+const stagesAtGate = (regionKey: string, gate: string): Stage[] =>
+  (REGIONS.find((r) => r.key === regionKey)?.stages ?? []).filter((s) => s.name === gate || s.base === gate)
+/** gate 와 같은 장소에서 이름에 water 가 들어 있는 수상 스테이지들 */
+function waterStagesOf(regionKey: string, gate: string, water: string): Stage[] {
+  const place = stagesAtGate(regionKey, gate)[0]?.place
+  return (REGIONS.find((r) => r.key === regionKey)?.stages ?? []).filter((s) => s.kind === 'water' && !!place && s.place === place && s.name.includes(water))
+}
+
 const ROD_KO: Record<RodId, string> = { 'old-rod': '낡은낚싯대', 'good-rod': '좋은낚싯대', 'super-rod': '대단한낚싯대' }
 
 /** 스테이지 도감 대상: 일반 출현 포켓몬 전체 (수상 스테이지는 모든 조우 방법 포함) */
@@ -889,6 +903,7 @@ function makeLeagueMon(t: LeagueTrainer, m: LeagueMon, index: number, count: num
   const known = (m.moves ?? []).filter((id) => !!dexData.value?.movesById[id])
   const normal = normalAbilities(m.species)
   const ability = m.abilitySlot != null ? (normal[m.abilitySlot - 1] ?? normal[0] ?? null) : rollAbility(m.species, false)
+  const mega = m.item && isMegaItem(m.item) ? megaFormFor(m.species, { [m.item]: 1 }, []) : undefined
   return {
     species: m.species,
     level: m.level,
@@ -900,6 +915,7 @@ function makeLeagueMon(t: LeagueTrainer, m: LeagueMon, index: number, count: num
     ability,
     item: m.item ?? null,
     boss: true,
+    ...(mega && { form: mega.id, noDrop: true }),
     trainer: { name: t.name, title: t.title, champion: t.champion, index, count },
   }
 }
@@ -935,7 +951,8 @@ export function applyDifficulty(e: WildPokemon, diff: Difficulty): WildPokemon {
   if (set) {
     e.moves = set.moves
     e.nature = set.nature
-    if (set.item) {
+    // 메가스톤은 바꾸지 않음
+    if (set.item && !e.form) {
       e.item = set.item
       e.noDrop = true
     }
@@ -1006,6 +1023,8 @@ export const useGameStore = defineStore('game', {
     towers: {} as Record<string, TowerRecord>,
     /** 지하통로에서 다시 광석을 캘 수 있는 시각 */
     digAt: 0,
+    /** 꿀을 바른 꿀나무에 포켓몬이 모여드는 시각 {지방 key: 시각}. 지난 시각이면 이미 모여 있음 */
+    honeyAt: {} as Record<string, number>,
     /** 진행 중인 포켓몬 리그 도전 (체육관 관장전도 같은 구조: gym 이 있으면 관장전) */
     league: null as LeagueRun | null,
     /** 포획한 적 있는 포켓몬 id */
@@ -1403,12 +1422,48 @@ export const useGameStore = defineStore('game', {
       }
     },
     /**
-     * 상점에서 살 수 있는 기술머신의 기술: 리그를 제패한 지방의 작품에서 쓰는 기술머신 전부 (비전머신 제외).
-     * 비전머신은 원작에서 받는 곳의 NPC에게 받음 (원작 퀘스트·체육관 보상은 아직 없음)
+     * 마을에 갈 수 있음: 마을 앞 스테이지를 지났거나(클리어·통과) 마을 다음 스테이지에 갈 수 있음. 맨 앞 마을은 지방에 들어가면 바로.
+     * 앞에 있는 수상·박치기 등 필수가 아닌 스테이지는 건너뛰고 판단 (마을 다음 스테이지가 그 마을에서 받는 비전 기술로 잠겨 있을 수 있음)
+     */
+    townOpen(): (region: Region, town: Town) => boolean {
+      return (region, town) => {
+        if (!this.canEnter(region) || this.regionLocked(region)) return false
+        const next = region.stages[town.at]
+        for (let j = town.at - 1; ; j--) {
+          const prev = region.stages[j]
+          if (!prev || this.stageDone(prev, region)) return true
+          if (!isOptionalStage(region, prev)) break
+        }
+        return !!next && next.kind === 'land' && !next.method && this.stageUnlocked(next.id)
+      }
+    },
+    /** 장소(마을 이름 또는 스테이지의 place)에 갈 수 있음 */
+    placeOpen(): (region: Region, place: string) => boolean {
+      return (region, place) => {
+        if (region.stages.some((s) => s.place === place && this.stageUnlocked(s.id))) return true
+        const town = townsOf(region).find((t) => t.name === place)
+        return !!town && this.townOpen(region, town)
+      }
+    },
+    /**
+     * 상점에서 살 수 있는 기술머신의 기술 (비전머신 제외).
+     * - 리그를 제패한 지방: 그 작품에서 쓰는 기술머신 전부
+     * - 진행 중인 지방: 원작에서 얻는 곳(스테이지·마을)에 갈 수 있게 된 것
+     * 비전머신은 원작에서 받는 곳의 NPC에게, 체육관 보상 기술머신은 관장에게 받음
      */
     machineMovesAvailable(): Set<string> {
       const out = new Set<string>()
       for (const key of this.leagueCleared) for (const mv of machineMovesOf(key)) out.add(mv)
+      for (const region of REGIONS) {
+        if (this.leagueCleared.includes(region.key) || !this.canEnter(region) || this.regionLocked(region)) continue
+        const open = new Map<string, boolean>()
+        const reached = (place: string) => {
+          let ok = open.get(place)
+          if (ok == null) open.set(place, (ok = this.placeOpen(region, place)))
+          return ok
+        }
+        for (const [mv, places] of Object.entries(machinePlacesOf(region.key))) if (!out.has(mv) && places.some(reached)) out.add(mv)
+      }
       return out
     },
     /** 수상 스테이지 접근 조건(파도타기·낚싯대로 만날 포켓몬이 있어야 함) 때문에 잠긴 스테이지 */
@@ -1647,6 +1702,9 @@ export const useGameStore = defineStore('game', {
       const nowMs = Date.now()
       for (const [k, t] of Object.entries(this.specialWait)) if (!(t > nowMs && t <= nowMs + SPECIAL_WAIT_MS)) delete this.specialWait[k]
       if (!(this.digAt > nowMs && this.digAt <= nowMs + DIG_WAIT_MS)) this.digAt = 0
+      if (!this.honeyAt || typeof this.honeyAt !== 'object') this.honeyAt = {}
+      for (const [k, t] of Object.entries(this.honeyAt)) if (!(t > 0) || !contentsOf(k).some((ct) => ct.get?.how === 'honey')) delete this.honeyAt[k]
+        else if (t > nowMs + HONEY_WAIT_MS) this.honeyAt[k] = nowMs + HONEY_WAIT_MS
       const run = this.league
       const runTrainers = run && runTrainersOf(run)
       if (run && (!runTrainers || !runTrainers[run.trainer] || !Number.isInteger(run.mon) || run.mon < 0)) this.league = null
@@ -2086,6 +2144,11 @@ export const useGameStore = defineStore('game', {
         vol: { ...e.vol },
         intel: e.intel ? { cands: [...e.intel.cands], known: e.intel.known } : undefined,
       }
+      const f = e.form ? formOf(e.form) : undefined
+      if (f) {
+        b.species = f.id
+        b.name = `${e.trainer ? `${e.trainer.name}의 ` : ''}${f.ko}`
+      }
       b.hp = e.hp ?? maxHpOf(b)
       return b
     },
@@ -2111,12 +2174,21 @@ export const useGameStore = defineStore('game', {
       if (tr) {
         if (tr.index === 0) log.push(`${trainerLabel(tr)}${josa(tr.name, '이', '가').slice(tr.name.length)} 승부를 걸어왔다!`, 'info')
         log.push(`${josa(tr.name, '은', '는')} ${josa(name, '을', '를')} 내보냈다! (${tr.index + 1}/${tr.count})`, 'info')
+        const f = enemy.form ? formOf(enemy.form) : undefined
+        if (f) {
+          log.push(`${tr.name}의 키스톤이 ${name}의 ${josa(dexData.value?.items[enemy.item ?? '']?.ko ?? '메가스톤', '과', '와')} 반응했다! ${josa(name, '은', '는')} ${ro(f.ko)} 메가진화했다!`, 'bad')
+          enemy.ability = battleData.value?.abilities[f.ability] ?? enemy.ability
+        }
       } else if (sp) log.push(sp.roam ? `앗! 떠돌아다니던 ${josa(name, '이', '가')} 나타났다!` : `${josa(name, '이', '가')} 모습을 드러냈다!`, 'good')
       else log.push(enemy.boss ? `보스 ${josa(name, '이', '가')} 승부를 걸어왔다!` : `앗! 야생 ${josa(name, '이', '가')} 튀어나왔다!`, 'info')
       const intro = !!sp || (!!enemy.boss && (!tr || tr.index === 0))
       if (intro) sfx('boss')
       // 특성 정보: 서로 상대가 가질 수 있는 특성을 후보로 시작
-      enemy.intel = { cands: speciesAbilities(enemy.species, !!enemy.boss || this.difficulty !== 'easy'), known: false }
+      // (메가진화한 모습의 특성은 하나뿐이라 바로 알 수 있음)
+      enemy.intel =
+        enemy.form && enemy.ability
+          ? { cands: [enemy.ability], known: true }
+          : { cands: speciesAbilities(enemy.species, !!enemy.boss || this.difficulty !== 'easy'), known: false }
       const mine = this.party[0]
       this.playerIntel = mine ? { cands: speciesAbilities(mine.species, true), known: false } : null
       // 전투 시작 시 발동하는 특성 (위협 등)
@@ -2833,20 +2905,6 @@ export const useGameStore = defineStore('game', {
       return this.goShop(true)
     },
     /**
-     * 마을에 갈 수 있음: 마을 앞 스테이지를 지났거나(클리어·통과) 마을 다음 스테이지에 갈 수 있음. 맨 앞 마을은 지방에 들어가면 바로.
-     * 앞에 있는 수상·박치기 등 필수가 아닌 스테이지는 건너뛰고 판단 (마을 다음 스테이지가 그 마을에서 받는 비전 기술로 잠겨 있을 수 있음)
-     */
-    townOpen(region: Region, town: Town): boolean {
-      if (!this.canEnter(region) || this.regionLocked(region)) return false
-      const next = region.stages[town.at]
-      for (let j = town.at - 1; ; j--) {
-        const prev = region.stages[j]
-        if (!prev || this.stageDone(prev, region)) return true
-        if (!isOptionalStage(region, prev)) break
-      }
-      return !!next && next.kind === 'land' && !next.method && this.stageUnlocked(next.id)
-    },
-    /**
      * 가장 가까운 (갈 수 있는) 마을과, 다녀온 뒤 돌아갈 스테이지 (공중날기가 없으면 마을에서 지금 장소로 가는 첫 길목).
      * 지도가 있으면 지도의 연결로, 없으면 스테이지 목록의 순서로 찾음
      */
@@ -3365,8 +3423,8 @@ export const useGameStore = defineStore('game', {
       log.recordReward(this.rewardExp(e), 0)
       const sp = e.special
       if (!sp || sp.roam) (this.stageProgress[this.currentStageId] ??= { seen: [], defeats: 0 }).defeats++
-      if (sp?.repeat) this.specialWait[sp.key] = Date.now() + SPECIAL_WAIT_MS
-      else if (sp && !this.obtained.includes(sp.key)) this.obtained.push(sp.key)
+      if (sp?.repeat && !sp.honey) this.specialWait[sp.key] = Date.now() + SPECIAL_WAIT_MS
+      else if (sp && !sp.honey && !this.obtained.includes(sp.key)) this.obtained.push(sp.key)
 
       this.addMember(this.memberOf(e, ballId), e.item && !e.noDrop ? e.item : null)
       this.enemy = null
@@ -3453,16 +3511,17 @@ export const useGameStore = defineStore('game', {
     specialWaitLeft(key: string): number {
       return Math.max(0, (this.specialWait[key] ?? 0) - Date.now())
     },
-    /** 특별 포켓몬이 있는 스테이지: 도착 조건 장소 중 지금 갈 수 있는 가장 안쪽 */
-    specialStage(regionKey: string, gate: string): Stage | undefined {
-      const list = (REGIONS.find((r) => r.key === regionKey)?.stages ?? []).filter((s) => (s.name === gate || s.base === gate) && this.stageUnlocked(s.id))
+    /** 특별 포켓몬이 있는 스테이지: 도착 조건 장소 중 지금 갈 수 있는 가장 안쪽. water = 그 장소의 수상 스테이지 (ContentGet.water) */
+    specialStage(regionKey: string, gate: string, water?: string): Stage | undefined {
+      if (water) return waterStagesOf(regionKey, gate, water).filter((s) => this.stageUnlocked(s.id)).at(-1)
+      const list = stagesAtGate(regionKey, gate).filter((s) => this.stageUnlocked(s.id))
       const land = list.filter((s) => s.kind === 'land' && !s.method)
       return land[land.length - 1] ?? list[list.length - 1]
     },
     /** 특별 포켓몬이 있는 곳에 지금 갈 수 없는 이유 (비전 기술 등). 갈 수 있으면 '' */
-    gateLockReason(regionKey: string, gate: string): string {
-      if (this.specialStage(regionKey, gate)) return ''
-      const stages = (REGIONS.find((r) => r.key === regionKey)?.stages ?? []).filter((s) => s.name === gate || s.base === gate)
+    gateLockReason(regionKey: string, gate: string, water?: string): string {
+      if (this.specialStage(regionKey, gate, water)) return ''
+      const stages = water ? waterStagesOf(regionKey, gate, water) : stagesAtGate(regionKey, gate)
       const moves = stages.map((s) => this.fieldMissing(s.id)).find((l) => l.length)
       if (moves) return `${josa(moves.map((mv) => FIELD_MOVE_KO[mv]).join('·'), '을', '를')} 아는 파티 포켓몬이 필요합니다`
       if (stages.some((s) => this.waterLocked(s.id))) return '파도타기를 아는 파티 포켓몬이나 낚싯대가 필요합니다'
@@ -3498,6 +3557,7 @@ export const useGameStore = defineStore('game', {
         const left = this.regionDexLeft(region.key)
         if (left.length) return `지방도감을 완성해야 합니다 (${left.length}종 남음, 환상의 포켓몬 제외)`
       }
+      if (c.rod && !ROD_IDS.some((id) => this.hasKeyItem(id))) return '낚싯대가 필요합니다'
       if (c.move && !this.party.some((m) => m.moves.includes(c.move!))) return `${josa(FIELD_MOVE_KO[c.move], '을', '를')} 아는 파티 포켓몬이 필요합니다`
       if (c.weekday != null && new Date().getDay() !== c.weekday) return `${'일월화수목금토'[c.weekday]}요일에만 나타납니다`
       if (c.night && phaseAt(Date.now()) !== 'night') return '밤에만 나타납니다'
@@ -3597,7 +3657,8 @@ export const useGameStore = defineStore('game', {
       const wait = this.specialWaitLeft(obtainKey(regionKey, id, p))
       if (wait) return `${Math.ceil(wait / 60_000)}분 뒤에 다시 나타납니다`
       if (g.how === 'roam') return '이 지방에서 야생 포켓몬과 싸우다 보면 가끔 나타납니다'
-      const gateLock = g.how === 'battle' ? this.gateLockReason(regionKey, ct.gate) : ''
+      if (g.how === 'honey') return '꿀을 바르고 기다리면 모여듭니다'
+      const gateLock = g.how === 'battle' ? this.gateLockReason(regionKey, ct.gate, g.water) : ''
       if (gateLock) return gateLock
       if (g.money && this.money < g.money) return '돈이 부족합니다'
       if (mon.coin && this.coins < mon.coin) return '코인이 부족합니다'
@@ -3611,8 +3672,11 @@ export const useGameStore = defineStore('game', {
       const g = ct?.get
       if (!ct || g?.how !== 'battle' || this.league || this.faint || !battleReady()) return false
       if (!this.party.length || this.party[0]!.hp === 0 || this.monLockReason(regionKey, id, p)) return false
-      const mon = g.mons.find((m) => m.p === p)!
-      const stage = this.specialStage(regionKey, ct.gate)!
+      this.meetSpecial(regionKey, ct, g.mons.find((m) => m.p === p)!, this.specialStage(regionKey, ct.gate, g.water)!, manual, { ...(g.repeat && { repeat: true }) })
+      return true
+    },
+    /** 특별 포켓몬이 있는 스테이지로 가서 싸움 시작 */
+    meetSpecial(regionKey: string, ct: Content, mon: ContentMon, stage: Stage, manual: boolean, more: Partial<SpecialBattle>) {
       const from = this.enemy?.special?.from ?? this.townVisit?.returnTo ?? this.currentStageId
       const log = useBattleLogStore()
       this.townVisit = null
@@ -3625,8 +3689,33 @@ export const useGameStore = defineStore('game', {
       }
       log.divider()
       log.push(`${ro(ct.place)} 갔다.`, 'info')
-      const special: SpecialBattle = { key: obtainKey(regionKey, id, p), from, ...(g.repeat ? { repeat: true } : {}) }
-      this.startBattle({ ...applyDifficulty(makeWild(p, mon.lv, stage.encounters?.vg, true), this.difficulty), special })
+      const special: SpecialBattle = { key: obtainKey(regionKey, ct.get!.id, mon.p), from, ...more }
+      const lv = randInt(mon.lv, mon.lvMax ?? mon.lv)
+      this.startBattle({ ...applyDifficulty(makeWild(mon.p, lv, stage.encounters?.vg, true), this.difficulty), special })
+    },
+    /** 꿀나무에 포켓몬이 모여들 때까지 남은 시간 (ms). 이미 모여 있으면 0, 꿀을 바르지 않았으면 null */
+    honeyLeft(regionKey: string): number | null {
+      const at = this.honeyAt[regionKey]
+      return at ? Math.max(0, at - Date.now()) : null
+    },
+    /** 꿀나무에 꿀 바르기 (한 그루씩). 성공 여부 반환 */
+    spreadHoney(regionKey: string): boolean {
+      const g = contentsOf(regionKey).find((ct) => ct.get?.how === 'honey')?.get
+      if (!g || this.contentLockReason(regionKey, g.id) || this.honeyLeft(regionKey) != null || this.money < (g.money ?? 0)) return false
+      this.money -= g.money ?? 0
+      this.honeyAt[regionKey] = Date.now() + HONEY_WAIT_MS
+      useBattleLogStore().push(`꿀나무에 달콤한꿀을 발랐다. ${HONEY_WAIT_MS / 60_000}분쯤 지나면 포켓몬이 모여들 것 같다.`, 'info')
+      sfx('buy')
+      return true
+    },
+    /** 꿀나무에 모인 포켓몬과 싸움. 어떻게 끝나든 꿀은 없어짐 */
+    checkHoney(regionKey: string, manual = false): boolean {
+      const ct = contentsOf(regionKey).find((x) => x.get?.how === 'honey')
+      if (!ct?.get || this.league || this.faint || !battleReady() || !this.party.length || this.party[0]!.hp === 0) return false
+      const stage = this.specialStage(regionKey, ct.gate)
+      if (!stage || this.contentLockReason(regionKey, ct.get.id) || this.honeyLeft(regionKey) !== 0) return false
+      delete this.honeyAt[regionKey]
+      this.meetSpecial(regionKey, ct, rollHoney(ct.get.mons), stage, manual, { repeat: true, honey: true })
       return true
     },
     /** 특별 포켓몬과의 전투가 끝난 뒤 원래 있던 곳으로 */
@@ -4078,7 +4167,8 @@ export const useGameStore = defineStore('game', {
 
       const p = (this.stageProgress[stageId] ??= { seen: [], defeats: 0 })
       const sp = enemy.special
-      if (sp) {
+      if (sp?.honey) log.push('꿀나무가 조용해졌다. 꿀을 다시 바르면 또 모여들 것 같다.', 'info')
+      else if (sp) {
         this.specialWait[sp.key] = Date.now() + SPECIAL_WAIT_MS
         log.push(`${josa(name, '은', '는')} 어디론가 사라졌다… ${SPECIAL_WAIT_MS / 60_000}분쯤 지나면 다시 나타날 것 같다.`, 'info')
       }

@@ -6465,5 +6465,332 @@
     ]
    ]
   }
+ ],
+ "kalos-xy": [
+  {
+   "id": "viola",
+   "name": "비올라",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "백단시티",
+   "badge": "버그배지",
+   "variants": [
+    [
+     {
+      "species": "surskit",
+      "level": 10,
+      "iv": 30,
+      "moves": [
+       "bubble",
+       "water-sport",
+       "quick-attack"
+      ]
+     },
+     {
+      "species": "vivillon",
+      "level": 12,
+      "iv": 30,
+      "moves": [
+       "harden",
+       "tackle",
+       "infestation"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "grant",
+   "name": "자크로",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "삼채시티",
+   "badge": "월배지",
+   "variants": [
+    [
+     {
+      "species": "tyrunt",
+      "level": 25,
+      "iv": 30,
+      "moves": [
+       "bite",
+       "rock-tomb",
+       "stomp"
+      ]
+     },
+     {
+      "species": "amaura",
+      "level": 25,
+      "iv": 30,
+      "moves": [
+       "thunder-wave",
+       "rock-tomb",
+       "aurora-beam",
+       "take-down"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "korrina",
+   "name": "코르니",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "사라시티",
+   "badge": "파이트배지",
+   "variants": [
+    [
+     {
+      "species": "mienfoo",
+      "level": 29,
+      "iv": 30,
+      "moves": [
+       "fake-out",
+       "double-slap",
+       "power-up-punch"
+      ]
+     },
+     {
+      "species": "machoke",
+      "level": 28,
+      "iv": 30,
+      "moves": [
+       "rock-tomb",
+       "power-up-punch",
+       "leer"
+      ]
+     },
+     {
+      "species": "hawlucha",
+      "level": 32,
+      "iv": 30,
+      "moves": [
+       "hone-claws",
+       "flying-press",
+       "power-up-punch"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ramos",
+   "name": "후쿠지",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "비익시티",
+   "badge": "플랜트배지",
+   "variants": [
+    [
+     {
+      "species": "jumpluff",
+      "level": 30,
+      "iv": 30,
+      "moves": [
+       "bullet-seed",
+       "acrobatics",
+       "leech-seed"
+      ]
+     },
+     {
+      "species": "weepinbell",
+      "level": 31,
+      "iv": 30,
+      "moves": [
+       "grass-knot",
+       "poison-powder",
+       "acid",
+       "gastro-acid"
+      ]
+     },
+     {
+      "species": "gogoat",
+      "level": 34,
+      "iv": 30,
+      "moves": [
+       "bulldoze",
+       "grass-knot",
+       "take-down"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "clemont",
+   "name": "시트론",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "미르시티",
+   "badge": "볼티지배지",
+   "variants": [
+    [
+     {
+      "species": "emolga",
+      "level": 35,
+      "iv": 30,
+      "moves": [
+       "volt-switch",
+       "quick-attack",
+       "aerial-ace"
+      ]
+     },
+     {
+      "species": "magneton",
+      "level": 35,
+      "iv": 30,
+      "moves": [
+       "thunderbolt",
+       "electric-terrain",
+       "mirror-shot"
+      ]
+     },
+     {
+      "species": "heliolisk",
+      "level": 37,
+      "iv": 30,
+      "moves": [
+       "thunderbolt",
+       "quick-attack",
+       "grass-knot"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "valerie",
+   "name": "마슈",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "후늬시티",
+   "badge": "페어리배지",
+   "variants": [
+    [
+     {
+      "species": "mawile",
+      "level": 38,
+      "iv": 30,
+      "moves": [
+       "feint-attack",
+       "crunch",
+       "iron-defense"
+      ]
+     },
+     {
+      "species": "mr-mime",
+      "level": 39,
+      "iv": 30,
+      "moves": [
+       "light-screen",
+       "reflect",
+       "psychic",
+       "dazzling-gleam"
+      ]
+     },
+     {
+      "species": "sylveon",
+      "level": 42,
+      "iv": 30,
+      "moves": [
+       "dazzling-gleam",
+       "quick-attack",
+       "swift",
+       "charm"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "olympia",
+   "name": "고지카",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "향전시티",
+   "badge": "사이킥배지",
+   "variants": [
+    [
+     {
+      "species": "sigilyph",
+      "level": 44,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "air-slash",
+       "light-screen",
+       "reflect"
+      ]
+     },
+     {
+      "species": "slowking",
+      "level": 45,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "calm-mind",
+       "power-gem",
+       "yawn"
+      ]
+     },
+     {
+      "species": "meowstic-male",
+      "level": 48,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "calm-mind",
+       "fake-out",
+       "shadow-ball"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "wulfric",
+   "name": "우르프",
+   "title": "체육관 관장",
+   "champion": false,
+   "town": "이설시티",
+   "badge": "아이스버그배지",
+   "variants": [
+    [
+     {
+      "species": "abomasnow",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "ice-beam",
+       "ice-shard",
+       "energy-ball"
+      ]
+     },
+     {
+      "species": "cryogonal",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "ice-beam",
+       "confuse-ray",
+       "flash-cannon",
+       "hail"
+      ]
+     },
+     {
+      "species": "avalugg",
+      "level": 59,
+      "iv": 30,
+      "moves": [
+       "avalanche",
+       "crunch",
+       "curse",
+       "gyro-ball"
+      ]
+     }
+    ]
+   ]
+  }
  ]
 }

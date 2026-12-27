@@ -130,8 +130,14 @@ const VG: Record<number, VgTutors> = {
       'relic-song': { region: 'unova-b2w2', place: '구름시티 카페', gate: '4번도로', cost: FREE },
     },
   },
-  // X·Y: 맹세 기술·궁극 기술·용성군 무료
-  15: { default: { region: 'kalos-xy', place: '칼로스지방 기술 가르침', gate: '13번도로', cost: FREE } }, // 확인필요 (장소)
+  // X·Y: 맹세 기술·궁극 기술·용성군 무료. 출처: serebii.net (X·Y Move Tutors)
+  15: {
+    default: { region: 'kalos-xy', place: '후늬시티', gate: '14번도로', cost: FREE },
+    moves: {
+      ...each([...ULTIMATE, 'secret-sword', 'relic-song'], { region: 'kalos-xy', place: '이설시티', gate: '19번도로', cost: FREE }),
+      'draco-meteor': { region: 'kalos-xy', place: '21번도로', gate: '21번도로', cost: FREE },
+    },
+  },
   // 오메가루비·알파사파이어: 보라시티 BP 가르침
   16: {
     default: { region: 'hoenn-oras', place: '보라시티 기술 가르침', gate: '117번도로', cost: { bp: 16 } }, // 확인필요 (비용)

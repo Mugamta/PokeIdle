@@ -1,0 +1,270 @@
+// 기술머신을 얻는 곳 (원작) → src/data/tmPlaces.json
+// 사용: node scripts/build-tm-places.mjs   (serebii.net 의 작품별 TM/HM 페이지를 scripts/.cache/serebii 에 받아 씀)
+//
+// 지방 key → { 기술 id: [장소, ...] }. 장소 = 스테이지의 place 또는 마을 이름. 그중 한 곳에 갈 수 있게 되면 상점에서 그 기술머신을 팖 (fieldGates.ts)
+// 넣지 않는 것 (리그를 제패하면 작품의 기술머신을 모두 팔므로 그때부터 살 수 있음)
+// - 체육관 보상: 관장을 이기면 줌 (gymRewards.ts)
+// - 배틀타워·배틀서브웨이·PWT 등의 BP 상품, 줍기로만 얻는 것, 전국도감·엔딩 뒤에 받는 것
+// - 에메랄드는 자료가 없어 루비·사파이어와 같은 것으로 봄
+import { existsSync } from 'node:fs'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url))
+const CACHE = path.join(ROOT, '.cache', 'serebii')
+const OUT = path.join(ROOT, '..', 'src', 'data', 'tmPlaces.json')
+
+// ---------- 장소: [영문 표기, 우리 장소 이름 (null = 넣지 않음)]. 앞에서부터 처음 맞는 것 ----------
+const SKIP = [
+  [/gym\b/i, null],
+  [/battle (tower|frontier|subway|maison)|world tournament|battle points|pokewalker|pickup|traded/i, null],
+]
+const KANTO = [
+  [/mt\.? moon/i, '달맞이산'],
+  [/celadon|^game corner|TR hideout/i, '무지개시티'],
+  [/silph|saffron/i, '8번도로'], // 노랑시티 (콘텐츠 목록과 같은 도착 조건)
+  [/fus?chs?ia/i, '연분홍시티'],
+  [/s\.?s\.? anne|vermil/i, '갈색시티'],
+  [/cerulean cave/i, '블루시티동굴'],
+  [/cerulean/i, '블루시티'],
+  [/pokemon mansion/i, '포켓몬저택'],
+  [/cinnabar/i, '홍련마을'],
+  [/viridian forest/i, '상록숲'],
+  [/viridian/i, '상록시티'],
+  [/power plant/i, '무인발전소'],
+  [/seafoam/i, '쌍둥이섬'],
+  [/rock tunnel/i, '돌산터널'],
+  [/safari zone/i, '사파리존'],
+  [/island 5/i, '5섬'],
+  [/island 6/i, '6섬'],
+]
+const JOHTO = [
+  [/clair gives/i, null],
+  [/miltank/i, '39번도로'],
+  [/power plant/i, '10번도로'],
+  [/sudowoodo/i, '36번도로'],
+  [/spearow/i, '31번도로'],
+  [/tohjo/i, '27번도로'],
+  [/underground passage/i, '5번도로'],
+  [/route 28/i, null], // 엔딩 후
+  [/ilex/i, '너도밤나무숲'],
+  [/goldenrod/i, '금빛시티'],
+  [/lake of rage/i, '분노의 호수'],
+  [/national park/i, '자연공원'],
+  [/slowpoke/i, '야돈우물'],
+  [/burn(ed|t) tower/i, '불탄탑'],
+  [/lighthouse|olivine/i, '담청시티'],
+  [/union cave/i, '연결동굴'],
+  [/mt\. mortar/i, '절구산'],
+  [/ice (cave|path)/i, '얼음샛길'],
+  [/mahog/i, '황토마을'],
+  [/dark cave/i, '어둠의 동굴'],
+  [/sprout/i, '모다피의 탑'],
+  [/mt\. silver/i, '은빛산'],
+  [/safari zone/i, null],
+  ...KANTO,
+]
+const HOENN = [
+  [/pacifidlog/i, '황금마을'],
+  [/slateport/i, '잿빛도시'],
+  [/fortree/i, '검방울시티'],
+  [/abandoned ship/i, '버려진배'],
+  [/mauville/i, '보라시티'],
+  [/lil?y?cove/i, '해안시티'],
+  [/s\.s\. tidal/i, null], // 엔딩 후
+  [/meteor falls/i, '유성의 폭포'],
+  [/fiery path/i, '불꽃샛길'],
+  [/shoal cave/i, '여울의 동굴'],
+  [/scorched slab/i, '120번도로'],
+  [/trick house/i, '110번도로'],
+  [/safari zone/i, '사파리존'],
+  [/seafloor/i, '해저 동굴'],
+  [/fallarbor/i, '단풍마을'],
+  [/ve[nr]d?anturf/i, '잔디마을'],
+  [/granite cave/i, '바위 동굴'],
+  [/mt\. pyre/i, '송화산'],
+  [/rustboro/i, '금탄도시'],
+  [/victory road/i, '챔피언로드'],
+  [/sootopolis/i, '루네시티'],
+  [/petalburg woods/i, '등화숲'],
+  [/dewford/i, '무로마을'],
+  [/aqua hideout|magma hideout/i, '해안시티'],
+]
+const SINNOH = [
+  [/exchange at fight area|battle tower pri[cz]e/i, null],
+  [/oreburgh gate/i, '무쇠게이트'],
+  [/mt\. coronet/i, '천관산'],
+  [/deserted escape path|ravaged path/i, '험한 샛길'],
+  [/veilstone|game arcade|slot game|galactic warehouse/i, '장막시티'],
+  [/jubilife/i, '축복시티'],
+  [/iron (mountain|island)/i, '강철섬'],
+  [/power plant/i, '골짜기 발전소'],
+  [/fuego/i, '골풀무제철소'],
+  [/wayward/i, '미혹의 동굴'],
+  [/lost tower/i, '로스트타워'],
+  [/lake verity/i, '진실호수'],
+  [/lake acuity/i, '예지호수'],
+  [/lake val[eo]?r side/i, '입지호수근처'],
+  [/lake val/i, '입지호수'],
+  [/contact square|amity square|hearthome/i, '연고시티'],
+  [/solaceon/i, '신수마을'],
+  [/eterna mansion|forest manor|old chateau/i, '숲의 양옥집'],
+  [/eterna forest/i, '영원의숲'],
+  [/eterna/i, '영원시티'],
+  [/canalave/i, '운하시티'],
+  [/pokemon mansion/i, '212번도로'],
+  [/floaroma/i, '꽃향기마을'],
+  [/stark/i, '하드마운틴'],
+  [/sandgem/i, '잔모래마을'],
+]
+const UNOVA = [
+  [/gift from sage/i, null], // 엔딩 후 칠현인 (contents.ts)
+  [/defeat (?!rival)\w+$/i, null], // 체육관
+  [/giant chasm/i, '자이언트홀'],
+  [/juniper after seeing (60|100)/i, null],
+  [/nuvema/i, '마름꽃마을'],
+  [/runway|mistralton (city|pokemart)/i, '궐수시티'],
+  [/mistralton cave/i, '궐수의 동굴'],
+  [/icirrus/i, '설화시티'],
+  [/moor/i, '설화의 습지초원'],
+  [/nimbasa/i, '뇌문시티'],
+  [/pinwheel/i, '바람개비숲'],
+  [/p2 lab/i, 'P2래버러토리'],
+  [/relic castle/i, '고대의 성'],
+  [/abundant/i, '풍요의 사당'],
+  [/desert resort/i, '리조트데저트'],
+  [/tubeline/i, '빌리지브리지'],
+  [/castelia sewers/i, '구름하수도'],
+  [/castelia/i, '구름시티'],
+  [/wellspring/i, '지하수맥굴'],
+  [/freezer/i, '냉동컨테이너'],
+  [/celestial/i, '타워오브해븐'],
+  [/dragonspiral/i, '용나선탑'],
+  [/challenger/i, '수행의 바위동굴'],
+  [/dreamyard/i, '꿈터'],
+  [/twist mountain/i, '태엽산'],
+  [/striaton/i, '성신시티'],
+  [/seaside/i, '해변동혈'],
+  [/lacunosa/i, '보배마을'],
+  [/floccesy ranch/i, '산가지목장'],
+  [/aspertia/i, '부채시티'],
+  [/reversal/i, '리버스마운틴'],
+  [/marine tube/i, '기하시티'],
+  [/virbank complex/i, '모란만콤비나트'],
+  [/n's castle/i, null],
+  [/lentimas/i, '산로마을'],
+  [/driftveil/i, '물풍경시티'],
+  [/plasma frigate/i, '해변동혈'],
+  [/lostlorn/i, '미혹의 숲'],
+]
+const KALOS = [
+  [/kiloude/i, '기남시티'],
+  [/shalour|tower of mastery/i, '사라시티'],
+  [/snowbelle/i, '이설시티'],
+  [/anistar/i, '향전시티'],
+  [/lysandre/i, null], // 이벤트 보상 (contents.ts)
+  [/lumiose/i, '미르시티'],
+  [/parfum/i, '6번도로'],
+  [/connecting/i, '땅이음의 동굴'],
+  [/pokemon village/i, '포켓몬마을'],
+  [/terminus/i, '끝의 동굴'],
+  [/cyllage/i, '삼채시티'],
+  [/laverre/i, '후늬시티'],
+  [/dend[ei]m/i, '버들비마을'],
+  [/power plant/i, '13번도로'],
+  [/camphr?ier/i, '고목내마을'],
+  [/couriway/i, '배롱마을'],
+  [/lost hotel/i, '황폐해진 호텔'],
+  [/coumarine/i, '비익시티'],
+  [/glittering/i, '반짝임의 동굴'],
+  [/geosenge/i, '옥유마을'],
+  [/reflection/i, '비춤의 동굴'],
+  [/frost cavern/i, '프로스트케이브'],
+  [/azure/i, '아쥐르만'],
+  [/random hotel/i, null],
+  [/ambrette/i, '가라마을'],
+]
+
+// 지방 → [페이지, 버전 그룹(machines.json), 장소 표]
+const REGIONS = {
+  'kanto-rby': ['rb', 'red-blue', KANTO],
+  'johto-gs': ['gs', 'gold-silver', JOHTO],
+  'johto-c': ['crystal', 'crystal', JOHTO],
+  'hoenn-rs': ['rubysapphire', 'ruby-sapphire', HOENN],
+  'hoenn-e': ['rubysapphire', 'emerald', HOENN],
+  'kanto-frlg': ['fireredleafgreen', 'firered-leafgreen', KANTO],
+  'sinnoh-dp': ['diamondpearl', 'diamond-pearl', SINNOH],
+  'sinnoh-pt': ['platinum', 'platinum', SINNOH],
+  'johto-hgss': ['heartgoldsoulsilver', 'heartgold-soulsilver', JOHTO],
+  'unova-bw': ['blackwhite', 'black-white', UNOVA],
+  'unova-b2w2': ['black2white2', 'black-2-white-2', UNOVA],
+  'kalos-xy': ['xy', 'x-y', KALOS],
+}
+
+const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+const moves = JSON.parse(await readFile(path.join(ROOT, '..', 'public', 'data', 'dex', 'moves.json'), 'utf8'))
+const moveIds = new Map(Object.values(moves).map((m) => [flat(m.id), m.id]))
+const machines = JSON.parse(await readFile(path.join(ROOT, '..', 'src', 'data', 'machines.json'), 'utf8'))
+/** 페이지의 표기가 다른 기술 */
+const ALIAS = { dragonsbreath: 'dragon-breath', softboiled: 'soft-boiled', selfdestruct: 'self-destruct' }
+const moveOf = (name) => ALIAS[flat(name)] ?? moveIds.get(flat(name))
+
+async function page(dir) {
+  const file = path.join(CACHE, `${dir}_tmhm.html`)
+  if (existsSync(file)) return readFile(file, 'latin1')
+  const res = await fetch(`https://www.serebii.net/${dir}/tmhm.shtml`)
+  if (!res.ok) throw new Error(`${res.status} ${dir}`)
+  const html = Buffer.from(await res.arrayBuffer()).toString('latin1')
+  await mkdir(CACHE, { recursive: true })
+  await writeFile(file, html, 'latin1')
+  await new Promise((r) => setTimeout(r, 700))
+  return html
+}
+
+/** [기술 id, 얻는 곳(영문)] 목록 (비전머신 제외) */
+function rows(html) {
+  const cells = [...html.replace(/<script[\s\S]*?<\/script>/g, '').matchAll(/<td\b[^>]*>([\s\S]*?)(?=<td\b|<\/td>|<\/tr>)/gi)].map((m) =>
+    m[1].replace(/<br\s*\/?>/gi, ' / ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&eacute;|\xe9/g, 'e').replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim(),
+  )
+  // 번호 칸("TM01", 루비·사파이어는 "01") 바로 뒤가 기술 이름인 곳
+  const at = []
+  cells.forEach((c, i) => {
+    if (/^((TM|HM) ?)?\d{2,3}$/i.test(c) && moveOf(cells[i + 1] ?? '')) at.push(i)
+  })
+  const list = at.map((i, k) => [cells[i], cells.slice(i + 1, at[k + 1] ?? i + 11).filter(Boolean)])
+  // 장소 = 칸 수가 가장 흔한 줄의 마지막 칸 (표 뒤에 다른 글이 붙는 줄이 있음)
+  const widths = {}
+  for (const [, b] of list) widths[b.length] = (widths[b.length] ?? 0) + 1
+  const width = +Object.entries(widths).sort((a, b) => b[1] - a[1])[0][0]
+  return list.map(([, b]) => [moveOf(b[0]), b[Math.min(width, b.length) - 1]])
+}
+
+/** towns.ts 의 마을 이름 (지방 구분 없이. 지방별 확인은 tests/data.test.ts) */
+const towns = new Set([...(await readFile(path.join(ROOT, '..', 'src', 'data', 'towns.ts'), 'utf8')).matchAll(/^ +\['([^']+)'/gm)].map((m) => m[1]))
+
+const out = {}
+for (const [key, [dir, vg, table]] of Object.entries(REGIONS)) {
+  const enc = JSON.parse(await readFile(path.join(ROOT, '..', 'src', 'data', 'encounters', `${key}.json`), 'utf8'))
+  const stages = new Set(enc.order.map((o) => enc.stages[o].place))
+  const known = new Set(machines[vg])
+  const places = {}
+  for (const [move, text] of rows(await page(dir))) {
+    if (!known.has(move)) continue
+    const found = []
+    for (const part of text.split(' / ')) {
+      const hit = [...SKIP, ...table].find(([re]) => re.test(part))
+      const route = part.match(/route (\d+)/i)
+      let place = hit ? hit[1] : route ? `${route[1]}번도로` : /victory road/i.test(part) ? '챔피언로드' : undefined
+      const sea = place?.replace(/번도로$/, '번수로')
+      if (place && !stages.has(place) && stages.has(sea)) place = sea
+      if (place === undefined || (place && !stages.has(place) && !towns.has(place))) console.warn(`${key} ${move}: "${part}" → ${place} 없는 장소`)
+      else if (place && !found.includes(place)) found.push(place)
+    }
+    if (found.length) places[move] = found
+  }
+  out[key] = places
+  console.log(`${key}: 기술머신 ${known.size}개 중 ${Object.keys(places).length}개`)
+}
+const lines = Object.entries(out).map(([key, p]) => ` ${JSON.stringify(key)}: ${JSON.stringify(p)}`)
+await writeFile(OUT, `{\n${lines.join(',\n')}\n}\n`)
