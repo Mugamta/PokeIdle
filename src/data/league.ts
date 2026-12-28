@@ -1,5 +1,5 @@
 // 포켓몬 리그: 지방(작품)별 사천왕 4명 + 챔피언. 데이터는 scripts/build-league.mjs 로 생성
-import type { Stages } from '../core/battle'
+import { josa, type Stages } from '../core/battle'
 import LEAGUE_JSON from './league.json'
 import { REGIONS, roadOf, type Region, type Stage } from './stages'
 
@@ -18,6 +18,8 @@ export interface LeagueMon {
   boost?: Stages
   /** 처음부터 이 모습으로 나옴 (forms.json 의 id. 네크로즈마) */
   form?: string
+  /** 나오자마자 다이맥스함 ('gmax' = 거다이맥스) */
+  dynamax?: true | 'gmax'
 }
 
 export interface LeagueTrainer {
@@ -66,6 +68,11 @@ const LEAGUE_VERSIONS: Record<string, LeagueOption[]> = {
   'alola-usum': [
     { id: 'alola-usum', label: '울트라썬', versions: ['ultra-sun'] },
     { id: 'alola-usum:moon', label: '울트라문', versions: ['ultra-moon'] },
+  ],
+  // 래터럴마을·키르쿠스마을의 관장과 파이널 토너먼트 2회전의 상대가 다름
+  'galar-swsh': [
+    { id: 'galar-swsh', label: '소드', versions: ['sword'] },
+    { id: 'galar-swsh:shield', label: '실드', versions: ['shield'] },
   ],
 }
 
@@ -146,8 +153,17 @@ export const leagueRequiredStages = (region: Region): Stage[] => {
 /** 엔딩 후 스테이지: 그 지방의 리그를 제패해야 갈 수 있음 (원작의 블루시티동굴·성도 뒤 관동·일곱섬 4~7섬 등) */
 export const isPostgameStage = (region: Region, stage: Pick<Stage, 'id'>): boolean => leagueSplit(region).postgame.has(stage.id)
 
-/** 리그에서 상대할 사람 안내 (블랙·화이트는 사천왕 뒤에 챔피언이 된 N, 이어서 게치스) */
+/** 사천왕이 없고 관장들과 겨루는 리그 (가라르지방의 챔피언컵) */
+export const isCup = (trainers: Pick<LeagueTrainer, 'title'>[]): boolean => trainers.length > 0 && !trainers.some((t) => t.title === '사천왕')
+/** 리그를 부르는 말: 포켓몬 리그 / 챔피언컵 */
+export const leagueWord = (region: Pick<Region, 'key'>): string => (isCup(leagueOf(region) ?? []) ? '챔피언컵' : '포켓몬 리그')
+
+/** 리그에서 상대할 사람 안내 (블랙·화이트는 사천왕 뒤에 챔피언이 된 N, 이어서 게치스. 소드·실드는 파이널 토너먼트) */
 export function leagueLineup(trainers: Pick<LeagueTrainer, 'title' | 'name' | 'champion'>[]): string {
+  if (isCup(trainers)) {
+    const cup = trainers.filter((t) => t.title === '체육관 관장').map((t) => t.name)
+    return `파이널 토너먼트에서 ${josa(cup.join('·'), '을', '를')} 이기면 로즈가 블랙나이트를 일으킨다. 무한다이노를 막아 내고 챔피언 단델과 승부한다. (승부마다 앞에서 포켓몬이 모두 회복된다)`
+  }
   const rest = trainers.slice(4)
   if (rest.length === 1) return '사천왕 4명과 챔피언을 연달아 상대한다.'
   return `사천왕 4명을 이기면 N의 성에서 ${rest.map((t) => t.name).join('·')}까지 이어서 상대한다. (N의 성에 들어가면 포켓몬이 모두 회복된다)`

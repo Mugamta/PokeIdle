@@ -5,6 +5,7 @@
 // 넣지 않는 것 (리그를 제패하면 작품의 기술머신을 모두 팔므로 그때부터 살 수 있음)
 // - 체육관 보상: 관장을 이기면 줌 (gymRewards.ts)
 // - 배틀타워·배틀서브웨이·PWT 등의 BP 상품, 줍기로만 얻는 것, 전국도감·엔딩 뒤에 받는 것
+// - 소드·실드의 기술레코드는 와일드에리어의 맥스 레이드배틀 보상·와트 상점의 상품 → 북쪽 와일드에리어(다리아래 벌판)에 가면 팖
 // - 에메랄드는 자료가 없어 루비·사파이어와 같은 것으로 봄
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -246,6 +247,31 @@ const ALOLA = [
   [/resolution cave/i, '엔드케이브'],
   [/lanakila/i, '라나키라마운틴'],
 ]
+const GALAR = [
+  [/drop reward/i, null], // 뒤의 'Wild Area' 로 정함
+  [/hammerlocke/i, '너클시티'],
+  [/motostoke riverbank/i, '엔진 리버사이드'],
+  [/motostoke/i, '엔진시티'],
+  [/wyndon/i, '슛시티'],
+  [/stow/i, '래터럴마을'],
+  [/turffield/i, '터프마을'],
+  [/circhester/i, '키르쿠스마을'],
+  [/ballonlea/i, '아라베스크마을'],
+  [/glimwood/i, '루미너스메이즈숲'],
+  [/galar mine no/i, '제2광산'],
+  [/galar mine/i, '가라르광산'],
+  [/hulbury/i, '바우마을'],
+  [/wedgehurst/i, '브래시마을'],
+  [/lake of outrage/i, '역린호수'],
+  [/dusty bowl/i, '모래먼지구덩이'],
+  [/bridge field/i, '다리아래 벌판'],
+  [/giant's seat/i, '거인의 의자'],
+  [/rolling fields/i, '화창한 초원'],
+  [/spikemuth/i, '스파이크마을'],
+  [/slumbering weald/i, '꾸벅졸음숲 (깊은 곳)'],
+  [/axew's eye/i, '터검니호의 눈동자'],
+  [/wild area/i, '다리아래 벌판'], // 와트 상점·레이드배틀
+]
 
 // 지방 → [페이지, 버전 그룹(machines.json), 장소 표]
 const REGIONS = {
@@ -265,10 +291,14 @@ const REGIONS = {
   'alola-sm': ['sunmoon', 'sun-moon', ALOLA],
   'alola-usum': ['ultrasunultramoon', 'ultra-sun-ultra-moon', ALOLA],
   'kanto-lgpe': ['letsgopikachueevee', 'lets-go-pikachu-lets-go-eevee', KANTO],
+  'galar-swsh': ['swordshield', 'sword-shield', GALAR],
 }
 
 /** 페이지에 도시 이름만 있지만 관장(여덟 명)과 엔딩 후의 코치 트레이너(블루시티)에게서만 얻는 것 */
-const GYM_ONLY = { 'kanto-lgpe': ['headbutt', 'scald', 'thunderbolt', 'mega-drain', 'toxic', 'calm-mind', 'fire-blast', 'earthquake', 'megahorn'] }
+const GYM_ONLY = {
+  'kanto-lgpe': ['headbutt', 'scald', 'thunderbolt', 'mega-drain', 'toxic', 'calm-mind', 'fire-blast', 'earthquake', 'megahorn'],
+  'galar-swsh': ['magical-leaf', 'whirlpool', 'will-o-wisp', 'revenge', 'hex', 'draining-kiss', 'rock-tomb', 'icy-wind', 'snarl', 'breaking-swipe'],
+}
 
 const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 const moves = JSON.parse(await readFile(path.join(ROOT, '..', 'public', 'data', 'dex', 'moves.json'), 'utf8'))
@@ -278,10 +308,9 @@ const machines = JSON.parse(await readFile(path.join(ROOT, '..', 'src', 'data', 
 const ALIAS = { dragonsbreath: 'dragon-breath', softboiled: 'soft-boiled', selfdestruct: 'self-destruct' }
 const moveOf = (name) => ALIAS[flat(name)] ?? moveIds.get(flat(name))
 
-/** 비전머신이 없어진 7세대부터는 페이지 이름이 다름 */
-const PAGE = { sunmoon: 'tm', ultrasunultramoon: 'tm', letsgopikachueevee: 'tms' }
-async function page(dir) {
-  const name = PAGE[dir] ?? 'tmhm'
+/** 비전머신이 없어진 7세대부터는 페이지 이름이 다름 (소드·실드는 기술머신과 기술레코드) */
+const PAGES = { sunmoon: ['tm'], ultrasunultramoon: ['tm'], letsgopikachueevee: ['tms'], swordshield: ['tm', 'tr'] }
+async function page(dir, name) {
   const file = path.join(CACHE, `${dir}_${name}.html`)
   if (existsSync(file)) return readFile(file, 'latin1')
   const res = await fetch(`https://www.serebii.net/${dir}/${name}.shtml`)
@@ -301,7 +330,7 @@ function rows(html) {
   // 번호 칸("TM01", 루비·사파이어는 "01") 바로 뒤가 기술 이름인 곳
   const at = []
   cells.forEach((c, i) => {
-    if (/^((TM|HM) ?)?\d{2,3}$/i.test(c) && moveOf(cells[i + 1] ?? '')) at.push(i)
+    if (/^((TM|HM|TR) ?)?\d{2,3}$/i.test(c) && moveOf(cells[i + 1] ?? '')) at.push(i)
   })
   const list = at.map((i, k) => [cells[i], cells.slice(i + 1, at[k + 1] ?? i + 11).filter(Boolean)])
   // 장소 = 칸 수가 가장 흔한 줄의 마지막 칸 (표 뒤에 다른 글이 붙는 줄이 있음)
@@ -320,7 +349,9 @@ for (const [key, [dir, vg, table]] of Object.entries(REGIONS)) {
   const stages = new Set(enc.order.map((o) => enc.stages[o].place))
   const known = new Set(machines[vg])
   const places = {}
-  for (const [move, text] of rows(await page(dir))) {
+  const list = []
+  for (const name of PAGES[dir] ?? ['tmhm']) list.push(...rows(await page(dir, name)))
+  for (const [move, text] of list) {
     if (!known.has(move) || GYM_ONLY[key]?.includes(move)) continue
     const found = []
     for (const part of text.split(' / ')) {

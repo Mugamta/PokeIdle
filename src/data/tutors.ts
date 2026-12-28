@@ -197,8 +197,16 @@ const VG: Record<number, VgTutors> = {
       ...each(['splishy-splash', 'freezy-frost', 'sappy-seed', 'sparkly-swirl'], { region: 'kanto-lgpe', place: '연분홍시티 포켓몬센터', gate: '15번도로', cost: FREE }),
     },
   },
-  // 소드·실드 (+갑옷의 외딴섬): 무료
-  20: { default: { region: 'galar-swsh', place: '가라르지방 기술 가르침', gate: '6번도로', cost: FREE } }, // 확인필요 (장소·비용)
+  // 소드·실드: 본편은 무료, 갑옷의 외딴섬은 마스터 도장에서 원작의 갑옷광석 5개 대신 5 BP. 출처: serebii.net (Sword·Shield Move Tutors)
+  20: {
+    default: { region: 'galar-swsh', place: '마스터 도장', gate: '청량한 습지초원', cost: { bp: 5 } },
+    moves: {
+      ...each(PLEDGE, { region: 'galar-swsh', place: '너클시티', gate: '스톤즈들판', cost: FREE }),
+      ...each(ULTIMATE, { region: 'galar-swsh', place: '슛시티', gate: '10번도로', cost: FREE }),
+      'draco-meteor': { region: 'galar-swsh', place: '키르쿠스마을 영웅의 탕', gate: '8번도로', cost: FREE },
+      'steel-beam': { region: 'galar-swsh', place: '엔진시티', gate: '엔진시티', cost: FREE },
+    },
+  },
   // 브릴리언트 다이아몬드·샤이닝 펄
   23: {
     default: { region: 'sinnoh-bdsp', place: '228번도로', gate: '228번도로', cost: FREE },

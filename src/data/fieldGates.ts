@@ -119,6 +119,19 @@ const ALOLA: FieldGate[] = [
   { place: '칼라에만', moves: ['surf'], side: true }, // 멜레멜레해 너머
 ]
 
+// ---------- 가라르 (소드·실드) ----------
+// 비전 기술 대신 로토무자전거의 아쿠아모드로 물 위를 달림 (rides.ts). 받는 9번도로는 원작에서도 앞부분은 걸어서 감
+const GALAR: FieldGate[] = [
+  { place: '2번도로 (호수 건너편)', moves: ['surf'], side: true },
+  { place: '터검니호의 눈동자', moves: ['surf'], side: true }, // 터검니호 가운데의 섬
+  { place: '워크아웃 바다', moves: ['surf'], side: true },
+  { place: '열도 바다', moves: ['surf'], side: true },
+  { place: '외딴섬 해역', moves: ['surf'], side: true },
+  { place: '허니컴 바다', moves: ['surf'], side: true },
+  { place: '허니컴섬', moves: ['surf'], side: true },
+  { place: '얼어붙은 바다', moves: ['surf'], side: true },
+]
+
 export const FIELD_GATES: Record<string, FieldGate[]> = {
   'kanto-rby': KANTO,
   'kanto-frlg': KANTO_FRLG,
@@ -136,6 +149,7 @@ export const FIELD_GATES: Record<string, FieldGate[]> = {
   'alola-sm': ALOLA,
   'alola-usum': ALOLA,
   'kanto-lgpe': KANTO,
+  'galar-swsh': GALAR,
 }
 
 export const REGION_VGS: Record<string, string[]> = {

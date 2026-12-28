@@ -727,6 +727,97 @@ const LGPE = (() => {
   }
 })()
 
+// ---------- 가라르 (소드·실드) ----------
+const SWSH = (() => {
+  const g = (page, ...ns) => ns.map((n) => `${page}_${n}`)
+  // 자료는 플레이어가 [풀, 불꽃, 물]을 고른 순서 → [불꽃, 물, 풀] (story.ts RIVAL_VARIANT). 호브는 플레이어에게 약한 쪽, 단델은 강한 쪽을 가짐
+  const byStarter = (id, n) => [n + 1, n + 2, n].map((i) => `${id}_${i}`)
+  const hop = (n) => [t('라이벌', '호브', ...byStarter('HOP', n))]
+  const bede = (n) => [t('라이벌', '비트', `BEDE_${n}`)]
+  const marnie = (n) => [t('라이벌', '마리', `MARNIE_${n}`)]
+  const yell = (page, ...ns) => grunts('옐단', ...g(page, ...ns))
+  const macro = (page, ...ns) => g(page, ...ns).map((id) => t('매크로코스모스', '직원', id))
+  const leader = (name, id) => t('체육관 관장', name, id)
+  const cup = (name, n) => leader(name, `CHAMPIONCUPREMATCH_${n}`)
+  const star = (title, name, n) => t(title, name, `GALARIANSTARTOURNAMENT_${n}`)
+  const [klara, avery] = ['도정', '세이버리'].map((name) => (n, title = '라이벌') => t(title, name, `KLARAAVERY_${n}`))
+  const pupils = (page, ...ns) => g(page, ...ns).map((id) => t('마스터 도장', '문하생', id))
+  const mustard = (id) => t('마스터 도장', '마스터드', id)
+  // 트레이너 없이 날뛰는 다이맥스 포켓몬 (자료에 버전별 포켓몬이 함께 적혀 있어 하나만 고름)
+  const rampage = (n, pick = 0) => ({ ids: [`SORDWARDSHIELBERT_${n}`], title: '날뛰는 포켓몬', self: true, pick, dyna: true })
+  const siblings = (a, b) => [t('자칭 왕족', '소도', `SORDWARDSHIELBERT_${a}`), t('자칭 왕족', '실디', `SORDWARDSHIELBERT_${b}`)]
+  const TYPES = ['노말', '벌레', '비행', '물', '바위', '격투', '독', '고스트', '얼음', '땅', '풀', '전기', '드래곤', '강철', '불꽃']
+  const challengers = (from) => range(from, from + 4).map((i) => t('체육관 챌린저', `${TYPES[i]} 타입 사용자`, `CHAMPIONCUPREMATCH_${37 + i}`))
+  const trainer = '포켓몬 트레이너'
+  return {
+    'hop-1': hop(1),
+    'hop-2': hop(4),
+    'yell-1': yell('MOTOSTOKE', 1, 2, 6, 7),
+    'hop-3': hop(7),
+    'bede-1': bede(1),
+    'yell-2': yell('ROUTE5', 1, 2),
+    'hop-4': hop(10),
+    'bede-2': bede(2),
+    'yell-3': yell('GALARMINENO.2', 5, 6),
+    'marnie-1': marnie(1),
+    'yell-4': yell('ROUTE6', 1, 2),
+    'hop-5': hop(13),
+    'bede-3': bede(3),
+    'hop-6': hop(16),
+    'hop-7': hop(19),
+    'yell-5': yell('ROUTE9', 1),
+    'marnie-2': marnie(2),
+    'yell-6': yell('SPIKEMUTH', 1, 2, 3, 4, 5),
+    'semifinal-1': [t('세미파이널 토너먼트', '마리', 'CHAMPIONCUP_1')],
+    'semifinal-2': [{ ...t('세미파이널 토너먼트', '호브', ...byStarter('CHAMPIONCUP', 2)), dyna: true }],
+    'macro-key': macro('WYNDON', 2, 3, 4),
+    'rose-tower': [...macro('ROSETOWER', 1, 5, 6, 7, 8, 9, 10), t('매크로코스모스', '올리브', 'MACROCOSMOS_1')],
+    // 엔딩 후
+    'hop-8': [{ ...hop(25)[0], dyna: true }],
+    'siblings-1': siblings(1, 2),
+    'rampage-1': [rampage(3), rampage(4), rampage(5)],
+    'siblings-2': siblings(6, 7),
+    'rampage-2': [rampage(8), rampage(8, 1), leader('비트', 'BEDE_5'), rampage(10), rampage(10, 1), rampage(11)],
+    'siblings-3': siblings(12, 13),
+    'hop-9': hop(28),
+    'marnie-3': [leader('마리', 'MARNIE_5')],
+    'challengers-1': challengers(0),
+    'challengers-2': challengers(5),
+    'challengers-3': challengers(10),
+    'cup-1': [cup('아킬', 1), cup('야청', 5), cup('순무', 7), cup('채두', 9), cup('어니언', 11)],
+    'cup-2': [cup('비트', 13), cup('마쿠와', 15), cup('멜론', 17), cup('두송', 21), cup('금랑', 23)],
+    'leon-2': [t('배틀타워 오너', '단델', ...byStarter('CHAMPIONCUPREMATCH', 31))],
+    // 갑옷섬
+    'dojo-rival-1': [klara(2), avery(4)],
+    'mustard-1': [mustard('MUSTARD_2')],
+    'trial-2': [klara(6), avery(8)],
+    'trial-3': [klara(10), avery(12)],
+    'tower-darkness': [...pupils('TOWEROFDARKNESS', 2, 4, 6, 8), mustard('MUSTARD_4')],
+    'tower-waters': [...pupils('TOWEROFWATERS', 2, 4, 6, 8), mustard('MUSTARD_4')],
+    'mustard-2': [mustard('MUSTARD_6')],
+    'dojo-rival-2': [klara(18, '체육관 관장'), avery(17, '체육관 관장')],
+    honey: [t('마스터 도장', '반디나', 'MASTERDOJO_13')],
+    'mustard-3': [mustard('MASTERDOJO_17')],
+    // 왕관설원
+    'peony-1': [t('탐험대장', '피오니', 'SLIPPERYSLOPE_1')],
+    'peony-2': [t('탐험대장', '피오니', 'MAXLAIR_1')],
+    // 가라르 스타 토너먼트와 그 뒤
+    'star-tournament': [
+      star('체육관 관장', '야청', 9),
+      star('체육관 관장', '순무', 10),
+      star(trainer, '포플러', 14),
+      star('체육관 관장', '마리', 17),
+      star(trainer, '두송', 18),
+      star('체육관 관장', '금랑', 19),
+      star(trainer, '단델', 20),
+    ],
+    'cup-3': [cup('아킬', 3), cup('야청', 6), cup('순무', 8), cup('채두', 10), cup('어니언', 12)],
+    'cup-4': [cup('비트', 14), cup('마쿠와', 16), cup('멜론', 18), cup('마리', 20), cup('금랑', 24)],
+    'cup-hop': [t(trainer, '호브', ...[28, 30, 26].map((n) => `CHAMPIONCUPREMATCH_${n}`))],
+    'leon-3': [t('배틀타워 오너', '단델', ...byStarter('CHAMPIONCUPREMATCH', 34))],
+  }
+})()
+
 const STORY = {
   'kanto-rby': ['red-blue', RBY],
   'johto-gs': ['gold-silver', GSC(false)],
@@ -744,6 +835,7 @@ const STORY = {
   'alola-sm': ['sun-moon', SM],
   'alola-usum': ['ultra-sun-ultra-moon', USUM],
   'kanto-lgpe': ['lets-go-pikachu-lets-go-eevee', LGPE],
+  'galar-swsh': ['sword-shield', SWSH],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-gyms.mjs 와 같음) */
@@ -757,6 +849,8 @@ function mon(tr, m, iv) {
   if (m.item) out.item = m.item
   if (typeof m.abilitySlot === 'number') out.abilitySlot = m.abilitySlot
   if (m.nature) out.nature = m.nature // 레츠고의 마스터 트레이너만 자료가 있음
+  if (m.form) out.form = m.form
+  if (m.dynamax && m.species !== 'dubwool') out.dynamax = m.dynamax // 호브의 배우르에 붙은 표시는 자료의 오류
   return out
 }
 
@@ -777,10 +871,12 @@ for (const [key, [file, events]] of Object.entries(STORY)) {
         if (!tr) throw new Error(`${key} ${id}: ${tid} 없음`)
         return tr
       })
-      const name = x.master ? '마스터 트레이너' : (x.name ?? trs[0].nameKo)
+      const name = x.master ? '마스터 트레이너' : x.self ? speciesKo.get(trs[0].team[x.pick].species) : (x.name ?? trs[0].nameKo)
       const title = x.master ? speciesKo.get(trs[0].team[0].species) : (x.title ?? trs[0].classKo)
       if (!name || !title) throw new Error(`${key} ${id}: ${trs[0].id} 이름 없음 (${trs[0].name}, ${trs[0].class})`)
-      const variants = trs.map((tr) => tr.team.map((m) => mon(tr, m, data.gen >= 5 ? GEN5_IV(x) : undefined)))
+      const variants = trs.map((tr) => (x.pick != null ? [tr.team[x.pick]] : tr.team).map((m) => mon(tr, m, data.gen >= 5 ? GEN5_IV(x) : undefined)))
+      // 마지막 포켓몬을 다이맥스함 (자료에 표시가 빠진 것)
+      if (x.dyna) for (const team of variants) team.at(-1).dynamax ??= true
       // 오라로 능력이 오른 포켓몬 (울트라비스트)
       if (x.boost) for (const team of variants) team.at(-1).boost = x.boost
       if (x.boosts) for (const team of variants) for (const m of team) if (x.boosts[m.species]) m.boost = x.boosts[m.species]

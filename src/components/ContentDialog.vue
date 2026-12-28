@@ -2,7 +2,8 @@
 // 콘텐츠의 포켓몬 창: 전설·특별 포켓몬 도전, 떠돌이, 선물, 게임코너 경품, 게임 내 교환, 화석, 꿀나무
 import { computed, onUnmounted, ref } from 'vue'
 import { josa, speciesOf } from '../core/battle'
-import { contentGet, obtainKey, type ContentMon } from '../data/contents'
+import { leagueWord } from '../data/league'
+import { contentGet, fossilsOf, obtainKey, type ContentMon } from '../data/contents'
 import { dexData } from '../data/dex'
 import { SHOP_ITEMS } from '../data/shop'
 import { COIN_PACKS, GET_LABEL, HONEY_WAIT_MS, ROAM_RATE, SPECIAL_WAIT_MS } from '../data/special'
@@ -60,7 +61,7 @@ function act(mon: ContentMon) {
   const before = new Set(game.caught)
   if (how.value === 'trade' ? !game.tradeMon(key, props.id, mon.p) : !game.receiveMon(key, props.id, mon.p)) return
   const born = game.caught.find((p) => !before.has(p))
-  if (how.value === 'fossil') toast(`${josa(itemKo(mon.item!), '을', '를')} 손에 넣었습니다`)
+  if (how.value === 'fossil') toast(`${josa(fossilsOf(mon).map(itemKo).join(', '), '을', '를')} 손에 넣었습니다`)
   else if (random.value) toast(born ? `알에서 ${josa(ko(born), '이', '가')} 태어났습니다` : '알에서 포켓몬이 태어났습니다')
   else toast(`${josa(ko(mon.p), '을', '를')} 얻었습니다`)
 }
@@ -89,7 +90,11 @@ function buyCoins(i: number) {
     <div v-if="ct?.get" class="dialog" role="dialog" aria-modal="true" :aria-label="ct.name">
       <strong class="title">{{ ct.name }}</strong>
       <p class="muted">📍 {{ ct.place }}<br v-if="ct.desc" />{{ ct.desc }}</p>
-      <p v-if="how === 'battle'" class="muted">
+      <p v-if="how === 'battle' && ct.get.mons.some((m) => m.gmax)" class="muted">
+        거다이맥스한 채로 나타나 HP가 2배이고 다이맥스 기술을 씁니다. 잡으면 다이수프 없이도 거다이맥스할 수 있는 포켓몬이 됩니다.
+        잡거나 쓰러뜨리면 {{ SPECIAL_WAIT_MS / 60_000 }}분 뒤에 다시 도전할 수 있습니다.
+      </p>
+      <p v-else-if="how === 'battle'" class="muted">
         그곳으로 가서 한 마리와 싸웁니다.
         {{ ct.get.repeat ? '잡거나 쓰러뜨리면' : '잡으면 다시 나타나지 않고, 쓰러뜨리면' }} {{ SPECIAL_WAIT_MS / 60_000 }}분 뒤에 다시 나타납니다. 끝나면 원래 있던 곳으로 돌아옵니다.
       </p>
@@ -101,7 +106,7 @@ function buyCoins(i: number) {
       </p>
       <p v-else-if="how === 'restore'" class="muted">가지고 있는 화석을 포켓몬으로 되살립니다.</p>
       <p v-else-if="how === 'trade'" class="muted">건네준 포켓몬의 정보는 도감에 남고, 받은 포켓몬이 같은 레벨로 파티에 들어옵니다.{{ ct.get.repeat ? ' 몇 번이든 교환할 수 있습니다.' : '' }}</p>
-      <p v-else-if="ct.get.pick" class="muted">하나만 고를 수 있습니다. 나머지는 이 지방의 포켓몬 리그를 제패한 뒤에 받을 수 있습니다.</p>
+      <p v-else-if="ct.get.pick" class="muted">하나만 고를 수 있습니다. 나머지는 이 지방의 {{ josa(leagueWord(region), '을', '를') }} 제패한 뒤에 받을 수 있습니다.</p>
 
       <template v-if="how === 'prize'">
         <p class="coins">코인 <b>{{ game.coins.toLocaleString() }}</b>개 · 소지금 {{ game.money.toLocaleString() }}원</p>
@@ -135,7 +140,10 @@ function buyCoins(i: number) {
             </span>
             <small v-if="r.mon.give" class="muted">{{ ko(r.mon.give) }} → {{ ko(r.mon.p) }}</small>
             <small v-else-if="r.mon.coin" class="muted">코인 {{ r.mon.coin.toLocaleString() }}개</small>
-            <small v-else-if="r.mon.item" class="muted item"><ItemIcon :id="r.mon.item" :size="16" /> {{ itemKo(r.mon.item) }} ×{{ game.items[r.mon.item] ?? 0 }}</small>
+            <small v-else-if="r.mon.item" class="muted item">
+              <template v-for="f in fossilsOf(r.mon)" :key="f"><ItemIcon :id="f" :size="16" /> {{ itemKo(f) }} ×{{ game.items[f] ?? 0 }} </template>
+            </small>
+            <small v-else-if="r.mon.gmax" class="muted">거다이맥스할 수 있는 개체</small>
             <small v-else-if="ct.get.money && how !== 'honey'" class="muted">{{ ct.get.money.toLocaleString() }}원</small>
             <small v-if="!lock && !r.done && r.reason && how !== 'honey' && (how !== 'roam' || r.waiting)" class="why">{{ r.reason }}</small>
           </div>

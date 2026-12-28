@@ -7,12 +7,13 @@ export const MYTHICALS: ReadonlySet<string> = new Set([
   'victini', 'keldeo-ordinary', 'meloetta-aria', 'genesect',
   'diancie', 'hoopa', 'volcanion',
   'magearna', 'marshadow', 'zeraora', 'meltan', 'melmetal',
+  'zarude',
 ])
 
-/** 1~7세대 전설·환상의 포켓몬(울트라비스트 포함) 전국도감 번호 (배틀타워에 나오지 않음) */
+/** 1~8세대 전설·환상의 포켓몬(울트라비스트 포함) 전국도감 번호 (배틀타워에 나오지 않음) */
 const LEGEND_RANGES: [number, number][] = [
   [144, 146], [150, 151], [243, 245], [249, 251], [377, 386], [480, 494], [638, 649], [716, 721],
-  [772, 773], [785, 809],
+  [772, 773], [785, 809], [888, 898],
 ]
 export const isLegendNum = (num: number): boolean => LEGEND_RANGES.some(([a, b]) => num >= a && num <= b)
 
@@ -45,6 +46,7 @@ export const GET_LABEL: Record<GetHow, { act: string; done: string }> = {
 export const FOSSIL_ITEMS: ReadonlySet<string> = new Set([
   'helix-fossil', 'dome-fossil', 'old-amber', 'root-fossil', 'claw-fossil', 'skull-fossil', 'armor-fossil', 'cover-fossil', 'plume-fossil',
   'jaw-fossil', 'sail-fossil',
+  'fossilized-bird', 'fossilized-fish', 'fossilized-drake', 'fossilized-dino',
 ])
 
 /** 게임코너에서 파는 코인 [개수, 가격] (원작 가격) */

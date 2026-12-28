@@ -169,6 +169,19 @@ const USUM_TRIALS = (moon) => [
   kahuna('hapu', 4, '나시·아일랜드', '땅Z', '하푸우', '섬의 여왕', ['mina']),
 ]
 
+// 가라르 (소드·실드). 관장은 마지막 포켓몬을 다이맥스·거다이맥스함 (두송 제외).
+// 래터럴마을·키르쿠스마을은 버전마다 관장·배지가 다름 (배지 기록은 같이 씀)
+const SWSH_GYMS = (shield) => [
+  ['milo', 'GYMS_1', '터프마을', '풀배지', { name: '아킬' }],
+  ['nessa', 'GYMS_2', '바우마을', '물배지', { name: '야청' }],
+  ['kabu', 'GYMS_3', '엔진시티', '불꽃배지', { name: '순무' }],
+  shield ? ['stow-on-side', 'GYMS_5', '래터럴마을', '고스트배지', { name: '어니언' }] : ['stow-on-side', 'GYMS_4', '래터럴마을', '격투배지', { name: '채두' }],
+  ['opal', 'GYMS_6', '아라베스크마을', '페어리배지', { name: '포플러' }],
+  shield ? ['circhester', 'GYMS_8', '키르쿠스마을', '얼음배지', { name: '멜론' }] : ['circhester', 'GYMS_7', '키르쿠스마을', '바위배지', { name: '마쿠와' }],
+  ['piers', 'GYMS_9', '스파이크마을', '악배지', { name: '두송' }],
+  ['raihan', 'GYMS_10', '너클시티', '드래곤배지', { name: '금랑', others: true }],
+]
+
 const GYMS = {
   'kanto-rby': ['red-blue', kanto(RBY)],
   'kanto-rby:yellow': ['yellow', kanto(RBY)],
@@ -190,6 +203,8 @@ const GYMS = {
   'alola-usum': ['ultra-sun-ultra-moon', USUM_TRIALS(false)],
   'alola-usum:moon': ['ultra-sun-ultra-moon', USUM_TRIALS(true)],
   'kanto-lgpe': ['lets-go-pikachu-lets-go-eevee', LGPE],
+  'galar-swsh': ['sword-shield', SWSH_GYMS(false)],
+  'galar-swsh:shield': ['sword-shield', SWSH_GYMS(true)],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 (build-league.mjs 와 같음) */
@@ -200,6 +215,8 @@ function mon(t, m) {
   if (m.moves?.length) out.moves = m.moves
   if (m.item) out.item = m.item
   if (typeof m.abilitySlot === 'number') out.abilitySlot = m.abilitySlot
+  if (m.form) out.form = m.form
+  if (m.dynamax) out.dynamax = m.dynamax
   return out
 }
 

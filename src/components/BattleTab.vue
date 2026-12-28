@@ -367,7 +367,7 @@ const megaInfo = computed(() => {
   if (!m || !game.gimmickUnlocked('mega') || !dexData.value) return null
   const now = megaFormFor(m.species, heldOf(m), m.learned ?? m.moves)
   if (now) return { text: `${now.ko} (전투 중 메가진화 가능)`, ok: true }
-  const forms = Object.values(dexData.value.forms).filter((f) => f.base === m.species && f.kind !== 'battle')
+  const forms = Object.values(dexData.value.forms).filter((f) => f.base === m.species && (f.kind === 'mega' || f.kind === 'primal'))
   if (!forms.length) return null
   const need = forms.map((f) => `${f.ko}: ${f.item ? itemKo(f.item) : (moveInfo(f.move!)?.ko ?? f.move)} 필요`).join(' · ')
   return { text: need, ok: false }

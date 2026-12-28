@@ -25,6 +25,8 @@
 //   환상섬 등은 날마다 바뀌는 여덟 곳을 평균 냄. 긴 풀숲은 풀숲과 합침
 // - 썬·문: 그림자·나무열매나무·쫓아가면 만나는 꼬시레와 난입 배틀에서만 나오는 포켓몬은 같은 곳의 출현표에 5%(SPOT_RATE)로 섞음.
 //   날씨가 있어야 난입하는 포켓몬은 특수 출현 0.1%. 풀숲이 없는 장소의 나무열매나무·꼬시레는 뺌 (다른 곳에서도 나옴)
+// - 소드·실드: 날씨·숨어 있는 포켓몬과 돌아다니는 포켓몬은 fetch-encounters-galar.mjs 에서 한 표로 줄임. 와일드에리어를 혼자 돌아다니는 강한 포켓몬은
+//   레벨이 훨씬 높아 별도 육지 스테이지 "OO (강한 포켓몬)" (group.byLevel 로 레벨이 맞는 자리에)
 // - 레츠고: 드물게 나타나는 포켓몬(이상해씨·럭키 등, 원작에서는 연속 포획을 하면 잘 나옴)은 같은 곳의 출현표에 합쳐서 1%(RARE_RATE)로 섞음
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -40,8 +42,10 @@ const serebii = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-
 const alola = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-alola.json'), 'utf8'))
 // 레츠고! 피카츄·레츠고! 이브이: serebii.net 의 표 (fetch-encounters-lgpe.mjs)
 const lgpe = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-lgpe.json'), 'utf8'))
-Object.assign(raw.locations, serebii.locations, alola.locations, lgpe.locations)
-raw.species = { ...lgpe.species, ...alola.species, ...serebii.species, ...raw.species }
+// 소드·실드: PokeAPI CSV 의 표를 줄인 것 (fetch-encounters-galar.mjs)
+const galar = JSON.parse(await readFile(path.join(ROOT, '.cache', 'encounters-galar.json'), 'utf8'))
+Object.assign(raw.locations, serebii.locations, alola.locations, lgpe.locations, galar.locations)
+raw.species = { ...galar.species, ...lgpe.species, ...alola.species, ...serebii.species, ...raw.species }
 
 const SPECIAL_RATE = 0.1
 /** 5세대 흔들리는 풀숲 등이 나올 비중 */
@@ -57,7 +61,7 @@ const VERSION_KO = {
   black: '블랙', white: '화이트', 'black-2': '블랙2', 'white-2': '화이트2', x: 'X', y: 'Y',
   'omega-ruby': '오메가루비', 'alpha-sapphire': '알파사파이어',
   sun: '썬', moon: '문', 'ultra-sun': '울트라썬', 'ultra-moon': '울트라문',
-  'lets-go-pikachu': '레츠고! 피카츄', 'lets-go-eevee': '레츠고! 이브이',
+  'lets-go-pikachu': '레츠고! 피카츄', 'lets-go-eevee': '레츠고! 이브이', sword: '소드', shield: '실드',
 }
 
 // 버전 → 버전 그룹 (야생 포켓몬 기술 배치)
@@ -69,10 +73,11 @@ const VERSION_VG = {
   'omega-ruby': 'omega-ruby-alpha-sapphire', 'alpha-sapphire': 'omega-ruby-alpha-sapphire',
   sun: 'sun-moon', moon: 'sun-moon', 'ultra-sun': 'ultra-sun-ultra-moon', 'ultra-moon': 'ultra-sun-ultra-moon',
   'lets-go-pikachu': 'lets-go-pikachu-lets-go-eevee', 'lets-go-eevee': 'lets-go-pikachu-lets-go-eevee',
+  sword: 'sword-shield', shield: 'sword-shield',
 }
 
 // 육지 조우 방법 (각각 별도 스테이지) → 이름에 붙는 표기
-const LAND_METHODS = { walk: null, 'dark-grass': '짙은 풀숲', 'flower-field': '꽃밭', headbutt: '박치기', 'rock-smash': '바위깨기' }
+const LAND_METHODS = { walk: null, 'strong-walk': '강한 포켓몬', 'dark-grass': '짙은 풀숲', 'flower-field': '꽃밭', headbutt: '박치기', 'rock-smash': '바위깨기' }
 // 수상 조우 방법별 가중치 (전체 출현표용)
 const WATER_WEIGHTS = { surf: 0.4, 'old-rod': 0.2, 'good-rod': 0.2, 'super-rod': 0.2 }
 const SPECIAL_METHODS = new Set(['static', 'pokeflute', 'squirt-bottle', 'honey-tree', 'feebas-tile-fishing', 'devon-scope', 'seaweed', 'hidden-grotto'])
@@ -323,6 +328,8 @@ const AREA_KO = {
   south: '남쪽', north: '북쪽', nw: '북서쪽', ne: '북동쪽',
   'mt-moon-square': '달맞이산 광장', '1f-top': '1F 위쪽', mountainside: '산기슭',
   // 알로라지방
+  // 가라르지방 (공식 표기가 아니라 위치를 설명한 것)
+  main: '', 'steamdrift-way': '키르쿠스마을 쪽', 'circhester-bay': '키르쿠스마을 앞바다', 'near-station': '역 앞',
   outskirts: '하우올리시티 외곽', school: '트레이너스쿨', west: '서쪽', east: '동쪽', 'ten-carat-hill|hollow': '가장 깊은 공동', 'mount-lanakila|mountainside': '바깥',
 }
 function areaLabel(slug, area) {
@@ -405,7 +412,7 @@ function orderByLevel(order, stages, road = '챔피언로드') {
   items.forEach((x, i) => {
     if (!x.land || x.place === road) return
     const next = items.find((y, k) => k > i && y.land && y.place !== x.place)
-    if (/짙은 풀숲|[(,] ?꽃밭/.test(x.name) || (next && x.max > next.max + 5)) late.add(x)
+    if (/짙은 풀숲|강한 포켓몬|[(,] ?꽃밭/.test(x.name) || (next && x.max > next.max + 5)) late.add(x)
   })
   const after = new Map()
   for (const x of late) {

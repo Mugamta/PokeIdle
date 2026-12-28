@@ -2,12 +2,13 @@
 // 사용: node scripts/build-evolutions.mjs   (CSV는 scripts/.cache/csv 에 없으면 내려받음)
 //
 // 결과: {진화 전 포켓몬 id: Evo[]}  (기본 폼 + dex-forms.mjs 의 폼. 도감에 없는 폼의 진화 제외)
-//   Evo = { to, via, lv?, happy?, time?, item?, move?, moveType?, stat?, area? }
+//   Evo = { to, via, lv?, happy?, time?, item?, move?, moveType?, stat?, nature?, area? }
 //   area  그 지방(지방 key 앞부분)에서만. 그 지방에서는 같은 번호의 다른 모습으로 진화하지 않음 (알로라 라이츄·나시·텅구리)
 //   via   'level' 레벨업 시 자동 (lv·happy·time·move·moveType·stat 조건)
 //         'item'  아이템 사용 (item, time 조건)
 //         'cord'  연결의끈 사용 (통신교환 대체). item 이 있으면 그 아이템도 함께 필요(지니고 교환하던 도구)
 //   stat  1 = 공격 > 방어, -1 = 공격 < 방어, 0 = 같음
+//   nature 이 성격일 때만 (일레즌 → 스트린더 두 모습)
 //   time  'day' 낮, 'night' 밤, 'dusk' 저녁 (낮이 끝나기 직전. 암멍이 → 루가루암 황혼의 모습)
 //
 // 게임에 없는 조건 처리
@@ -17,6 +18,8 @@
 //   · 성별: 성별이 없으므로 무시
 //   · 특성 마이페이스인 암멍이만 황혼의 모습으로 진화: 특성 조건 무시 (시간 조건만)
 //   · 대장의징표(깨써는 대도 3번 격파)·모으령의코인(999개)·멜탄의사탕(Pokémon GO에서 400개): 아이템 1개 사용으로 대체
+//   · 한 전투에서 급소 3번(가라르 파오리): 대파 사용으로 대체 / 데미지를 49 이상 입고 바위 아래 지나가기(가라르 데스마스): 기본 모습과 같은 Lv.34
+//   · 악의 탑·물의 탑(치고마): 족자 사용 (9세대와 같음)
 //   · 껍질(아이템 없이 빈 칸) · 지역 폼 전용: 제외
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -78,7 +81,9 @@ const dexForms = Object.fromEntries(forms.filter((f) => f.is_default === '1' && 
 // 특성만 다른 모습(도감에 따로 없음) → 진화 전 포켓몬으로 볼 기본 모습
 const ABILITY_FORMS = Object.fromEntries(forms.filter((f) => f.identifier === 'rockruff-own-tempo').map((f) => [f.id, 'rockruff']))
 /** PokeAPI 지방 번호 → 지방 key 앞부분 */
-const AREA = { 7: 'alola' }
+const AREA = { 7: 'alola', 8: 'galar' }
+/** nature_bitmask 의 자리 = PokeAPI 성격 번호 - 1 */
+const NATURES = ['hardy', 'bold', 'modest', 'calm', 'timid', 'lonely', 'docile', 'mild', 'gentle', 'hasty', 'adamant', 'impish', 'bashful', 'careful', 'rash', 'jolly', 'naughty', 'lax', 'quirky', 'naive', 'brave', 'relaxed', 'quiet', 'sassy', 'serious']
 // 기본 포켓몬의 기본 폼
 const defaultForms = new Set(forms.filter((f) => f.is_default === '1' && defaultPokemonIds.has(f.pokemon_id)).map((f) => f.id))
 
@@ -86,8 +91,8 @@ const defaultForms = new Set(forms.filter((f) => f.is_default === '1' && default
 const LOCATION_ITEM = { magnezone: 'thunder-stone', probopass: 'thunder-stone', vikavolt: 'thunder-stone', leafeon: 'leaf-stone', glaceon: 'ice-stone', crabominable: 'ice-stone' }
 // 조건을 무시하는 필드 (게임에 없는 조건)
 const IGNORED = ['minimum_steps', 'minimum_beauty', 'needs_overworld_rain', 'turn_upside_down', 'party_species_id', 'party_type_id', 'needs_multiplayer', 'gender_id', 'condition_expression', 'percentage_chance', 'minimum_affection']
-// 특수 기믹 대체 아이템: 깨써는 대도를 3번 쓰러뜨림 → 대장의징표, 코인 999개 → 모으령의코인, 사탕 400개 → 멜탄의사탕
-const SPECIAL_ITEM = { 15: 'leaders-crest', 16: 'gimmighoul-coin', 17: 'meltan-candy' }
+// 특수 기믹 대체 아이템: 급소 3번 → 대파, 깨써는 대도를 3번 쓰러뜨림 → 대장의징표, 코인 999개 → 모으령의코인, 사탕 400개 → 멜탄의사탕
+const SPECIAL_ITEM = { 8: 'stick', 15: 'leaders-crest', 16: 'gimmighoul-coin', 17: 'meltan-candy' }
 const set = (v) => v !== '' && v != null
 
 const out = {}
@@ -126,6 +131,7 @@ for (const e of evolutions) {
       if (set(e.known_move_id)) evo.move = moveKey[e.known_move_id]
       if (set(e.known_move_type_id)) evo.moveType = typeKey[e.known_move_type_id]
       if (set(e.relative_physical_stats)) evo.stat = Number(e.relative_physical_stats)
+      if (set(e.nature_bitmask)) evo.nature = NATURES.filter((_, i) => (Number(e.nature_bitmask) >> i) & 1)
     }
   } else if (trig === '3') {
     evo.via = 'item'
@@ -141,7 +147,12 @@ for (const e of evolutions) {
     // 특수 기믹 → 관련 아이템 사용으로 대체
     evo.via = 'item'
     evo.item = SPECIAL_ITEM[trig]
-  } else if (trig === '11' || trig === '12' || trig === '14') {
+  } else if (trig === '9') {
+    // 데미지를 입은 채 바위 아래 지나가기 (가라르 데스마스)
+    evo.via = 'level'
+    evo.lv = 34
+  } else if (trig === '6' || trig === '7') continue // 악의 탑·물의 탑: 9세대의 족자로 진화하는 기록을 씀
+  else if (trig === '11' || trig === '12' || trig === '14') {
     // 특정 기술을 여러 번 사용 → 그 기술을 배운 상태에서 레벨업
     evo.via = 'level'
     evo.move = moveKey[e.used_move_id]

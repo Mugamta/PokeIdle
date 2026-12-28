@@ -54,7 +54,13 @@ const REWARDS: Record<string, Record<string, string>> = {
     roxanne: 'rock-tomb', brawly: 'bulk-up', wattson: 'volt-switch', flannery: 'overheat',
     norman: 'retaliate', winona: 'roost', 'tate-and-liza': 'calm-mind', wallace: 'waterfall',
   },
+  'galar-swsh': {
+    milo: 'magical-leaf', nessa: 'whirlpool', kabu: 'will-o-wisp', 'stow-on-side': 'revenge',
+    opal: 'draining-kiss', circhester: 'rock-tomb', piers: 'snarl', raihan: 'breaking-swipe',
+  },
 }
+// 실드: 어니언·멜론의 보상만 다름
+REWARDS['galar-swsh:shield'] = { ...REWARDS['galar-swsh'], 'stow-on-side': 'hex', circhester: 'icy-wind' }
 /** 기술머신이 아닌 보상: 지방 key → 관장 id → 아이템 (알로라지방의 시련에서 받는 Z크리스탈) */
 const ITEM_REWARDS: Record<string, Record<string, string>> = {
   'alola-sm': {
@@ -73,14 +79,14 @@ export function machineOfMove(move: string): string | undefined {
   return ids.find((id) => !isRecord(id)) ?? ids[0]
 }
 
-/** 관장의 보상 기술 (데이터가 없으면 undefined) */
-export const gymRewardMove = (regionKey: string, gym: { id: string; postgame?: boolean }): string | undefined =>
-  REWARDS[regionKey]?.[`${gym.postgame ? 'kanto-' : ''}${gym.id}`]
+/** 관장의 보상 기술 (데이터가 없으면 undefined). listId = 버전별 체육관 목록 */
+export const gymRewardMove = (regionKey: string, gym: { id: string; postgame?: boolean }, listId: string = regionKey): string | undefined =>
+  (REWARDS[listId] ?? REWARDS[regionKey])?.[`${gym.postgame ? 'kanto-' : ''}${gym.id}`]
 
 /** 관장의 보상 아이템: 기술머신 (이 게임에 그 기술머신이 없으면 undefined) 또는 Z크리스탈 */
-export function gymRewardItem(regionKey: string, gym: { id: string; postgame?: boolean }): string | undefined {
+export function gymRewardItem(regionKey: string, gym: { id: string; postgame?: boolean }, listId: string = regionKey): string | undefined {
   const z = ITEM_REWARDS[regionKey]?.[gym.id]
   if (z) return dexData.value?.items[`${z}-z--held`] ? `${z}-z--held` : undefined
-  const move = gymRewardMove(regionKey, gym)
+  const move = gymRewardMove(regionKey, gym, listId)
   return move ? machineOfMove(move) : undefined
 }

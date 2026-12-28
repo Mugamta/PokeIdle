@@ -1,4 +1,4 @@
-// 5~7세대(블랙·화이트, 블랙2·화이트2, X·Y, 오메가루비·알파사파이어, 썬·문, 울트라썬·울트라문, 레츠고! 피카츄·레츠고! 이브이) 주요 트레이너 → public/data/trainers/<버전 그룹>.json
+// 5~8세대(블랙·화이트, 블랙2·화이트2, X·Y, 오메가루비·알파사파이어, 썬·문, 울트라썬·울트라문, 레츠고! 피카츄·레츠고! 이브이, 소드·실드) 주요 트레이너 → public/data/trainers/<버전 그룹>.json
 // 사용: node scripts/build-trainers-serebii.mjs   (--list 를 붙이면 번호·엔트리 목록만 보여 줌)
 //
 // 5세대부터는 디컴파일 자료가 없어 serebii.net 의 관장·사천왕·라이벌·플라스마단 페이지를 읽음 (scripts/.cache/serebii 에 저장해 두고 다시 받지 않음)
@@ -7,6 +7,7 @@
 //   6세대의 장소 페이지에는 기술이 없음 → 원작의 기본 규칙대로 그 레벨까지 배운 레벨업 기술 중 마지막 4개 (PokeAPI pokemon_moves.csv)
 // - 레츠고는 장소 페이지의 트레이너를 모두 넣고, 메가진화한 그림으로 실린 포켓몬에게는 그 메가스톤을 지니게 함 (메가스톤을 지닌 상대는 나오자마자 메가진화).
 //   마스터 트레이너(한 마리만 데리고 있음)는 표의 모양이 달라 따로 읽음: MASTER_번호, place = 있는 곳
+// - 소드·실드는 다이맥스하는 포켓몬에 dynamax: true, 거다이맥스하는 포켓몬에 dynamax: 'gmax' 를 붙임 (표의 마지막 줄 또는 거다이맥스 그림)
 // - id = "페이지_번호" (그 페이지에서 나오는 순서). label = 스타팅·버전에 따른 엔트리 구분 ("Snivy Chosen" 등)
 // - 개체값은 페이지에 없어 넣지 않음 → 쓰는 쪽(build-league·gyms·story)에서 정함
 import { existsSync } from 'node:fs'
@@ -30,6 +31,7 @@ const ULTRA = {
   places: ['bigwavebeach', 'sandycave', 'dividingpeaktunnel', 'heaheabeach', 'pikachuvalley', 'plainsgrotto', "ula'ulabeach", 'shadyhouse', 'altarofthesunne', 'mahalotrail', 'ultramegalopolis', 'megalotower', 'ultraforest', "teamrocket'scastle"],
 }
 const KANTO = { gen: 7, dex: 'sm', region: 'kanto', grunts: /./, cut: true }
+const GALAR = { gen: 8, vg: '20', dex: 'swsh', region: 'galar', grunts: /yell|macro|staff|\bhop\b|bede|marnie|sordward|shielbert|peony|sonia|opal|milo|nessa|kabu|dojo|student|klara|avery/i, cut: true }
 const FILES = {
   'black-white': { ...UNOVA, versions: ['black', 'white'], dir: 'blackwhite', pages: ['gyms', 'elitefour', 'cheren', 'bianca', 'plasma', 'strongtrainers'] },
   'black-2-white-2': { ...UNOVA, versions: ['black-2', 'white-2'], dir: 'black2white2', pages: ['gyms', 'elitefour', 'rival', 'teamplasma', 'n', 'strongtrainers'] },
@@ -43,6 +45,10 @@ const FILES = {
   'lets-go-pikachu-lets-go-eevee': {
     ...KANTO, versions: ['lets-go-pikachu', 'lets-go-eevee'], dir: 'letsgopikachueevee', masters: 'mastertrainers',
     pages: ['gyms', 'elitefour', 'rival', 'blue', 'green', 'red', 'teamrocket', 'gymrematch', 'coachtrainers'],
+  },
+  'sword-shield': {
+    ...GALAR, versions: ['sword', 'shield'], dir: 'swordshield',
+    pages: ['gyms', 'championcup', 'championcuprematch', 'hop', 'bede', 'marnie', 'macrocosmos', 'klaraavery', 'mustard', 'sordwardshielbert', 'galarianstartournament'],
   },
 }
 
@@ -72,15 +78,22 @@ const PLACES = {
     ...Array.from({ length: 25 }, (_, i) => `route${i + 1}`), 'viridianforest', 'mt.moon', 'ssanne', 'rocktunnel', 'pokemontower', 'rockethideout', 'silphco', 'saffroncity', 'ceruleancity', 'viridiancity',
     'pewtercity', 'vermilioncity', 'celadoncity', 'fuchsiacity', 'cinnabarisland', 'pokemonmansion', 'powerplant', 'seafoamislands', 'victoryroad', 'ceruleancave',
   ],
+  // 슛스타디움(wyndonstadium)의 상대는 챔피언컵·토너먼트 페이지와 같아 뺌
+  galar: [
+    'postwick', 'wedgehurst', 'route2', 'route3', 'galarmine', 'route4', 'turffield', 'motostoke', 'route5', 'hulbury', 'galarmineno.2', 'motostokeoutskirts', 'hammerlocke', 'route6', 'stow-on-side', 'glimwoodtangle',
+    'ballonlea', 'route7', 'route8', 'circhester', 'route9', 'spikemuth', 'route10', 'wyndon', 'rosetower', 'energyplant', 'slumberingweald', 'fieldsofhonor', 'masterdojo', 'warm-uptunnel', 'towerofdarkness', 'towerofwaters',
+    'slipperyslope', 'maxlair',
+  ],
 }
 
 const json = async (f) => JSON.parse(await readFile(path.join(DEX, f), 'utf8'))
 const species = new Map()
 /** 그림 이름의 뒷부분 → 도감에 따로 있는 모습 */
-const FORMS = { '741-p': 'oricorio-pom-pom', '741-pau': 'oricorio-pau', '741-s': 'oricorio-sensu', '745-m': 'lycanroc-midnight', '745-d': 'lycanroc-dusk' }
+const FORMS = { '741-p': 'oricorio-pom-pom', '741-pau': 'oricorio-pau', '741-s': 'oricorio-sensu', '745-m': 'lycanroc-midnight', '745-d': 'lycanroc-dusk', '849-l': 'toxtricity-low-key', '892-r': 'urshifu-rapid-strike' }
 for (const p of await json('index.json')) {
   if (!species.has(p.num)) species.set(p.num, p)
   if (p.area === 'alola') species.set(`${p.num}-a`, p)
+  if (p.area === 'galar') species.set(`${p.num}-g`, p)
   for (const [k, id] of Object.entries(FORMS)) if (id === p.id) species.set(k, p)
 }
 /** '포켓몬 번호-m'·'번호-mx'·'번호-my' → 그 모습으로 메가진화하는 메가스톤 */
@@ -93,7 +106,7 @@ const byFlat = (data) => new Map(idsOf(data).map((id) => [flat(id), id]))
 const moveIds = byFlat(await json('moves.json'))
 const itemIds = byFlat(await json('items.json'))
 // 지금과 표기가 다른 이름
-const ALIAS = { faintattack: 'feint-attack', hijumpkick: 'high-jump-kick', vicegrip: 'vice-grip', visegrip: 'vice-grip', softboiled: 'soft-boiled', selfdestruct: 'self-destruct', smellingsalt: 'smelling-salts' }
+const ALIAS = { faintattack: 'feint-attack', hijumpkick: 'high-jump-kick', vicegrip: 'vice-grip', visegrip: 'vice-grip', softboiled: 'soft-boiled', selfdestruct: 'self-destruct', smellingsalt: 'smelling-salts', behemothblade: 'iron-head', behemothbash: 'iron-head' } // 거수참·거수탄은 아이언헤드가 바뀐 기술
 
 async function page(dir, name) {
   const file = path.join(CACHE, `${dir.replaceAll('/', '_')}_${name}.html`)
@@ -128,24 +141,32 @@ function lastMoves(table, num, level) {
 
 /** 한 트레이너 표 → 엔트리 */
 function parseTable(html, where, dex, table) {
-  const icons = [...html.matchAll(new RegExp(`<a href="/pokedex-${dex}/(\\d+)\\.shtml"><img src="([^"]*)"`, 'g'))]
+  // 소드·실드부터는 링크가 번호 대신 이름
+  const icons = [...html.matchAll(new RegExp(dex === 'swsh' ? '<a href="/pokedex-swsh/([^"]+)"><img src="([^"]*/pokemon/(?:small/)?[^"]*)"' : `<a href="/pokedex-${dex}/(\\d+)\\.shtml"><img src="([^"]*)"`, 'g'))]
   // 링크가 다른 포켓몬으로 걸린 곳이 있어 그림의 번호를 씀 (울트라썬·울트라문 짜랑고우거의 동료 음번)
   const nums = icons.map((m) => +(m[2].match(/(\d{3})(?:-[a-z0-9]+)?\.png$/)?.[1] ?? m[1]))
-  const forms = icons.map((m) => m[2].match(/\d+-([a-z]+)\.png$/)?.[1])
+  // 거다이맥스 그림 '861-gi', 우라오스의 연격의 태세 '892-rgi'
+  const forms = icons.map((m) => m[2].match(/\d+-([a-z]+)\.png$/)?.[1]?.replace(/(?<=^r?)gi$/, '') || undefined)
+  const gmax = icons.map((m) => /\d+-r?gi\.png$/.test(m[2]))
+  const dynaRow = html.split('<tr>').find((r) => r.includes('dynamaxicon'))
+  const dyna = dynaRow?.split(/<td[^>]*>/).slice(-nums.length).map((c) => c.includes('dynamaxicon')) ?? []
   const levels = [...html.matchAll(/Level\s*(\d+)/g)].map((m) => +m[1])
   const abils = [...html.matchAll(/\/abilitydex\/([a-z0-9]+)\.shtml/g)].map((m) => m[1])
   const attacks = [...html.matchAll(/<b>Attacks<\/b>:([\s\S]*?)<\/td>/g)].map((m) => {
-    const links = [...m[1].matchAll(/attackdex-(?:bw|xy|sm)\/([a-z0-9-]+)\.shtml/g)].map((x) => x[1])
+    const links = [...m[1].matchAll(/attackdex-(?:bw|xy|sm|swsh)\/([a-z0-9-]+)\.shtml/g)].map((x) => x[1])
     // 기술 링크 없이 이름만 적힌 표도 있음 (오메가루비·알파사파이어 사천왕)
     return links.length ? links : m[1].split(/<br\s*\/?>/).map(text).filter(Boolean)
   })
   const holds = [...html.matchAll(/<b>Hold Item<\/b>:([\s\S]*?)<\/td>/g)].map((m) => m[1].match(/title="([^"]+)"/)?.[1] ?? m[1].match(/itemdex\/sprites\/([a-z0-9-]+)\.png/)?.[1])
-  if (!nums.length) return null
+  if (!nums.length || (dex === 'swsh' && !levels.length)) return null // 레벨이 없는 표 = 보여 주기만 하는 포켓몬
   if (levels.length !== nums.length || (attacks.length && attacks.length !== nums.length)) throw new Error(`${where}: 포켓몬 ${nums.length}, 레벨 ${levels.length}, 기술 ${attacks.length}`)
   return nums.map((num, i) => {
     const sp = species.get(`${num}-${forms[i]}`) ?? species.get(num)
     if (!sp) throw new Error(`${where}: 전국도감 ${num} 없음`)
     const mon = { species: sp.id, level: levels[i] }
+    if (gmax[i]) mon.dynamax = 'gmax'
+    else if (dyna[i]) mon.dynamax = true
+    if (forms[i] === 'c' && dex === 'swsh') mon.form = `${sp.id}-crowned` // 검왕·방패왕의 모습
     mon.moves = !attacks.length ? lastMoves(table, num, levels[i]) : attacks[i].map((m) => {
       const id = ALIAS[flat(m)] ?? moveIds.get(flat(m))
       if (!id) console.warn(`${where}: 기술 ${m} 없음`)
@@ -192,6 +213,16 @@ function parseMasters(html, where) {
   })
 }
 
+/** 맨 앞에서 시작한 표가 끝나는 자리 (안에 든 표를 건너뜀) */
+function tableEnd(html) {
+  let depth = 0
+  for (const m of html.matchAll(/<table\b|<\/table>/g)) {
+    depth += m[0] === '</table>' ? -1 : 1
+    if (!depth) return m.index
+  }
+  return -1
+}
+
 const list = process.argv.includes('--list')
 for (const [file, { gen, vg, dex, region, grunts, versions, dir, pages, section, cut, masters, places = [] }] of Object.entries(FILES)) {
   const trainers = []
@@ -208,7 +239,7 @@ for (const [file, { gen, vg, dex, region, grunts, versions, dir, pages, section,
       const hold = rest.indexOf('<b>Hold Item</b>')
       const end = hold < 0 ? -1 : rest.indexOf('</table>', hold)
       // 레츠고: 표 아래의 설명에도 "Level 15" 같은 말이 있어 표의 마지막 줄(<i>)까지만 봄
-      const tail = cut ? rest.indexOf('</table>', rest.indexOf('<i>')) : end
+      const tail = !cut ? end : dex === 'swsh' ? tableEnd(rest) : rest.indexOf('</table>', rest.indexOf('<i>'))
       const body = tail < 0 ? rest : rest.slice(0, tail)
       const id = `${name.toUpperCase()}_${n + 1}`
       const cell = body.match(/<td\s*(?:class="foocontent"[^>]*)?>([\s\S]*?)<\/td>/g)?.map(text).find(Boolean) ?? ''
@@ -224,7 +255,7 @@ for (const [file, { gen, vg, dex, region, grunts, versions, dir, pages, section,
   if (masters) trainers.push(...parseMasters(await page(dir, masters), masters))
   if (list) {
     console.log(`\n## ${file}`)
-    for (const t of trainers) console.log(`${t.id} | ${t.name} | ${t.location} | ${t.label} | ${t.team.map((m) => `${m.species} ${m.level}`).join(', ')}`)
+    for (const t of trainers) console.log(`${t.id} | ${t.name} | ${t.location} | ${t.label} | ${t.team.map((m) => `${m.species} ${m.level}${m.dynamax ? (m.dynamax === true ? ' D' : ' G') : ''}`).join(', ')}`)
     continue
   }
   await writeFile(path.join(OUT, `${file}.json`), JSON.stringify({ version: file, gen, versions, source: 'serebii.net', trainers }))

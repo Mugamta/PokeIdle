@@ -42,13 +42,19 @@ import {
 import {
   DYNAMAX_TURNS,
   battleForm,
+  CROWNED_ITEMS,
+  formMove,
   formOf,
   GIMMICK_INFO,
   GIMMICKS,
+  gmaxFormFor,
   holdsZCrystal,
   isMegaItem,
+  MAX_SOUP_COST,
+  MAX_SOUP_ITEM,
   maxMove,
   megaFormFor,
+  NO_DYNAMAX,
   TERA_SHARD_COST,
   teraShardOf,
   Z_CRYSTALS,
@@ -170,11 +176,11 @@ import { frontierSets } from '../data/frontier'
 import { stagesText } from '../data/moveText'
 import { findStage, stageWeather, migrateLegacyRegionIds, migrateLegacyStageId, REGIONS, roadOf, type FieldEncounterMethod, type Region, type Stage } from '../data/stages'
 import { abilitiesExist, eraSpeciesStats, LATEST_GEN, naturesExist, oldIvs, setEra, STAT_EXP_MAX, statExpEvs, statExpSlot, VITAMIN_STAT_EXP, VITAMIN_STAT_EXP_CAP } from '../core/era'
-import { isPostgameStage, leagueLineup, leagueOf, leagueRequiredStages, leaguesOf, leagueStage, regionPlayable, requiredLeagueRegion, trainerLabel, type LeagueMon, type LeagueTrainer } from '../data/league'
+import { isCup, isPostgameStage, leagueLineup, leagueWord, leagueOf, leagueRequiredStages, leaguesOf, leagueStage, regionPlayable, requiredLeagueRegion, trainerLabel, type LeagueMon, type LeagueTrainer } from '../data/league'
 import { useBattleLogStore } from './battleLog'
 import { badgeId, badgeWord, gymContent, gymFoe, gymListId, gymName, gymsOf, isTrialRegion, leaderName, requiredGyms, TOTEM, type Gym } from '../data/gyms'
 import { isRide, needMoveText, rideFor, rideName, type RideId, type RideMove } from '../data/rides'
-import { contentGet, contentQuest, contentsOf, obtainKey, questKey, type Content, type ContentCond, type ContentMon } from '../data/contents'
+import { contentGet, contentQuest, contentsOf, fossilsOf, obtainKey, questKey, type Content, type ContentCond, type ContentMon } from '../data/contents'
 import { COIN_PACKS, DIG_COUNT, DIG_WAIT_MS, HONEY_WAIT_MS, MYTHICALS, ROAM_RATE, rollDig, rollHoney, SPECIAL_WAIT_MS } from '../data/special'
 import { buildTowerSet, TOWER_MIN_LEVEL, TOWER_TRAINERS, towerBp } from '../data/tower'
 import { gymRewardItem } from '../data/gymRewards'
@@ -243,7 +249,7 @@ export const AUTO_GIMMICK_LABELS: Record<AutoGimmick, string> = { off: '안 씀'
  * 4 = 버전마다 출현표가 다른 스테이지를 버전별로 나눔, 5 = 구역(층)·조우 방법·버전 그룹별로도 나눔,
  * 6 = 하나지방, 7 = 칼로스지방, 8 = 호연지방(오메가루비·알파사파이어), 9·10 = 알로라지방(썬·문 / 울트라썬·울트라문), 11 = 관동지방(레츠고)에 출현 데이터를 넣음
  */
-const STAGE_ORDER = 11
+const STAGE_ORDER = 12
 
 /** 보스 등장 연출 시간 */
 export const BOSS_INTRO_MS = 2400
@@ -334,6 +340,8 @@ export interface PartyMember {
   teraType?: string
   /** 성별 (null = 무성. 없으면 불러올 때 성비대로 정함) */
   gender?: Gender | null
+  /** 다이수프를 먹음: 다이맥스하면 거다이맥스함 (진화해도 유지) */
+  gmax?: boolean
 }
 
 const STAGE_LABEL: Record<StageKey, string> = {
@@ -382,6 +390,8 @@ export interface DexRecord {
   heldStack?: number
   /** 얻은 성별 (알 기술: 등록된 성별은 성비 계산 없이 100%) */
   genders?: Gender[]
+  /** 다이수프를 먹은 포켓몬이 있음 (불러오면 거다이맥스할 수 있음) */
+  gmax?: boolean
 }
 
 /** 도감에서 파티로 불러올 때 고르는 값 */
@@ -453,7 +463,8 @@ export function isHoldable(id: string): boolean {
     MONEY_ITEMS.has(id) ||
     id in POWER_ITEMS ||
     id in Z_CRYSTALS ||
-    isMegaItem(id)
+    isMegaItem(id) ||
+    id in CROWNED_ITEMS
   )
 }
 
@@ -578,11 +589,12 @@ export function evolutionMet(m: PartyMember, e: Evolution, now = Date.now()): bo
     const [, atk, def] = calcStats(base, m.level, m.ivs ?? [], statEvs(m), m.nature, m.species)
     if (Math.sign(atk! - def!) !== e.stat) return false
   }
+  if (e.nature && !e.nature.includes(m.nature ?? 'hardy')) return false
   return true
 }
 
 /** 지방 key 앞부분 → 이름 (그 지방에서만 하는 진화) */
-const AREA_KO: Record<string, string> = { alola: '알로라지방' }
+const AREA_KO: Record<string, string> = { alola: '알로라지방', galar: '가라르지방' }
 /** 진화 조건 설명 (예: "Lv.16", "친밀도 160 이상 · 밤") */
 export function evolutionCondText(e: Evolution): string {
   const item = (id: string) => dexData.value?.items[id]?.ko ?? id
@@ -594,6 +606,7 @@ export function evolutionCondText(e: Evolution): string {
   if (e.move) parts.push(`${dexData.value?.movesById[e.move]?.ko ?? e.move} 습득`)
   if (e.moveType) parts.push(`${dexData.value?.types[e.moveType] ?? e.moveType} 타입 기술 습득`)
   if (e.stat != null) parts.push(e.stat > 0 ? '공격 > 방어' : e.stat < 0 ? '공격 < 방어' : '공격 = 방어')
+  if (e.nature) parts.push(`성격 ${e.nature.map((n) => NATURES[n]?.ko ?? n).join('·')}`)
   if (e.time) parts.push({ day: '낮', night: '밤', dusk: '저녁 (낮의 마지막 1분)' }[e.time])
   if (e.area) parts.push(AREA_KO[e.area] ?? e.area)
   if (e.via === 'level' && parts.length === (e.time ? 1 : 0)) parts.unshift('레벨업')
@@ -635,9 +648,17 @@ export interface WildPokemon {
   noDrop?: boolean
   /** 메가진화한 모습 (맞는 메가스톤을 지닌 트레이너의 포켓몬은 나오자마자 메가진화) */
   form?: string
+  /** 나오자마자 다이맥스하는 트레이너의 포켓몬 ('gmax' = 거다이맥스) */
+  dynamax?: true | 'gmax'
+  /** 다이맥스가 끝날 때까지 남은 턴 수 (없으면 다이맥스하지 않음) */
+  dyna?: number
   /** 콘텐츠의 특별 포켓몬 (전설·떠돌이 등). 잡으면 다시 나타나지 않음 */
   special?: SpecialBattle
 }
+
+/** 거다이맥스한 상대의 모습 id (다이맥스 중일 때만) */
+export const foeGmaxForm = (e: Pick<WildPokemon, 'species' | 'dynamax' | 'dyna'>): string | undefined =>
+  e.dyna && e.dynamax === 'gmax' ? gmaxFormFor(e.species)?.id : undefined
 
 export interface SpecialBattle {
   /** contents.ts obtainKey */
@@ -930,6 +951,7 @@ function makeLeagueMon(t: LeagueTrainer, m: LeagueMon, index: number, count: num
     boss: true,
     ...(form && { form: form.id, noDrop: true }),
     ...(m.boost && { stages: { ...m.boost } }),
+    ...(m.dynamax && { dynamax: m.dynamax }),
     trainer: { name: t.name, title: t.title, champion: t.champion, index, count },
   }
 }
@@ -1622,13 +1644,14 @@ export const useGameStore = defineStore('game', {
         // 특수 기능을 쓸 차례면 실제로 나갈 기술(다이맥스 기술·Z기술)로 비교해 고름
         const g = this.autoGimmickPick()
         const held = heldOf(this.party[0]!)
+        const member = this.party[0]!
+        const gmax = this.gimmickActive?.kind === 'dynamax' ? this.gimmickActive.form : this.memberGmaxForm(member)
         const transform =
           g === 'dynamax' || this.gimmickActive?.kind === 'dynamax'
-            ? maxMove
+            ? (m: MoveData) => maxMove(m, gmax)
             : g === 'z'
               ? (m: MoveData) => (zEligible(m, held) ? zMove(m) : m)
-              : undefined
-        const member = this.party[0]!
+              : (m: MoveData) => formMove(me.species, m) ?? m
         const opts = { koPick: this.autoKoPick, ppLeft: (id: string) => (this.ppActive ? ppOf(member, id) : null) }
         this.takeTurn(chooseMove(me, foe, this.autoAiMode, transform, opts), g)
       }
@@ -2082,8 +2105,31 @@ export const useGameStore = defineStore('game', {
         if (!this.gimmickUnlocked(g)) return false
         if (g === 'mega') return !!megaFormFor(m.species, held, m.learned ?? m.moves)
         if (g === 'z') return holdsZCrystal(held) && this.usableMoves().some((id) => zEligible(moveData(id), held))
+        if (g === 'dynamax') return !NO_DYNAMAX.has(m.species)
         return true
       })
+    },
+    /** 다이수프를 먹은 포켓몬이 거다이맥스한 모습 id (거다이맥스할 수 없으면 undefined) */
+    memberGmaxForm(m: Pick<PartyMember, 'species' | 'gmax'>): string | undefined {
+      return m.gmax ? gmaxFormFor(m.species)?.id : undefined
+    },
+    /** 다이수프(다이버섯 MAX_SOUP_COST 개): 거다이맥스할 수 있게 함. 이미 할 수 있으면 원래대로 */
+    feedMaxSoup(memberIndex: number): boolean {
+      const m = this.party[memberIndex]
+      if (!m || this.faint || !this.gimmickUnlocked('dynamax') || !gmaxFormFor(m.species)) return false
+      if ((this.items[MAX_SOUP_ITEM] ?? 0) < MAX_SOUP_COST) return false
+      if (memberIndex === 0 && this.gimmickActive?.kind === 'dynamax') return false
+      this.items[MAX_SOUP_ITEM]! -= MAX_SOUP_COST
+      if (!this.items[MAX_SOUP_ITEM]) delete this.items[MAX_SOUP_ITEM]
+      const name = speciesOf(m.species)?.ko ?? m.species
+      if (m.gmax) {
+        delete m.gmax
+        useBattleLogStore().push(`${josa(name, '은', '는')} 다이수프를 마셨다! 이제 거다이맥스하지 않는다.`, 'info')
+      } else {
+        m.gmax = true
+        useBattleLogStore().push(`${josa(name, '은', '는')} 다이수프를 마셨다! 거다이맥스할 수 있게 되었다!`, 'good')
+      }
+      return true
     },
     /** 자동 전투에서 이번 턴에 쓸 특수 기능 (우선순위: 메가진화 > Z기술 > 다이맥스 > 테라스탈) */
     autoGimmickPick(): Gimmick | null {
@@ -2115,8 +2161,9 @@ export const useGameStore = defineStore('game', {
         if (a) this.playerIntel = { cands: [a], known: true }
       } else if (g === 'dynamax') {
         if (m.hp != null) m.hp *= 2
-        this.gimmickActive = { kind: 'dynamax', turns: DYNAMAX_TURNS }
-        log.push(`${josa(name, '은', '는')} 다이맥스했다!`, 'good')
+        const form = this.memberGmaxForm(m)
+        this.gimmickActive = { kind: 'dynamax', turns: DYNAMAX_TURNS, ...(form && { form }) }
+        log.push(`${josa(name, '은', '는')} ${form ? '거다이맥스' : '다이맥스'}했다!`, 'good')
       } else if (g === 'tera') {
         const t = teraTypeOf(m)
         this.gimmickActive = { kind: 'tera', type: t }
@@ -2163,7 +2210,7 @@ export const useGameStore = defineStore('game', {
       if (!e) return null
       const sp = speciesOf(e.species)
       const b: Battler = {
-        name: `${isTotem(e) ? `${TOTEM} ` : e.trainer ? (e.trainer.title === TOTEM ? '동료 ' : `${e.trainer.name}의 `) : e.boss ? '보스 ' : '야생 '}${sp?.ko ?? e.species}`,
+        name: `${isTotem(e) ? `${TOTEM} ` : e.trainer && e.trainer.name === sp?.ko ? '' : e.trainer ? (e.trainer.title === TOTEM ? '동료 ' : `${e.trainer.name}의 `) : e.boss ? '보스 ' : '야생 '}${sp?.ko ?? e.species}`,
         species: e.species,
         level: e.level,
         nature: e.nature,
@@ -2186,10 +2233,16 @@ export const useGameStore = defineStore('game', {
         // 스토리의 네크로즈마는 트레이너의 포켓몬이 아니라 그 자신
         b.name = `${e.trainer && f.kind !== 'battle' ? `${e.trainer.name}의 ` : ''}${f.ko}`
       }
+      if (e.dyna) b.dynamax = true
       const max = maxHpOf(b)
       b.hp = e.hp ?? max
       b.species = battleForm(b, max)?.id ?? b.species
       return b
+    },
+    /** 상대의 기술이 실제로 나갈 때의 모습: 다이맥스 중이면 다이맥스 기술, 검왕·방패왕이면 거수참·거수탄 */
+    foeMoveAs(species: string, m: MoveData): MoveData {
+      const e = this.enemy
+      return e?.dyna ? maxMove(m, foeGmaxForm(e)) : (formMove(species, m) ?? m)
     },
 
     /** 새 상대 등장 (공통 처리) */
@@ -2210,11 +2263,13 @@ export const useGameStore = defineStore('game', {
       const name = speciesOf(enemy.species)?.ko ?? enemy.species
       const tr = enemy.trainer
       const totem = tr?.title === TOTEM
-      log.beginBattle(tr && !totem ? `${tr.name}의 ${name}` : name, !!enemy.boss)
+      // 트레이너가 아니라 포켓몬 자신이 상대 (블랙나이트의 무한다이노)
+      const itself = tr?.name === name
+      log.beginBattle(tr && !totem && !itself ? `${tr.name}의 ${name}` : name, !!enemy.boss)
       if (totem) log.push(isTotem(enemy) ? `주인 포켓몬 ${josa(name, '이', '가')} 나타났다!` : `주인 포켓몬이 부른 동료 ${josa(name, '이', '가')} 나타났다! (${tr.index + 1}/${tr.count})`, isTotem(enemy) ? 'bad' : 'info')
       else if (tr) {
         if (tr.index === 0) log.push(`${trainerLabel(tr)}${josa(tr.name, '이', '가').slice(tr.name.length)} 승부를 걸어왔다!`, 'info')
-        log.push(`${josa(tr.name, '은', '는')} ${josa(name, '을', '를')} 내보냈다! (${tr.index + 1}/${tr.count})`, 'info')
+        if (!itself) log.push(`${josa(tr.name, '은', '는')} ${josa(name, '을', '를')} 내보냈다! (${tr.index + 1}/${tr.count})`, 'info')
         const f = enemy.form ? formOf(enemy.form) : undefined
         if (f?.kind === 'battle') {
           log.push(`${josa(f.ko, '이', '가')} 모습을 드러냈다!`, 'bad')
@@ -2223,6 +2278,15 @@ export const useGameStore = defineStore('game', {
           log.push(`${tr.name}의 키스톤이 ${name}의 ${josa(dexData.value?.items[enemy.item ?? '']?.ko ?? '메가스톤', '과', '와')} 반응했다! ${josa(name, '은', '는')} ${ro(f.ko)} 메가진화했다!`, 'bad')
           enemy.ability = battleData.value?.abilities[f.ability] ?? enemy.ability
         }
+        if (enemy.dynamax) {
+          const word = enemy.dynamax === 'gmax' ? '거다이맥스' : '다이맥스'
+          enemy.dyna = DYNAMAX_TURNS
+          log.push(itself ? `${josa(name, '이', '가')} ${word}해 날뛰고 있다!` : `${josa(tr.name, '은', '는')} ${josa(name, '을', '를')} ${word}시켰다!`, 'bad')
+        }
+      } else if (enemy.dynamax) {
+        // 맥스 레이드배틀: 싸움이 끝날 때까지 거다이맥스한 채로 있음
+        enemy.dyna = 999
+        log.push(`포켓몬굴에서 거다이맥스한 ${josa(name, '이', '가')} 나타났다!`, 'bad')
       } else if (sp) log.push(sp.roam ? `앗! 떠돌아다니던 ${josa(name, '이', '가')} 나타났다!` : `${josa(name, '이', '가')} 모습을 드러냈다!`, 'good')
       else log.push(enemy.boss ? `보스 ${josa(name, '이', '가')} 승부를 걸어왔다!` : `앗! 야생 ${josa(name, '이', '가')} 튀어나왔다!`, 'info')
       const intro = !!sp || (!!enemy.boss && (!tr || tr.index === 0))
@@ -2437,11 +2501,18 @@ export const useGameStore = defineStore('game', {
 
       // 실제로 나가는 기술: Z기술 / 다이맥스 중이면 다이맥스 기술 (PP는 원래 기술에서 소모)
       const md = playerMove && playerMove !== 'struggle' ? moveData(playerMove) : null
-      const override = md ? (activated === 'z' ? zMove(md) : this.gimmickActive?.kind === 'dynamax' ? maxMove(md) : undefined) : undefined
-      // 상대도 PP가 남은 기술만 (모두 0이면 발버둥)
-      const foeMoves = this.ppActive ? foe.moves.filter((id) => (ppOf(this.enemy!, id) ?? 1) > 0) : foe.moves
-      const enemyMove = chooseMove({ ...foe, moves: foeMoves }, me, DIFFICULTY_AI[this.difficulty], undefined, DIFFICULTY_AI_OPTS[this.difficulty])
-      const result: TurnResult = runTurn(me, foe, playerMove, enemyMove, override)
+      const active = this.gimmickActive
+      const override = md ? (activated === 'z' ? zMove(md) : active?.kind === 'dynamax' ? maxMove(md, active.form) : formMove(me.species, md)) : undefined
+      // 상대도 PP가 남은 기술만 (모두 0이면 발버둥). 다이맥스 중이면 공격기만 고름 (다이월로 버티지 않음)
+      let foeMoves = this.ppActive ? foe.moves.filter((id) => (ppOf(this.enemy!, id) ?? 1) > 0) : foe.moves
+      if (this.enemy!.dyna) {
+        const attacks = foeMoves.filter((id) => (moveData(id)?.cls ?? 'status') !== 'status')
+        if (attacks.length) foeMoves = attacks
+      }
+      const foeSpecies = foe.species
+      const enemyMove = chooseMove({ ...foe, moves: foeMoves }, me, DIFFICULTY_AI[this.difficulty], (m) => this.foeMoveAs(foeSpecies, m), DIFFICULTY_AI_OPTS[this.difficulty])
+      const emd = enemyMove !== 'struggle' ? moveData(enemyMove) : null
+      const result: TurnResult = runTurn(me, foe, playerMove, enemyMove, override, emd ? this.foeMoveAs(foeSpecies, emd) : undefined)
       for (const line of result.lines) log.push(line)
       // 효과음: 공격마다 조금씩 간격을 두고, 쓰러짐은 마지막 공격 뒤에
       // 기술 타입별 효과음 → (공격기면) 상성에 따른 타격음
@@ -2486,6 +2557,11 @@ export const useGameStore = defineStore('game', {
       // 다이맥스: DYNAMAX_TURNS 턴이 지나면 끝남
       const g = this.gimmickActive
       if (g?.kind === 'dynamax' && member.hp !== 0 && --g.turns <= 0) this.endGimmick(true)
+      if (e.dyna && foe.hp > 0 && --e.dyna <= 0) {
+        delete e.dyna
+        e.hp = Math.max(1, Math.ceil(foe.hp / 2))
+        log.push(`${foe.name}의 다이맥스가 끝났다!`, 'info')
+      }
       // 다음 턴: 내 기술 선택
       log.wait(this.battlePickMs)
 
@@ -3340,6 +3416,7 @@ export const useGameStore = defineStore('game', {
           ppUps: { ...(m.ppUps ?? {}) },
           extraSlots: m.extraSlots ?? 0,
           genders: m.gender ? [m.gender] : [],
+          ...(m.gmax && { gmax: true }),
         }
         return
       }
@@ -3359,6 +3436,7 @@ export const useGameStore = defineStore('game', {
       for (const id of moves) if (!r.moves.includes(id)) r.moves.push(id)
       for (const [id, n] of Object.entries(m.ppUps ?? {})) r.ppUps[id] = Math.max(r.ppUps[id] ?? 0, n)
       r.extraSlots = Math.max(r.extraSlots, m.extraSlots ?? 0)
+      if (m.gmax) r.gmax = true
     },
     /** 도감에서 파티로 불러오기: 기록된 범위 밖의 값은 범위 안으로 맞춤. 성공 여부 반환 */
     summonFromDex(species: string, c: SummonChoice): boolean {
@@ -3395,6 +3473,7 @@ export const useGameStore = defineStore('game', {
         abilitySlot: c.ability === HIDDEN_ABILITY_SLOT ? 0 : c.ability,
         hiddenAbility: c.ability === HIDDEN_ABILITY_SLOT,
         held: {},
+        ...(r.gmax && { gmax: true }),
       }))
       this.backfillLearned()
       return true
@@ -3488,7 +3567,7 @@ export const useGameStore = defineStore('game', {
       const level = Math.min(100, e.level)
       const learned = movesUpToLevel(e.species, level, this.unlockedGens)
       const moves = (e.moves?.length ? e.moves : learned).slice(-1)
-      const foeMax = maxHpOf({ ...e, evs: e.evs ?? [] })
+      const foeMax = maxHpOf({ ...e, evs: e.evs ?? [], dynamax: !!e.dyna })
       const heldItem = e.item && !e.noDrop ? e.item : null
       const caught: PartyMember = {
         species: e.species,
@@ -3506,6 +3585,8 @@ export const useGameStore = defineStore('game', {
         hiddenAbility: hidden,
         held: heldItem ? { [heldItem]: 1 } : {},
         ball: ballId,
+        // 거다이맥스한 포켓몬을 잡으면 거다이맥스할 수 있음
+        ...(e.dynamax === 'gmax' && !e.trainer && { gmax: true }),
         // 테라스탈 타입: 그 포켓몬의 타입 중 하나
         teraType: (() => {
           const types = speciesOf(e.species)?.types ?? []
@@ -3590,7 +3671,7 @@ export const useGameStore = defineStore('game', {
     condLockReason(region: Region, c: ContentCond | undefined): string {
       if (!c) return ''
       const ko = (id: string) => speciesOf(id)?.ko ?? id
-      if (c.league && !this.leagueCleared.includes(region.key)) return '이 지방의 포켓몬 리그를 제패해야 합니다'
+      if (c.league && !this.leagueCleared.includes(region.key)) return `이 지방의 ${josa(leagueWord(region), '을', '를')} 제패해야 합니다`
       const badges = this.badges.filter((b) => b.startsWith(`${region.key}:`)).length
       if (c.badges && badges < c.badges) return `이 지방의 ${badgeWord(region)} ${c.badges}개가 필요합니다 (지금 ${badges}개)`
       const before = (c.quest ?? []).find((q) => !this.questDone(region.key, q))
@@ -3706,7 +3787,7 @@ export const useGameStore = defineStore('game', {
       const lock = this.contentLockReason(regionKey, id)
       if (lock) return lock
       if (g.pick && !this.leagueCleared.includes(regionKey) && g.mons.some((m) => this.monObtained(regionKey, id, m.p)))
-        return '하나만 고를 수 있습니다. 나머지는 이 지방의 포켓몬 리그를 제패한 뒤에 받을 수 있습니다'
+        return `하나만 고를 수 있습니다. 나머지는 이 지방의 ${josa(leagueWord({ key: regionKey }), '을', '를')} 제패한 뒤에 받을 수 있습니다`
       const wait = this.specialWaitLeft(obtainKey(regionKey, id, p))
       if (wait) return `${Math.ceil(wait / 60_000)}분 뒤에 다시 나타납니다`
       if (g.how === 'roam') return '이 지방에서 야생 포켓몬과 싸우다 보면 가끔 나타납니다'
@@ -3716,7 +3797,7 @@ export const useGameStore = defineStore('game', {
       if (g.money && this.money < g.money) return '돈이 부족합니다'
       if (mon.coin && this.coins < mon.coin) return '코인이 부족합니다'
       if (mon.give && this.tradeIndex(mon.give) < 0) return `파티에 ${josa(ko(mon.give), '이', '가')} 있어야 합니다`
-      if (g.how === 'restore' && !(this.items[mon.item!] ?? 0)) return '이 화석을 가지고 있지 않습니다'
+      if (g.how === 'restore' && fossilsOf(mon).some((f) => !(this.items[f] ?? 0))) return '이 화석을 가지고 있지 않습니다'
       return ''
     },
     /** 특별 포켓몬에게 도전: 그곳으로 가서 바로 싸움. manual = 이 전투만 자동 전투를 끔 */
@@ -3744,7 +3825,7 @@ export const useGameStore = defineStore('game', {
       log.push(`${ro(ct.place)} 갔다.`, 'info')
       const special: SpecialBattle = { key: obtainKey(regionKey, ct.get!.id, mon.p), from, ...more }
       const lv = randInt(mon.lv, mon.lvMax ?? mon.lv)
-      this.startBattle({ ...applyDifficulty(makeWild(mon.p, lv, stage.encounters?.vg, true), this.difficulty), special, ...(mon.boost && { stages: { ...mon.boost } }) })
+      this.startBattle({ ...applyDifficulty(makeWild(mon.p, lv, stage.encounters?.vg, true), this.difficulty), special, ...(mon.boost && { stages: { ...mon.boost } }), ...(mon.gmax && { dynamax: 'gmax' }) })
     },
     /** 꿀나무에 포켓몬이 모여들 때까지 남은 시간 (ms). 이미 모여 있으면 0, 꿀을 바르지 않았으면 null */
     honeyLeft(regionKey: string): number | null {
@@ -3797,14 +3878,14 @@ export const useGameStore = defineStore('game', {
       if (g.money) this.money -= g.money
       if (picked.coin) this.coins -= picked.coin
       if (g.how === 'gift' || g.how === 'fossil') this.obtained.push(obtainKey(regionKey, id, g.random ? '*' : p))
-      const itemKo = picked.item ? (dexData.value?.items[picked.item]?.ko ?? picked.item) : ''
+      const itemKo = fossilsOf(picked).map((f) => dexData.value?.items[f]?.ko ?? f).join(', ')
       if (g.how === 'fossil') {
-        this.addToBag(picked.item!)
+        for (const f of fossilsOf(picked)) this.addToBag(f)
         sfx('learn')
         log.push(`${josa(itemKo, '을', '를')} 손에 넣었다! 화석 복원을 하는 곳에서 포켓몬으로 되살릴 수 있다.`, 'good')
         return true
       }
-      if (g.how === 'restore') this.takeFromBag(picked.item!)
+      if (g.how === 'restore') for (const f of fossilsOf(picked)) this.takeFromBag(f)
       // 무엇이 나올지 모르는 알: 아직 안 잡은 포켓몬이 있으면 그중에서
       const fresh = g.mons.filter((m) => !this.caught.includes(m.p))
       const pool = fresh.length ? fresh : g.mons
@@ -3818,7 +3899,7 @@ export const useGameStore = defineStore('game', {
       // 받은 포켓몬은 마지막 기술을 기술칸에 넣고 나머지는 배운 기술이 됨 (memberOf)
       if (mon.moves) got.moves = [...(got.moves ?? []).filter((x) => !mon.moves!.includes(x)), ...mon.moves].slice(-4)
       if (mon.iv != null) got.ivs = got.ivs.map(() => mon.iv!)
-      this.addMember(this.memberOf(got, 'poke-ball'))
+      this.addMember({ ...this.memberOf(got, 'poke-ball'), ...(mon.gmax && { gmax: true }) })
       return true
     },
     /** 게임 내 교환에 건네줄 파티 포켓몬 번호 (싸우는 중인 포켓몬 제외, 없으면 -1) */
@@ -4747,7 +4828,7 @@ export const useGameStore = defineStore('game', {
           return
         }
         log.push(
-          `${josa(roadOf(region.key), '을', '를')} 지났다! 포켓몬 리그에 도전하려면 ${josa(badgeWord(region), '이', '가')} ${missing.length}개 더 필요하다. (${missing.map((g) => gymName(g)).join(', ')})`,
+          `${josa(roadOf(region.key), '을', '를')} 지났다! ${leagueWord(region)}에 도전하려면 ${josa(badgeWord(region), '이', '가')} ${missing.length}개 더 필요하다. (${missing.map((g) => gymName(g)).join(', ')})`,
           'info',
         )
         return
@@ -4800,7 +4881,7 @@ export const useGameStore = defineStore('game', {
       if (auto !== undefined) this.setAuto(auto)
       const log = useBattleLogStore()
       log.divider()
-      log.push(`${region.title} 포켓몬 리그 도전 시작! 포켓몬이 모두 회복되었다. ${leagueLineup(trainers)}`, 'good')
+      log.push(`${region.title} ${leagueWord(region)} 도전 시작! 포켓몬이 모두 회복되었다. ${leagueLineup(trainers)}`, 'good')
       this.nextEncounterAt = Date.now() + this.searchMs
       return true
     },
@@ -4884,7 +4965,7 @@ export const useGameStore = defineStore('game', {
       if (!this.badges.includes(id)) {
         this.badges.push(id)
         log.push(gym.trial ? `${josa(gymName(gym), '을', '를')} 끝냈다! ${josa(gym.badge, '을', '를')} 받았다!` : `${gymName(gym)} 관장 ${josa(leader, '을', '를')} 이겼다! ${josa(gym.badge, '을', '를')} 받았다!`, 'good')
-        const tm = gymRewardItem(region.key, gym)
+        const tm = gymRewardItem(region.key, gym, run.id)
         if (tm) {
           this.addToBag(tm)
           const it = dexData.value!.items[tm]!
@@ -4897,10 +4978,10 @@ export const useGameStore = defineStore('game', {
       if (!gym.postgame && leagueOf(region) && !this.leagueCleared.includes(region.key)) {
         if (!missing)
           log.push(
-            `${josa(word, '을', '를')} 모두 모았다! ${this.leagueStagesReady(region) ? '스테이지 탭에서 다음 지방을 눌러 포켓몬 리그에 도전하자.' : `${josa(roadOf(region.key), '을', '를')} 지나면 포켓몬 리그에 도전할 수 있다.`}`,
+            `${josa(word, '을', '를')} 모두 모았다! ${this.leagueStagesReady(region) ? `스테이지 탭에서 다음 지방을 눌러 ${leagueWord(region)}에 도전하자.` : `${josa(roadOf(region.key), '을', '를')} 지나면 포켓몬 리그에 도전할 수 있다.`}`,
             'info',
           )
-        else if (!this.leagueStagesReady(region) || this.stageMode === 'repeat') log.push(`포켓몬 리그까지 ${word} ${missing}개 남았다.`, 'info')
+        else if (!this.leagueStagesReady(region) || this.stageMode === 'repeat') log.push(`${leagueWord(region)}까지 ${word} ${missing}개 남았다.`, 'info')
       }
       if (this.stageMode === 'repeat' || !missing) return
       this.advanceRegion(region, this.stageMode === 'dex' && this.dexModeReady)
@@ -4935,10 +5016,10 @@ export const useGameStore = defineStore('game', {
       run.mon = 0
       const next = trainers[run.trainer]
       if (next) {
-        // 이 상대 앞에서 회복해 주는 곳 (하나지방 N의 성)
+        // 이 상대 앞에서 회복해 주는 곳 (하나지방 N의 성, 가라르지방 챔피언컵의 시합 사이)
         if (next.heal) {
           this.healParty()
-          log.push('N의 성에서 만난 두 사람이 포켓몬을 모두 회복시켜 주었다.', 'good')
+          log.push(isCup(trainers) ? '다음 승부를 앞두고 포켓몬이 모두 회복되었다.' : 'N의 성에서 만난 두 사람이 포켓몬을 모두 회복시켜 주었다.', 'good')
         }
         log.push(`다음 상대는 ${trainerLabel(next)}! (${run.trainer + 1}/${trainers.length})`, 'info')
         return
@@ -4955,7 +5036,7 @@ export const useGameStore = defineStore('game', {
       this.league = null
       const first = !this.leagueCleared.includes(regionKey)
       if (first) this.leagueCleared.push(regionKey)
-      log.push(`축하합니다! ${region.title}의 포켓몬 리그를 제패했다!`, 'good')
+      log.push(`축하합니다! ${region.title}의 ${josa(leagueWord(region), '을', '를')} 제패했다!`, 'good')
       const i = REGIONS.findIndex((r) => r.id === region.id)
       const nextRegion = REGIONS.slice(i + 1).find((r) => this.canEnter(r) && regionPlayable(r))
       if (first && nextRegion) log.push(`이제 ${nextRegion.title}에 갈 수 있다!`, 'good')

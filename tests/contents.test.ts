@@ -86,7 +86,7 @@ describe('콘텐츠의 포켓몬 데이터', () => {
     for (const { region, g } of gets()) if (g.cond?.badges) expect(g.cond.badges, `${region.key} ${g.id}`).toBeLessThanOrEqual(gymsOf(region).length)
   })
 
-  test('1~7세대 포켓몬은 모두 얻을 방법이 있고, 조건(잡아야 하는 포켓몬·먼저 할 이벤트·지방도감)이 서로 막히지 않음', () => {
+  test('소드·실드까지의 포켓몬(898번까지)은 모두 얻을 방법이 있고, 조건(잡아야 하는 포켓몬·먼저 할 이벤트·지방도감)이 서로 막히지 않음', () => {
     const got = new Set<string>()
     for (const r of playable)
       for (const s of Object.values(ENCOUNTERS[r.key]!.stages)) {
@@ -114,10 +114,11 @@ describe('콘텐츠의 포켓몬 데이터', () => {
         for (const m of g.mons) if (!m.give || got.has(m.give)) got.add(m.p)
       }
     }
-    const missing = dexData.value!.index.filter((p) => p.gen <= 7 && !got.has(p.id)).map((p) => p.id)
+    const missing = dexData.value!.index.filter((p) => p.num <= 898 && !got.has(p.id)).map((p) => p.id)
     expect(dexLeft('alola-sm')).toEqual([])
     expect(dexLeft('alola-usum')).toEqual([])
     expect(dexLeft('kanto-lgpe')).toEqual([])
+    expect(dexLeft('galar-swsh')).toEqual([])
     expect(missing).toEqual([])
     expect(quests.filter(({ region, q }) => !done.has(questKey(region.key, q.id))).map(({ region, q }) => `${region.key} ${q.id}`)).toEqual([])
     expect(gets().filter(({ region, g }) => !met(region.key, g.cond)).map(({ region, g }) => `${region.key} ${g.id}`)).toEqual([])

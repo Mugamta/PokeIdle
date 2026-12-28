@@ -160,6 +160,8 @@ export interface Volatile {
   perish?: number
   /** 길동무: 다음에 기술을 쓰기 전에 상대 공격으로 쓰러지면 상대도 쓰러짐 */
   destinyBond?: boolean
+  /** 거다이맥스 기술의 이어지는 데미지: 남은 턴 수, 최대 HP의 1/n, 기술 이름 */
+  gmaxDot?: { left: number; frac: number; move: string }
   /** 치유소원·초승달춤: 다음에 나오는 포켓몬의 HP·상태이상 회복 */
   wish?: boolean
 }
@@ -210,6 +212,23 @@ export interface Battler {
 export interface MoveData extends MoveInfo {
   num: number
   extra: MoveExtra
+  /** 거다이맥스 기술의 특별한 효과 (gimmicks.ts GMAX_MOVES) */
+  gfx?: GmaxFx
+}
+
+/** 거다이맥스 기술의 효과 */
+export interface GmaxFx {
+  /** 이 턴 수 동안 턴이 끝날 때마다 데미지. frac = 최대 HP의 1/n (없으면 6이고, 기술과 같은 타입의 상대는 받지 않음) */
+  dot?: number
+  frac?: number
+  /** 자신의 최대 HP 1/n 회복 */
+  heal?: number
+  /** 자신의 상태이상 회복 */
+  cure?: 1
+  /** 자신의 급소 랭크 상승 */
+  crit?: number
+  /** 상대에게 이 중 하나의 상태이상 */
+  ails?: Status[]
 }
 
 /** 기술이 없을 때 쓰는 발버둥 */
@@ -520,6 +539,8 @@ function moveTypeOf(att: Battler, def: Battler, m: MoveData): { type: string; po
   if (m.id === 'techno-blast') return { type: (heldItemsExist() && heldType(DRIVES, att.held)) || 'normal', pow: 1 }
   if (m.id === 'revelation-dance') return { type: typesOf(att)[0] ?? 'normal', pow: 1 }
   const w = weatherOf(att, def)
+  // 오라휠: 모르페코가 배고픈 모양이면 악 타입
+  if (m.id === 'aura-wheel' && att.species === 'morpeko-hangry') return { type: 'dark', pow: 1 }
   if (m.id === 'weather-ball' && w) return { type: WEATHER_BALL_TYPE[w], pow: 2 }
   const a = ab(att, def)
   if (a === 'normalize') return { type: 'normal', pow: 1.2 }
@@ -996,6 +1017,10 @@ export function surelyKo(att: Battler, def: Battler, m: MoveData): boolean {
     if (d === 'disguise' && !busted) {
       busted = true
       hp = Math.max(1, hp - Math.floor(maxHp / 8))
+      continue
+    }
+    if (d === 'ice-face' && !busted && m.cls === 'physical') {
+      busted = true
       continue
     }
     const dmg = damageOf(att, { ...def, hp }, m, 85, false)
@@ -1525,6 +1550,13 @@ function delayedEffects(b: Battler, log: string[]) {
 
 function endOfTurn(b: Battler, foe: Battler, log: string[]) {
   if (b.hp <= 0) return
+  // 거다이편달·거다이옥염 등: 몇 턴 동안 이어지는 데미지
+  const dot = b.vol?.gmaxDot
+  if (dot) {
+    if (indirect(b, foe, Math.floor(maxHpOf(b) / dot.frac))) log.push(`${josa(b.name, '은', '는')} ${dot.move}에 의한 데미지를 입었다!`)
+    if (--dot.left <= 0) b.vol!.gmaxDot = undefined
+    if (b.hp <= 0) return
+  }
   const max = maxHpOf(b)
   const a = ab(b, foe)
   weatherEndOfTurn(b, foe, log, false)
@@ -1978,6 +2010,15 @@ function useMoveInner(
       landed++
       continue
     }
+    // 아이스페이스: 첫 물리 공격을 데미지 없이 막고 얼굴의 얼음이 깨짐
+    if (d === 'ice-face' && !def.vol?.busted && physical) {
+      ;(def.vol ??= {}).busted = true
+      announce(def, log)
+      log.push(`${def.name}의 얼굴을 감싼 얼음이 대신 공격을 받고 깨졌다!`)
+      revealed = true
+      landed++
+      continue
+    }
     const noCrit = d === 'battle-armor' || d === 'shell-armor'
     const merciless = a === 'merciless' && (def.status === 'psn' || def.status === 'tox')
     const crit = ex.fixed == null && !noCrit && (merciless || Math.random() < critChance(critStageOf(att, def, m), speciesOf(att.species)?.stats[5] ?? 50))
@@ -2127,7 +2168,7 @@ function useMoveInner(
       const x = abilityOf(c)
       if (blockOf(att, c, m, type, eff) != null) return true
       if (defMult(x, c, m, type, eff) !== 1) return true
-      if (x === 'disguise' && !before.vol?.busted) return true
+      if ((x === 'disguise' || (x === 'ice-face' && physical)) && !before.vol?.busted) return true
       if (x === 'sturdy' && c.hp >= maxHpOf(c) && total >= c.hp) return true
       if (x && HIT_STAT[x]?.when(type, physical) && def.hp > 0) return true
       if (x === 'cotton-down' && def.hp > 0) return true
@@ -2185,6 +2226,31 @@ function useMoveInner(
     const orbs = aHas('life-orb')
     if (orbs && !(a === 'sheer-force' && hasSecondary(m)) && indirect(att, def, Math.floor((maxHpOf(att) * orbs) / 10)))
       log.push(`${josa(att.name, '은', '는')} 생명이 조금 깎였다!`)
+  }
+
+  // 거다이맥스 기술의 효과
+  if (m.gfx && total > 0) {
+    const g = m.gfx
+    if (g.heal && att.hp > 0 && att.hp < maxHpOf(att)) {
+      heal(att, Math.floor(maxHpOf(att) / g.heal))
+      log.push(`${josa(att.name, '은', '는')} 체력을 회복했다!`)
+    }
+    if (g.cure && att.status) {
+      log.push(`${att.name}의 ${STATUS_LABELS[att.status]} 상태가 나았다!`)
+      cureStatus(att)
+    }
+    if (g.crit) {
+      const v = (att.vol ??= {})
+      v.critBoost = Math.min(3, (v.critBoost ?? 0) + g.crit)
+      log.push(`${josa(att.name, '은', '는')} 기합이 들어갔다!`)
+    }
+    if (def.hp > 0) {
+      if (g.ails) inflictStatus(def, g.ails[Math.floor(Math.random() * g.ails.length)]!, log, false, att)
+      if (g.dot && (g.frac || !typesOf(def).includes(type))) {
+        ;(def.vol ??= {}).gmaxDot = { left: g.dot, frac: g.frac ?? 6, move: m.ko }
+        log.push(`${josa(def.name, '은', '는')} ${m.ko}에 둘러싸였다!`)
+      }
+    }
   }
 
   // 쓰러뜨렸을 때: 유폭·내용물분출
@@ -2479,6 +2545,7 @@ export function runTurn(
   playerMove: string | null,
   enemyMove: string,
   playerOverride?: MoveData,
+  enemyOverride?: MoveData,
 ): TurnResult {
   const log: string[] = []
   const hits: NonNullable<typeof turnHits> = []
@@ -2499,9 +2566,13 @@ export function runTurn(
     playerMove = playerForced
     playerOverride = undefined
   }
-  if (enemyForced) enemyMove = enemyForced
+  if (enemyForced) {
+    enemyMove = enemyForced
+    enemyOverride = undefined
+  }
   const pri = (att: Battler, def: Battler, id: string | null) => {
-    const m = att === player && playerOverride && id ? playerOverride : id ? moveData(id) : null
+    const over = att === player ? playerOverride : enemyOverride
+    const m = over && id ? over : id ? moveData(id) : null
     return m ? priorityOf(att, def, m) : 0
   }
   const pp = pri(player, enemy, playerMove)
@@ -2593,7 +2664,7 @@ export function runTurn(
       vol.semi = undefined
     }
     // 애널라이즈: 상대가 이미 행동했으면 (나중에 행동)
-    useMove(att, def, move, log, i === 1 && !!order[0]![2], att === player ? playerOverride : undefined)
+    useMove(att, def, move, log, i === 1 && !!order[0]![2], att === player ? playerOverride : enemyOverride)
     vol.releasing = false
   })
   // 턴 종료: 화상·독·특성 → 미래예지·멸망의노래 (둘 다 살아 있을 때만)

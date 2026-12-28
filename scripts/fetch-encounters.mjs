@@ -28,7 +28,7 @@ const wanted = new Map()
 for (const g of GROUPS)
   for (const [, slugs] of g.stages)
     for (const slug of [slugs].flat()) {
-      if (/^(oras|lgpe)-/.test(slug)) continue // serebii에서 읽음 (fetch-encounters-serebii.mjs, fetch-encounters-lgpe.mjs)
+      if (/^(oras|lgpe|swsh)-/.test(slug)) continue // 따로 읽음 (fetch-encounters-serebii.mjs, fetch-encounters-lgpe.mjs, fetch-encounters-galar.mjs)
       if (!wanted.has(slug)) wanted.set(slug, new Set())
       g.versions.forEach((v) => wanted.get(slug).add(v))
     }

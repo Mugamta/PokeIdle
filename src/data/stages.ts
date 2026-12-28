@@ -9,7 +9,7 @@ import type { Weather } from '../core/battle'
 import type { Phase } from '../core/dayNight'
 import { ENCOUNTERS, type EncounterSet } from './encounters'
 import { KANTO_JOHTO_MAP, KANTO_MAP } from './maps/kantoJohto'
-import { LEGACY_REGIONS, LEGACY_RENAMES, LEGACY_V1, LEGACY_V2, LEGACY_V3, LEGACY_V4, LEGACY_V5, LEGACY_V6, LEGACY_V7, LEGACY_V8, LEGACY_V9, LEGACY_V10 } from './legacyStages'
+import { LEGACY_REGIONS, LEGACY_RENAMES, LEGACY_V1, LEGACY_V2, LEGACY_V3, LEGACY_V4, LEGACY_V5, LEGACY_V6, LEGACY_V7, LEGACY_V8, LEGACY_V9, LEGACY_V10, LEGACY_V11 } from './legacyStages'
 import type { RegionMap } from './maps/types'
 
 /** 이전 저장 데이터의 스테이지 이름 → 지금 이름 ("Kindle Road (수상)" → "저녁 노을 길 (수상)") */
@@ -96,26 +96,6 @@ const SINNOH = [
   '귀혼동굴',
   '하드마운틴',
 ]
-const GALAR = [
-  ...routes(1, 2),
-  '화창한 초원',
-  '터검니호 동쪽',
-  '터검니호 서쪽',
-  '감시탑 유적지',
-  '햇살비추는숲',
-  ...routes(3),
-  '가라르광산',
-  ...routes(4, 5),
-  '엔진 리버사이드',
-  '제2광산',
-  '모래먼지구덩이',
-  '너클 구릉',
-  ...routes(6),
-  '루미너스메이즈숲',
-  ...routes(7, 8, 9),
-  '루트나인터널',
-  ...routes(10),
-]
 const PALDEA = [
   '티스푼 오솔길',
   '남부 에리어 1', // 확인필요 (에리어 표기 전체)
@@ -172,7 +152,7 @@ const RAW: {
   { key: 'alola-sm', gens: [7], name: '알로라지방', version: '썬·문', unlocks: 'z' },
   { key: 'alola-usum', gens: [7], name: '알로라지방', version: '울트라썬·울트라문', unlocks: 'z' },
   { key: 'kanto-lgpe', gens: [7], name: '관동지방', version: '레츠고! 피카츄·레츠고! 이브이', unlocks: 'mega', map: KANTO_MAP },
-  { key: 'galar-swsh', gens: [8], name: '가라르지방', version: '소드·실드', unlocks: 'dynamax', stages: GALAR },
+  { key: 'galar-swsh', gens: [8], name: '가라르지방', version: '소드·실드', unlocks: 'dynamax' },
   { key: 'sinnoh-bdsp', gens: [8], name: '신오지방', version: '브릴리언트 다이아몬드·샤이닝 펄', stages: SINNOH },
   // 팔데아는 번호 도로 대신 "에리어" 구역 체계. 오픈월드라 진행 순서는 권장 레벨 기준 근사치
   { key: 'paldea-sv', gens: [9], name: '팔데아지방', version: '스칼렛·바이올렛', unlocks: 'tera', stages: PALDEA },
@@ -187,8 +167,8 @@ const RAW: {
   },
 ]
 
-/** 포켓몬리그 직전의 장소: 여기까지 지나야 리그에 도전할 수 있음 (알로라지방은 챔피언로드가 없음) */
-export const roadOf = (regionKey: string): string => (regionKey.startsWith('alola') ? '라나키라마운틴' : '챔피언로드')
+/** 포켓몬리그 직전의 장소: 여기까지 지나야 리그에 도전할 수 있음 (알로라지방·가라르지방은 챔피언로드가 없음) */
+export const roadOf = (regionKey: string): string => (regionKey.startsWith('alola') ? '라나키라마운틴' : regionKey.startsWith('galar') ? '10번도로' : '챔피언로드')
 
 // 출현 데이터가 있는 지방: 데이터의 순서대로 육지/수상 스테이지 (수상만 있는 바닷길 등은 장소 이름 그대로)
 // 없는 지방: 장소 이름만 나열
@@ -267,14 +247,14 @@ const stagesOfBase = (key: string, name: string | undefined) =>
  * - stageOrder 1·2 (지방을 작품별로 나누기 전): 관동·성도는 이름이 같은 스테이지로
  *   (관동 → 적·녹·청·피카츄, 성도 → 금·은), 나머지 지방은 해당 지방의 첫 스테이지로
  * - stageOrder 3·4 (버전별 / 구역·조우 방법별 분리 전): 그 스테이지에서 나뉜 스테이지들로 (base 가 같음)
- * - stageOrder 3~5 의 하나지방·3~6 의 칼로스지방·3~7 의 호연지방(오메가루비·알파사파이어)·3~8 의 알로라지방(썬·문)·3~9 의 알로라지방(울트라썬·울트라문)·3~10 의 관동지방(레츠고) (출현 데이터가 없어 장소 이름만 있던 때): 그 장소의 스테이지들로
+ * - stageOrder 3~5 의 하나지방·3~6 의 칼로스지방·3~7 의 호연지방(오메가루비·알파사파이어)·3~8 의 알로라지방(썬·문)·3~9 의 알로라지방(울트라썬·울트라문)·3~10 의 관동지방(레츠고)·3~11 의 가라르지방 (출현 데이터가 없어 장소 이름만 있던 때): 그 장소의 스테이지들로
  */
 export function migrateLegacyStageId(oldId: string, stageOrder: number): string[] {
   const [r, n] = oldId.split('-').map(Number) as [number, number]
   if (stageOrder >= 3) {
     const key = REGIONS[r - 1]?.key
     const byOrder: Record<number, typeof LEGACY_V3> = { 3: LEGACY_V3, 4: LEGACY_V4 }
-    const names = key ? (byOrder[stageOrder]?.[key] ?? (stageOrder <= 5 ? LEGACY_V5[key] : undefined) ?? (stageOrder <= 6 ? LEGACY_V6[key] : undefined) ?? (stageOrder <= 7 ? LEGACY_V7[key] : undefined) ?? (stageOrder <= 8 ? LEGACY_V8[key] : undefined) ?? (stageOrder <= 9 ? LEGACY_V9[key] : undefined) ?? LEGACY_V10[key]) : undefined
+    const names = key ? (byOrder[stageOrder]?.[key] ?? (stageOrder <= 5 ? LEGACY_V5[key] : undefined) ?? (stageOrder <= 6 ? LEGACY_V6[key] : undefined) ?? (stageOrder <= 7 ? LEGACY_V7[key] : undefined) ?? (stageOrder <= 8 ? LEGACY_V8[key] : undefined) ?? (stageOrder <= 9 ? LEGACY_V9[key] : undefined) ?? (stageOrder <= 10 ? LEGACY_V10[key] : undefined) ?? LEGACY_V11[key]) : undefined
     if (!key || !names) return [oldId]
     const hit = stagesOfBase(key, renameLegacy(names[n - 1]))
     return hit.length ? hit : [REGIONS[r - 1]!.stages[0]?.id ?? oldId]
@@ -316,14 +296,14 @@ export type Terrain = 'grass' | 'forest' | 'cave' | 'ice' | 'volcano' | 'buildin
 
 const TERRAIN_RULES: [Terrain, RegExp][] = [
   ['sky', /^관동의 하늘/],
-  ['ice', /얼음|빙|동토|Icefall|쌍둥이섬|냉동컨테이너|프로스트|라나키라마운틴/],
+  ['ice', /얼음|빙|동토|설원|설중|눈길|얼어붙은|다이맥스나무|키르쿠스마을 쪽|Icefall|쌍둥이섬|냉동컨테이너|프로스트|라나키라마운틴/],
   ['volcano', /불꽃샛길|하드마운틴|Mt\. Ember|리버스마운틴|벨라화산공원|화끈산/],
-  ['building', /탑|타워|저택|발전소|제철소|게이트|양옥집|하늘기둥|신전|기둥|Pillar|버려진배|고대의 성|하우스|콤비나트|하수도|도개교|뉴보라|래버러토리|원더브리지|호텔|철거지/],
+  ['building', /(?<!감시)탑|타워|저택|발전소|제철소|게이트|양옥집|하늘기둥|신전|기둥|Pillar|버려진배|고대의 성|하우스|콤비나트|하수도|도개교|뉴보라|래버러토리|원더브리지|호텔|철거지/],
   [
     'cave',
-    /동굴|터널|굴|지하도|탄갱|우물|(?<!풍요의 )사당|챔피언로드|태엽산|해변동혈|고대샛길|야콘로드|땅밑유적|의 방|길잡이의 공간|자이언트홀|달맞이산|은빛산|절구산|천관산(?! 기슭)|유성의 폭포|소용돌이섬|알프의 유적(?! \(바깥\))|Cave|미혹(?!의 숲)|귀혼|신수유적|강철섬|묘원|텐캐럿힐(?! 쪽)|엔드케이브|동굴의 세계/,
+    /동굴|터널|굴|광산|파이트케이브|지하도|탄갱|우물|(?<!풍요의 )사당|챔피언로드|태엽산|해변동혈|고대샛길|야콘로드|땅밑유적|의 방|길잡이의 공간|자이언트홀|달맞이산|은빛산|절구산|천관산(?! 기슭)|유성의 폭포|소용돌이섬|알프의 유적(?! \(바깥\))|Cave|미혹(?!의 숲)|귀혼|신수유적|강철섬|묘원|텐캐럿힐(?! 쪽)|엔드케이브|동굴의 세계/,
   ],
-  ['sand', /사막|해안|비치|Beach|Canyon|대협곡|Valley|리조트데저트|절벽의 세계/],
+  ['sand', /사막|해안|비치|모래먼지|워크아웃 바다|열도 바다|외딴섬 해역|허니컴|Beach|Canyon|대협곡|Valley|리조트데저트|절벽의 세계/],
   ['forest', /숲|Forest|Bush|풍요의 사당|자연보호구역|정글(?! 쪽)|포니수림/],
 ]
 

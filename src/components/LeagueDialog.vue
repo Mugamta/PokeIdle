@@ -2,8 +2,8 @@
 // 잠긴 지방을 눌렀을 때: 앞 지방의 포켓몬 리그를 제패해야 한다는 안내 + 도전 창
 // (상대할 사천왕·챔피언 엔트리, 자동 전투 여부, 내 파티 확인)
 import { computed, ref } from 'vue'
-import { speciesOf } from '../core/battle'
-import { leagueLineup, leagueOf, leagueRequiredStages, leaguesOf, requiredLeagueRegion } from '../data/league'
+import { josa, speciesOf } from '../core/battle'
+import { isCup, leagueLineup, leagueWord, leagueOf, leagueRequiredStages, leaguesOf, requiredLeagueRegion } from '../data/league'
 import { findStage, roadOf, type Region } from '../data/stages'
 import { badgeId, gymFoe, isTrialRegion, requiredGyms } from '../data/gyms'
 import { useGameStore } from '../stores/game'
@@ -70,9 +70,9 @@ const hpOf = (i: number) => {
 <template>
   <div class="overlay" @click.self="emit('close')">
     <div class="dialog" role="dialog" aria-modal="true">
-      <strong class="title">포켓몬 리그 도전</strong>
+      <strong class="title">{{ home ? leagueWord(home) : '포켓몬 리그' }} 도전</strong>
       <p v-if="home" class="desc">
-        <b>{{ region.title }}</b>에 가려면 <b>{{ home.title }}</b>의 포켓몬 리그를 제패해야 합니다.
+        <b>{{ region.title }}</b>에 가려면 <b>{{ home.title }}</b>의 {{ josa(leagueWord(home), '을', '를') }} 제패해야 합니다.
       </p>
 
       <template v-if="home && !ready">
@@ -97,7 +97,7 @@ const hpOf = (i: number) => {
           </button>
         </div>
         <h3>상대</h3>
-        <p class="muted">{{ leagueLineup(trainers) }} 도전을 시작하면 파티 전원의 HP·PP·상태이상이 회복됩니다. 트레이너 사이에는 회복하지 않으며, 도전 중에는 회복 버튼이 포기 버튼으로 바뀌며, 패배하거나 포기하면 포켓몬센터로 가서 처음부터 다시 도전해야 합니다. 가방 아이템은 쓸 수 있습니다.</p>
+        <p class="muted">{{ leagueLineup(trainers) }} 도전을 시작하면 파티 전원의 HP·PP·상태이상이 회복됩니다. {{ isCup(trainers) ? '' : '트레이너 사이에는 회복하지 않으며, ' }}도전 중에는 회복 버튼이 포기 버튼으로 바뀌며, 패배하거나 포기하면 포켓몬센터로 가서 처음부터 다시 도전해야 합니다. 가방 아이템은 쓸 수 있습니다.</p>
         <ol class="trainers">
           <li v-for="(t, i) in trainers" :key="t.id" :class="{ now: game.league?.region === home.key && game.league.trainer === i, done: game.league?.region === home.key && game.league.trainer > i }">
             <div class="who">

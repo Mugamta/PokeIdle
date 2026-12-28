@@ -205,6 +205,14 @@ const KANTO_LGPE: KeyItemGift[] = [
   { item: 'secret-strength', town: '연분홍시티', npc: 'GO파크 원장', gate: '19번도로', note: '원작: 19번도로 모래사장에서 찾은 금틀니를 전해 줌' },
 ]
 
+// 소드·실드. 낚싯대는 한 종류, 비전머신 대신 로토무자전거와 공중날기택시. 출처: serebii.net (Pokéarth 의 도로별 도구), 포켓몬 위키 "로토무자전거"·"공중날기택시"
+const GALAR: KeyItemGift[] = [
+  { item: 'super-rod', stage: '2번도로', npc: '호숫가의 낚시꾼', gate: '2번도로', note: '원작의 낚싯대는 한 종류뿐이라 이 게임에서는 대단한낚싯대로 받음' },
+  { item: 'flying-taxi', town: '엔진시티', npc: '엔진스타디움의 택시 기사', gate: '엔진시티', note: '원작: 체육관 챌린지 개회식을 마친 뒤' },
+  { item: 'bicycle', stage: '5번도로', npc: '다리 위에서 도와준 사람', gate: '5번도로', note: '원작: 로토무자전거. 옐단을 이긴 뒤' },
+  { item: 'rotom-aqua', stage: '9번도로', npc: '옐단에게서 구해 준 사람', gate: '9번도로', note: '원작: 로토무자전거가 물 위도 달리게 됨' },
+]
+
 export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'kanto-rby': KANTO,
   'kanto-frlg': KANTO_FRLG,
@@ -223,10 +231,7 @@ export const KEY_ITEM_GIFTS: Record<string, KeyItemGift[]> = {
   'alola-sm': ALOLA,
   'alola-usum': ALOLA,
   'kanto-lgpe': KANTO_LGPE,
-  // 출현 데이터가 아직 없어 낚싯대는 쓸 곳이 없으므로 자전거만
-  'galar-swsh': [
-    { item: 'bicycle', stage: '5번도로', npc: '다리 위에서 도와준 사람', gate: '5번도로', note: '원작: 로토무자전거 (9번도로에서 물 위를 달리게 개조)' },
-  ],
+  'galar-swsh': GALAR,
 }
 
 export const keyItemGiftsOf = (regionKey: string): KeyItemGift[] => KEY_ITEM_GIFTS[regionKey] ?? []

@@ -1,5 +1,5 @@
 // 상점: 회복 아이템과 편의성 기능
-import { isMegaItem, teraShardType, Z_CRYSTALS, type Gimmick } from '../core/gimmicks'
+import { isMegaItem, MAX_SOUP_ITEM, teraShardType, Z_CRYSTALS, type Gimmick } from '../core/gimmicks'
 import type { StageKey, Status } from './battle'
 import { dexData } from './dex'
 import { heldItem, tmPrice } from './items'
@@ -210,6 +210,9 @@ export const EVO_ITEMS: EvoItem[] = [
   { id: 'malicious-armor', group: 'etc', price: 3000 },
   { id: 'metal-alloy', group: 'etc', price: 3000 },
   { id: 'scroll-of-darkness', group: 'etc', price: 10000 },
+  { id: 'scroll-of-waters', group: 'etc', price: 10000 },
+  { id: 'galarica-cuff', group: 'etc', price: 3000 },
+  { id: 'galarica-wreath', group: 'etc', price: 3000 },
   { id: 'leaders-crest', group: 'etc', price: 3000, note: '원작: 대장의징표를 지닌 절각참을 3번 쓰러뜨림' },
   { id: 'gimmighoul-coin', group: 'etc', price: 20000, note: '원작: 코인 999개' },
   { id: 'meltan-candy', group: 'etc', price: 20000, note: '원작: Pokémon GO에서 멜탄의사탕 400개로 진화' },
@@ -332,21 +335,25 @@ export const PRIMAL_ORB_PRICE = 50000
 export const Z_CRYSTAL_PRICE = 20000
 /** 테라피스 (원작 가격). 테라스탈 타입을 바꾸려면 TERA_SHARD_COST 개 필요 */
 export const TERA_SHARD_PRICE = 500
+/** 다이버섯. 거다이맥스할 수 있게 하는 다이수프는 MAX_SOUP_COST 개로 끓임 */
+export const MAX_MUSHROOMS_PRICE = 12000
 
 /** 특수 기능 아이템이면 그 기능과 가격 */
 export function gimmickItemOf(id: string): { gimmick: Gimmick; price: number } | undefined {
   if (id in Z_CRYSTALS) return { gimmick: 'z', price: Z_CRYSTAL_PRICE }
   if (teraShardType(id) && dexData.value?.items[id]) return { gimmick: 'tera', price: TERA_SHARD_PRICE }
+  if (id === MAX_SOUP_ITEM) return { gimmick: 'dynamax', price: MAX_MUSHROOMS_PRICE }
   if (isMegaItem(id)) return { gimmick: 'mega', price: id.endsWith('-orb') ? PRIMAL_ORB_PRICE : MEGA_STONE_PRICE }
   return undefined
 }
 
-/** 상점에서 파는 특수 기능 아이템 (다이맥스는 아이템이 필요 없음) */
+/** 상점에서 파는 특수 기능 아이템 (다이맥스는 아이템이 필요 없고, 거다이맥스에만 다이버섯) */
 export function gimmickShopItems(g: Gimmick): string[] {
   const dex = dexData.value
   if (!dex) return []
   if (g === 'z') return Object.keys(Z_CRYSTALS).filter((id) => dex.items[id])
   if (g === 'tera') return Object.keys(dex.items).filter((id) => teraShardType(id))
+  if (g === 'dynamax') return dex.items[MAX_SOUP_ITEM] ? [MAX_SOUP_ITEM] : []
   if (g === 'mega') {
     // 메가진화하는 포켓몬의 도감 번호 순
     const num = new Map(dex.index.map((p) => [p.id, p.num]))

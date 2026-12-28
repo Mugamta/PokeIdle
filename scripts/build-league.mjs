@@ -44,6 +44,28 @@ const USUM = [
 ]
 
 // [작품 파일, [트레이너 id 또는 id 목록(스타팅별 변형)] ]
+// 소드·실드: 사천왕 대신 관장들과 겨루는 파이널 토너먼트. 난입한 비트 → 1회전 → 2회전 → 결승 → (블랙나이트를 일으킨 로즈와 무한다이노) → 챔피언 단델.
+// 원작처럼 시합마다 앞에서 회복함 (heal). 단델의 스타팅은 [내 스타팅이 물, 풀, 불꽃] 순서
+const swsh = (shield) => {
+  const match = (id, name) => ({ ids: [id], name, title: '체육관 관장', iv: 30, heal: true })
+  return [
+    { ...match('CHAMPIONCUP_5', '비트'), heal: undefined },
+    match('CHAMPIONCUP_6', '야청'),
+    shield ? match('CHAMPIONCUP_8', '어니언') : match('CHAMPIONCUP_7', '채두'),
+    match('CHAMPIONCUP_9', '금랑'),
+    { ids: ['MACROCOSMOS_2'], name: '로즈', title: '매크로코스모스', iv: 30, heal: true },
+    {
+      id: 'ETERNATUS', name: '무한다이노', title: '블랙나이트', heal: true,
+      // 원작: Lv.60 무한다이노를 쓰러뜨리면 무한다이맥스해 자시안·자마젠타·호브와 넷이서 싸움 (여기서는 혼자)
+      team: [
+        { species: 'eternatus', level: 60, iv: 31, moves: ['cross-poison', 'dragon-pulse', 'flamethrower', 'dynamax-cannon'] },
+        { species: 'eternatus', level: 60, iv: 31, moves: ['cross-poison', 'dragon-pulse', 'flamethrower', 'dynamax-cannon'], form: 'eternatus-eternamax' },
+      ],
+    },
+    { ids: ['CHAMPIONCUP_11', 'CHAMPIONCUP_12', 'CHAMPIONCUP_10'], name: '단델', title: '챔피언', iv: 30, champion: true, byStarter: true, heal: true },
+  ]
+}
+
 const LEAGUES = {
   'kanto-rby': ['red-blue', ['LORELEI_1', 'BRUNO_1', 'AGATHA_1', 'LANCE_1', ['RIVAL3_1', 'RIVAL3_2', 'RIVAL3_3']]],
   'kanto-rby:yellow': ['yellow', ['LORELEI_1', 'BRUNO_1', 'AGATHA_1', 'LANCE_1', ['RIVAL3_1', 'RIVAL3_2', 'RIVAL3_3']]],
@@ -121,6 +143,8 @@ const LEAGUES = {
       { ids: ['ELITEFOUR_5', 'ELITEFOUR_6'], name: '진우', title: '챔피언', iv: 30, champion: true, byStarter: true },
     ],
   ],
+  'galar-swsh': ['sword-shield', swsh(false)],
+  'galar-swsh:shield': ['sword-shield', swsh(true)],
 }
 
 /** 1·2세대 DV(0~15) → 개체값, 3·4세대는 이미 0~31 */
@@ -131,6 +155,8 @@ function mon(t, m, iv) {
   if (m.moves?.length) out.moves = m.moves
   if (m.item) out.item = m.item
   if (typeof m.abilitySlot === 'number') out.abilitySlot = m.abilitySlot
+  if (m.form) out.form = m.form
+  if (m.dynamax) out.dynamax = m.dynamax
   return out
 }
 
@@ -141,6 +167,8 @@ for (const [key, [file, ids]] of Object.entries(LEAGUES)) {
   const byId = new Map(files[file].trainers.map((t) => [t.id, t]))
   out[key] = ids.map((entry) => {
     const x = typeof entry === 'string' || Array.isArray(entry) ? { ids: [entry].flat() } : entry
+    // 자료에 없는 상대 (엔트리를 직접 적음)
+    if (x.team) return { id: x.id, name: x.name, title: x.title, champion: false, ...(x.heal && { heal: true }), variants: [x.team] }
     const list = x.ids.map((i) => {
       const t = byId.get(i)
       if (!t) throw new Error(`${file}: ${i} 없음`)

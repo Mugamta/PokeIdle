@@ -63,8 +63,8 @@ export interface FormEntry {
   id: string
   /** 기본 폼 포켓몬 id */
   base: string
-  /** battle = 특성으로 전투 중에 바뀌는 모습 (core/gimmicks.ts battleForm) */
-  kind: 'mega' | 'primal' | 'battle'
+  /** battle = 특성·지닌 도구로 전투 중에 바뀌는 모습 (core/gimmicks.ts battleForm), gmax = 거다이맥스한 모습 */
+  kind: 'mega' | 'primal' | 'battle' | 'gmax'
   ko: string
   types: string[]
   /** hp, atk, def, spa, spd, spe (HP는 기본 폼과 같게 맞춤) */

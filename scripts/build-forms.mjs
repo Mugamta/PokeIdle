@@ -2,7 +2,7 @@
 // 사용: node scripts/build-forms.mjs   (scripts/.cache/csv 의 PokeAPI CSV 사용, build-dex.mjs 를 먼저 실행해 캐시를 채움)
 //
 // 결과: {
-//   forms: { [폼 id]: { base, kind: 'mega' | 'primal' | 'battle', ko, types, stats, ability(숫자 id), item?, move? } },
+//   forms: { [폼 id]: { base, kind: 'mega' | 'primal' | 'battle' | 'gmax', ko, types, stats, ability(숫자 id), item?, move? } },
 //   abilities: { [숫자 id]: { ko, text } }   // 도감 데이터(abilities.json)에 없는 폼 전용 특성
 // }
 // 메가스톤 대응은 public/data/pokemon.json 의 mega.item 과 아래 EXTRA_ITEMS 로 정함
@@ -34,7 +34,12 @@ const EXTRA_ITEMS = {
   'groudon-primal': 'red-orb',
 }
 /** 특성으로 전투 중에 바뀌는 모습 → 도감에 있는 모습 (바뀌는 조건은 src/core/gimmicks.ts 의 battleForm) */
-const BATTLE_FORMS = { 'wishiwashi-school': 'wishiwashi-solo', 'minior-red': 'minior-red-meteor', 'darmanitan-zen': 'darmanitan-standard' }
+const BATTLE_FORMS = {
+  'wishiwashi-school': 'wishiwashi-solo', 'minior-red': 'minior-red-meteor', 'darmanitan-zen': 'darmanitan-standard',
+  'darmanitan-galar-zen': 'darmanitan-galar-standard', 'eiscue-noice': 'eiscue-ice', 'morpeko-hangry': 'morpeko-full-belly',
+  // 녹슨검·녹슨방패를 지니면 검왕·방패왕의 모습
+  'zacian-crowned': 'zacian', 'zamazenta-crowned': 'zamazenta',
+}
 /**
  * 이야기의 배틀에서만 보는 모습 (LeagueMon.form). 네크로플러스솔·루나 합체와 울트라버스트는 넣지 않아 플레이어는 쓸 수 없음
  */
@@ -42,6 +47,7 @@ const STORY_FORMS = {
   'necrozma-dusk': { base: 'necrozma', ko: '네크로즈마 (황혼의 갈기)' },
   'necrozma-dawn': { base: 'necrozma', ko: '네크로즈마 (새벽의 날개)' },
   'necrozma-ultra': { base: 'necrozma', ko: '울트라네크로즈마' },
+  'eternatus-eternamax': { base: 'eternatus', ko: '무한다이맥스 무한다이노' },
 }
 /** 메가스톤 없이 기술로 메가진화 */
 const MOVE_MEGA = { 'rayquaza-mega': 'dragon-ascent' }
@@ -153,6 +159,16 @@ for (const [id, { base, ko }] of [...Object.entries(BATTLE_FORMS).map(([id, base
   const p = pokemon.find((x) => x.identifier === id)
   if (!p || !inDex.has(base)) throw new Error(`${id}: 폼 데이터 없음`)
   forms[id] = { base, kind: 'battle', ko: ko ?? nameKo[p.species_id], types: typesBy[p.id], stats: statsBy[p.id], ability: Number(abilBy[p.id][0]) }
+}
+
+// 거다이맥스 (소드·실드): 능력치·타입·특성은 그대로이고 모습과 기술만 바뀜
+for (const p of pokemon) {
+  const m = p.identifier.match(/^(.+)-gmax$/)
+  if (!m) continue
+  const base = inDex.has(m[1]) ? m[1] : dexByNum.get(Number(p.species_id))?.id
+  const b = index.find((x) => x.id === base)
+  if (!b) throw new Error(`${p.identifier}: 기본 폼 없음`)
+  forms[p.identifier] = { base, kind: 'gmax', ko: `거다이맥스 ${nameKo[p.species_id]}`, types: b.types, stats: b.stats, ability: b.abilities[0][0] }
 }
 
 await writeFile(OUT, JSON.stringify({ forms, abilities: extraAbilities }))

@@ -8,11 +8,12 @@ import { dexData, loadDex, STAT_LABELS, TYPE_COLORS } from '../data/dex'
 import { calcStats } from '../data/natures'
 import { findStage, stageTerrain, stageWeather } from '../data/stages'
 import { isTrialRegion, TOTEM } from '../data/gyms'
+import { isCup, leagueOf } from '../data/league'
 import { WEATHER_LABELS } from '../core/battle'
 import { boostStats, expAtLevel, isConsumableItem, moveData, ro } from '../core/battle'
 import { battleForm, formOf } from '../core/gimmicks'
 import { useBattleLogStore } from '../stores/battleLog'
-import { BOSS_DEFEATS, BOSS_INTRO_MS, isTotem, maxPpOf, memberAbility, ppOf, runTeam, runTrainersOf, statEvs, useGameStore } from '../stores/game'
+import { BOSS_DEFEATS, BOSS_INTRO_MS, isTotem, maxPpOf, memberAbility, heldOf, foeGmaxForm, ppOf, runTeam, runTrainersOf, statEvs, useGameStore } from '../stores/game'
 import HpBar from './HpBar.vue'
 import ItemIcon from './ItemIcon.vue'
 import PokemonCenter from './PokemonCenter.vue'
@@ -69,8 +70,13 @@ const mine = computed(() => {
     member: m,
     info,
     // 특성으로 바뀐 모습 (군집의 모습 등)
-    sprite: form?.id ?? (info && game.enemy ? battleForm({ species: m.species, ability: memberAbility(m), level: m.level, hp: info.hp }, info.max)?.id : undefined) ?? m.species,
+    sprite:
+      form?.id ??
+      (g?.kind === 'dynamax' ? g.form : undefined) ??
+      (info && game.enemy ? battleForm({ species: m.species, ability: memberAbility(m), level: m.level, hp: info.hp, held: heldOf(m), vol: game.playerVol }, info.max)?.id : undefined) ??
+      m.species,
     dynamax: g?.kind === 'dynamax',
+    gmax: g?.kind === 'dynamax' && !!g.form,
     tera: g?.kind === 'tera' ? g.type : null,
     mega: !!form,
   }
@@ -103,6 +109,8 @@ const progress = computed(() => game.progressOf(game.currentStageId))
 const cleared = computed(() => game.clearedStages.includes(game.currentStageId))
 const inBoss = computed(() => !!game.enemy?.boss)
 
+/** 리그가 관장들과 겨루는 챔피언컵인 지방 */
+const isTournament = (key?: string) => !!key && isCup(leagueOf({ key }) ?? [])
 // 리그 진행도: 몇 번째 트레이너 / 그 트레이너의 몇 번째 포켓몬
 const leagueProg = computed(() => {
   const run = game.league
@@ -113,14 +121,14 @@ const leagueProg = computed(() => {
   // 체육관은 관장 직함에 이미 '체육관'이 들어 있음
   const all = runTrainersOf(run)?.length ?? 1
   const where =
-    run.gym != null || (run.story != null && all === 1) ? '' : `${run.tower ? '배틀타워' : run.story != null ? '이벤트' : '리그'} ${run.trainer + 1}/${all} · `
+    run.gym != null || (run.story != null && all === 1) ? '' : `${run.tower ? '배틀타워' : run.story != null ? '이벤트' : isTournament(run.region) ? '챔피언컵' : '리그'} ${run.trainer + 1}/${all} · `
   return `${where}${t.title} ${t.name} ${at}/${n}`
 })
 
 /** 이벤트 승부의 등장 연출 문구 (라이벌·악의 조직·그 밖의 트레이너) */
 function storyBand(title: string): string {
   if (title === '라이벌') return 'RIVAL'
-  const team = Object.entries({ 로켓단: 'TEAM ROCKET', 마그마단: 'TEAM MAGMA', 아쿠아단: 'TEAM AQUA', 갤럭시단: 'TEAM GALACTIC', 플라스마단: 'TEAM PLASMA', 플레어단: 'TEAM FLARE', 스컬단: 'TEAM SKULL', 에테르재단: 'AETHER FOUNDATION' }).find(([ko]) => title.startsWith(ko))
+  const team = Object.entries({ 로켓단: 'TEAM ROCKET', 마그마단: 'TEAM MAGMA', 아쿠아단: 'TEAM AQUA', 갤럭시단: 'TEAM GALACTIC', 플라스마단: 'TEAM PLASMA', 플레어단: 'TEAM FLARE', 스컬단: 'TEAM SKULL', 옐단: 'TEAM YELL', 매크로코스모스: 'MACRO COSMOS', 블랙나이트: 'THE DARKEST DAY', 에테르재단: 'AETHER FOUNDATION' }).find(([ko]) => title.startsWith(ko))
   return team?.[1] ?? 'CHALLENGER'
 }
 
@@ -145,7 +153,7 @@ watch(
             : ['GYM LEADER', 'POKéMON GYM']
         : run?.story != null
           ? [storyBand(tr?.title ?? ''), 'TRAINER BATTLE']
-          : [tr?.champion ? 'CHAMPION' : tr?.title === '사천왕' ? 'ELITE FOUR' : storyBand(tr?.title ?? ''), 'POKéMON LEAGUE']
+          : [tr?.champion ? 'CHAMPION' : tr?.title === '사천왕' ? 'ELITE FOUR' : tr?.title === '체육관 관장' ? 'GYM LEADER' : storyBand(tr?.title ?? ''), isTournament(run?.region) ? 'CHAMPION CUP' : 'POKéMON LEAGUE']
     bossIntro.value = tr
       ? { key: Date.now(), name: `${tr.title} ${tr.name}`, level: 0, band, sub }
       : e.special
@@ -186,13 +194,19 @@ watch(
 const foe = computed(() => {
   const e = game.enemy ?? fallen.value
   if (!e) return null
-  const info = hpInfo(e.species, e.level, e.ivs, e.evs ?? [0, 0, 0, 0, 0, 0], e.nature, e.hp)
+  const info = hpInfo(e.species, e.level, e.ivs, e.evs ?? [0, 0, 0, 0, 0, 0], e.nature, e.dyna ? null : e.hp)
+  // 다이맥스: 최대 HP 2배
+  if (info && e.dyna) {
+    info.max *= 2
+    info.hp = Math.max(0, Math.min(info.max, e.hp ?? info.max))
+  }
   // 트레이너의 메가진화한 포켓몬. 스토리의 네크로즈마(kind 'battle')는 트레이너 없이 그 자신이 상대라 이름표를 붙이지 않음
   const form = e.form ? formOf(e.form) : undefined
   if (info && form) info.name = form.ko
   // 특성으로 바뀐 모습 (군집의 모습 등)
-  const now = info ? battleForm({ species: e.species, ability: e.ability, level: e.level, hp: info.hp }, info.max) : undefined
-  return { enemy: e, info, sprite: form?.id ?? now?.id ?? e.species, mega: !!form && form.kind !== 'battle', itself: form?.kind === 'battle' }
+  const now = info ? battleForm({ species: e.species, ability: e.ability, level: e.level, hp: info.hp, held: e.item ? { [e.item]: 1 } : {}, vol: e.vol }, info.max) : undefined
+  const gmax = foeGmaxForm(e)
+  return { enemy: e, info, sprite: form?.id ?? gmax ?? now?.id ?? e.species, dynamax: !!e.dyna, gmax: !!gmax, mega: !!form && form.kind !== 'battle', itself: form?.kind === 'battle' || e.trainer?.name === species(e.species)?.ko }
 })
 const foeFallen = computed(() => !game.enemy && !!fallen.value)
 /** 상대 기술 (강화상점 상대 기술 표시 개선, HP 바 아래). 2단계면 남은 PP까지
@@ -294,6 +308,7 @@ const foeItem = computed(() => {
             :title="game.caught.includes(foe.enemy.species) ? '도감에 등록된 포켓몬' : '아직 잡지 않은 포켓몬'"
           />
           <strong>{{ foe.info?.name ?? foe.enemy.species }}</strong>
+          <span v-if="foe.dynamax" class="gimmick-tag dynamax">{{ foe.gmax ? '거다이맥스' : '다이맥스' }}</span>
           <span v-if="foe.enemy.status" class="status" :style="{ background: STATUS_COLORS[foe.enemy.status] }">{{ STATUS_LABELS[foe.enemy.status] }}</span>
           <span class="lv">Lv.{{ foe.enemy.level }}</span>
         </div>
@@ -333,7 +348,7 @@ const foeItem = computed(() => {
           {{ foeItem.label }}
         </div>
       </div>
-      <div class="platform foe-pos" :class="{ 'boss-enter': !!bossIntro, mega: foe.mega, fallen: foeFallen, gone: foeFallen && foeGone }">
+      <div class="platform foe-pos" :class="{ 'boss-enter': !!bossIntro, dynamax: foe.dynamax, mega: foe.mega, fallen: foeFallen, gone: foeFallen && foeGone }">
         <PokeSprite :key="foe.sprite" :species="foe.sprite" :size="96" pose="foe" class="mon" />
         <span v-if="evYield && !foeFallen" class="ev-yield">노력치 {{ evYield }}</span>
       </div>
@@ -347,7 +362,7 @@ const foeItem = computed(() => {
       <div class="box mine-box">
         <div class="line">
           <strong>{{ mine.info?.name ?? mine.member.species }}</strong>
-          <span v-if="mine.dynamax" class="gimmick-tag dynamax">다이맥스</span>
+          <span v-if="mine.dynamax" class="gimmick-tag dynamax">{{ mine.gmax ? '거다이맥스' : '다이맥스' }}</span>
           <span v-if="mine.tera" class="gimmick-tag tera">테라 {{ dexData?.types[mine.tera] ?? mine.tera }}</span>
           <span v-if="mine.member.status" class="status" :style="{ background: STATUS_COLORS[mine.member.status] }">{{ STATUS_LABELS[mine.member.status] }}</span>
           <span class="lv">Lv.{{ mine.member.level }}</span>
@@ -597,12 +612,14 @@ const foeItem = computed(() => {
 }
 
 /* 특수 기능 연출: 다이맥스 = 크고 붉은 빛, 테라스탈 = 결정 빛, 메가진화 = 무지개 빛 */
-.mine-pos .mon {
+.mine-pos .mon,
+.foe-pos.dynamax .mon {
   transition: transform 0.6s, filter 0.6s;
   transform-origin: 50% 100%;
 }
 
-.mine-pos.dynamax .mon {
+.mine-pos.dynamax .mon,
+.foe-pos.dynamax:not(.fallen, .boss-enter) .mon {
   transform: scale(1.45);
   filter: drop-shadow(0 0 6px #ff3a5e) drop-shadow(0 0 14px rgba(255, 40, 90, 0.7));
 }

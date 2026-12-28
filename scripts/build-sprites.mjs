@@ -20,7 +20,9 @@ import { DEX_FORMS } from './dex-forms.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE = path.join(ROOT, 'scripts', '.cache', 'sprites')
 /** Showdown 의 이름이 다른 것 (메테노: 기본 이름이 빨강 코어, 네크로즈마: 황혼의 갈기 Dusk Mane·새벽의 날개 Dawn Wings) */
-const SD_NAMES = { 'minior-red-meteor': 'minior-meteor', 'minior-red': 'minior', 'necrozma-dusk': 'necrozma-duskmane', 'necrozma-dawn': 'necrozma-dawnwings' }
+const SD_NAMES = { 'minior-red-meteor': 'minior-meteor', 'minior-red': 'minior', 'necrozma-dusk': 'necrozma-duskmane', 'necrozma-dawn': 'necrozma-dawnwings',
+  'toxtricity-amped-gmax': 'toxtricity-gmax', 'toxtricity-low-key-gmax': 'toxtricity-gmax', 'urshifu-single-strike-gmax': 'urshifu-gmax', 'urshifu-rapid-strike-gmax': 'urshifu-rapidstrikegmax', 'darmanitan-galar-zen': 'darmanitan-galarzen',
+}
 const OUT_IMG = path.join(ROOT, 'public', 'sprites')
 const OUT_JSON = path.join(ROOT, 'public', 'data', 'sprites.json')
 const CREDITS_MD = path.join(ROOT, 'CREDITS.md')
@@ -250,7 +252,7 @@ async function main() {
     if (!p) continue
     const list = (variants[id] = [])
     formNum.set(id, p.num)
-    const suffix = id.match(/-(mega(?:-[xyz])?|primal|school|red|zen|dusk|dawn|ultra)$/)[1].replace(/-/g, '_') // mega, mega_x, primal (전투 중에 바뀌는 모습: school, red, zen / 네크로즈마: dusk, dawn, ultra)
+    const suffix = id.match(/-(mega(?:-[xyz])?|primal|school|red|galar-zen|zen|dusk|dawn|ultra|gmax|crowned|noice|hangry|eternamax)$/)[1].replace(/-/g, '_') // mega, mega_x, primal (전투 중에 바뀌는 모습: school, red, zen / 네크로즈마: dusk, dawn, ultra)
     const pmdName = suffix.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join('_') // Mega, Mega_X, Primal
     const n4 = String(p.num).padStart(4, '0')
     const sub = Object.entries(tracker[n4]?.subgroups ?? {}).find(([, g]) => g.name === pmdName)
@@ -276,18 +278,20 @@ async function main() {
     const sdBase = sdIdByNum.get(p.num)
     if (sdBase) {
       const sdId = SD_NAMES[id] ?? `${sdBase}-${suffix.replace(/_/g, '')}` // charizard-megax, kyogre-primal
+      // 같은 번호의 거다이맥스가 둘인 포켓몬(우라오스)은 Showdown 이름으로 구분
+      const tag = suffix === 'gmax' ? sdId.slice(sdBase.length + 1) : suffix
       const v = { k: 'bw', src: 'bw', label: 'BW 스타일', official: false, by: [SMOGON] }
       list.push(v)
       jobs.push(async () => {
         const png = await cached(path.join(CACHE, 'bw', `${sdId}.png`), `${SHOWDOWN}sprites/gen5/${sdId}.png`)
         if (!png) return void (v.missing = true)
-        const rel = `bw/${p.num}-${suffix}.png`
+        const rel = `bw/${p.num}-${tag}.png`
         await save(rel, png)
         v.file = rel
         const back = await cached(path.join(CACHE, 'bw-back', `${sdId}.png`), `${SHOWDOWN}sprites/gen5-back/${sdId}.png`)
         if (back) {
-          await save(`bw-back/${p.num}-${suffix}.png`, back)
-          v.back = `bw-back/${p.num}-${suffix}.png`
+          await save(`bw-back/${p.num}-${tag}.png`, back)
+          v.back = `bw-back/${p.num}-${tag}.png`
         }
       })
     }

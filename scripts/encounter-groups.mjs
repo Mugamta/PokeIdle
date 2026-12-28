@@ -5,8 +5,8 @@
 // - stages: 스토리 진행 순서. [스테이지 이름, PokeAPI location slug(들)]
 //   한국어 이름이 없는 장소(한국 미발매 작품 전용 장소)는 영문판 이름 그대로
 //   `// 확인필요` = 공식 한국어 표기 확인 안 됨
-//   'oras-…' 는 serebii 페이지에서 읽은 장소 (fetch-encounters-serebii.mjs), 알로라지방은 모두 fetch-encounters-alola.mjs, 'lgpe-…'(레츠고)는 fetch-encounters-lgpe.mjs 의 장소
-// - 출현 데이터를 넣은 1~7세대만 여기서 정의. 나머지 지방은 src/data/stages.ts 에서 이름만 나열
+//   'oras-…' 는 serebii 페이지에서 읽은 장소 (fetch-encounters-serebii.mjs), 알로라지방은 모두 fetch-encounters-alola.mjs, 'lgpe-…'(레츠고)는 fetch-encounters-lgpe.mjs, 'swsh-…'(소드·실드)는 fetch-encounters-galar.mjs 의 장소
+// - 출현 데이터를 넣은 1~7세대와 소드·실드만 여기서 정의. 나머지 지방은 src/data/stages.ts 에서 이름만 나열
 //   (PokeAPI에 있는 8세대 이후 데이터는 docs/TODO.md 참고)
 
 const r = (n) => [`${n}번도로`, n >= 19 && n <= 21 ? `kanto-sea-route-${n}` : `kanto-route-${n}`]
@@ -474,6 +474,79 @@ const ALOLA_USUM_POST = [
   ['울트라스페이스제로 (동굴의 세계)', 'ultra-space-cave'], // 노란 홀
 ]
 
+// ---------- 가라르 ----------
+const gr = (...ns) => ns.map((n) => [`${n}번도로`, `swsh-galar-route-${n}`])
+const GALAR = [
+  ['꾸벅졸음숲', 'swsh-slumbering-weald'],
+  ...gr(1, 2),
+  // 와일드에리어 남쪽
+  ['화창한 초원', 'swsh-rolling-fields'],
+  ['터검니호 서쪽', 'swsh-west-lake-axewell'],
+  ['밀로틱호 남쪽', 'swsh-south-lake-miloch'],
+  ['터검니호 동쪽', 'swsh-east-lake-axewell'],
+  ['햇살비추는숲', 'swsh-dappled-grove'],
+  ['엔진시티', 'swsh-motostoke'],
+  ...gr(3),
+  ['가라르광산', 'swsh-galar-mine'],
+  ...gr(4, 5),
+  ['바우마을', 'swsh-hulbury'],
+  ['제2광산', 'swsh-galar-mine-no-2'],
+  ['엔진시티 변두리', 'swsh-motostoke-outskirts'],
+  // 남쪽이지만 레벨이 높은 곳과, 엔진시티를 지나 너클시티로 가는 북쪽
+  ['밀로틱호 북쪽', 'swsh-north-lake-miloch'],
+  ['감시탑 유적지', 'swsh-watchtower-ruins'],
+  ['엔진 리버사이드', 'swsh-motostoke-riverbank'],
+  ['다리아래 벌판', 'swsh-bridge-field'],
+  ['스톤즈들판', 'swsh-stony-wilderness'],
+  ['너클 구릉', 'swsh-hammerlocke-hills'],
+  ...gr(6),
+  ['거인의 모자', 'swsh-giants-cap'],
+  ['거인의 의자', 'swsh-giants-seat'],
+  ['루미너스메이즈숲', 'swsh-glimwood-tangle'],
+  ['터검니호의 눈동자', 'swsh-axews-eye'],
+  ...gr(7, 8, 9),
+  ['9번도로 (스파이크마을 앞)', 'swsh-galar-route-9-spikemuth'],
+  ['2번도로 (호수 건너편)', 'swsh-galar-route-2-lakeside'], // 물 위를 달리는 로토무자전거가 있어야 감 (9번도로에서 받음)
+  ['모래먼지구덩이', 'swsh-dusty-bowl'],
+  ['거인의 거울 연못', 'swsh-giants-mirror'],
+  ['꾸벅졸음숲 (깊은 곳)', 'swsh-slumbering-weald-deep'], // 원작은 챔피언컵 도중에 녹슨검·녹슨방패를 찾으러 감
+  ...gr(10),
+]
+/** 엔딩 후: 역린호수, 갑옷섬(갑옷의 외딴섬), 왕관설원(왕관의 설원) */
+const GALAR_POST = [
+  ['역린호수', 'swsh-lake-of-outrage'],
+  ['인사의 들판', 'swsh-fields-of-honor'],
+  ['청량한 습지초원', 'swsh-soothing-wetlands'],
+  ['집중의 숲', 'swsh-forest-of-focus'],
+  ['챌린지비치', 'swsh-challenge-beach'],
+  ['파이트케이브', 'swsh-brawlers-cave'],
+  ['챌린지로드', 'swsh-challenge-road'],
+  ['투지의 동굴', 'swsh-courageous-cavern'],
+  ['원환의 만', 'swsh-loop-lagoon'],
+  ['단련 평원', 'swsh-training-lowlands'],
+  ['연습의 동굴', 'swsh-warm-up-tunnel'],
+  ['냄비바닥사막', 'swsh-potbottom-desert'],
+  ['워크아웃 바다', 'swsh-workout-sea'],
+  ['열도 바다', 'swsh-stepping-stone-sea'],
+  ['외딴섬 해역', 'swsh-insular-sea'],
+  ['허니컴 바다', 'swsh-honeycalm-sea'],
+  ['허니컴섬', 'swsh-honeycalm-island'],
+  ['출발의 설원', 'swsh-slippery-slope'],
+  ['빙점 설원', 'swsh-frostpoint-field'],
+  ['거인의 침소', 'swsh-giants-bed'],
+  ['옛 무덤', 'swsh-old-cemetery'],
+  ['설중 계곡', 'swsh-snowslide-slope'],
+  ['등정터널', 'swsh-tunnel-to-the-top'],
+  ['정상으로 가는 눈길', 'swsh-path-to-the-peak'],
+  ['거인의 밑창', 'swsh-giants-foot'],
+  ['해명 동굴', 'swsh-roaring-sea-caves'],
+  ['얼어붙은 바다', 'swsh-frigid-sea'],
+  ['세갈래 들판', 'swsh-three-point-pass'],
+  ['볼레이크 호반', 'swsh-ballimere-lake'],
+  ['호반 동굴', 'swsh-lakeside-cave'],
+  ['다이맥스나무 언덕', 'swsh-dyna-tree-hill'],
+]
+
 /**
  * key: 지방 key (src/data/stages.ts 와 같아야 함)
  * versions: PokeAPI version (출현표를 섞을 버전), vg: 야생 포켓몬 기술 배치 기준 버전 그룹
@@ -500,4 +573,5 @@ export const GROUPS = [
   { key: 'alola-sm', versions: ['sun', 'moon'], vg: 'sun-moon', byLevel: true, road: '라나키라마운틴', stages: [...ALOLA_SM, ...ALOLA_SM_POST] },
   { key: 'alola-usum', versions: ['ultra-sun', 'ultra-moon'], vg: 'ultra-sun-ultra-moon', byLevel: true, road: '라나키라마운틴', stages: [...ALOLA_USUM, ...ALOLA_USUM_POST] },
   { key: 'kanto-lgpe', versions: ['lets-go-pikachu', 'lets-go-eevee'], vg: 'lets-go-pikachu-lets-go-eevee', byLevel: true, stages: KANTO_LGPE },
+  { key: 'galar-swsh', versions: ['sword', 'shield'], vg: 'sword-shield', byLevel: true, road: '10번도로', stages: [...GALAR, ...GALAR_POST] },
 ]

@@ -2,10 +2,10 @@
 // 각 기능은 그 세대가 무대인 지방에 처음 들어가면 해금되고, 한 전투에 네 가지 중 하나를 한 번만 쓸 수 있음.
 // 이 파일은 판정용 표와 순수 계산만 담당. 전투 중 상태 변경은 stores/game.ts, 데미지 계산은 core/battle.ts
 //
-// 미구현: 거다이맥스, 전용 Z크리스탈(피카츄Z 등), 변화기 Z기술, 날씨·필드를 만드는 다이맥스 기술의 날씨·필드 효과
+// 미구현: 전용 Z크리스탈(피카츄Z 등), 변화기 Z기술, 날씨·필드를 만드는 다이맥스 기술의 날씨·필드 효과
 import type { MoveExtra, StageKey } from '../data/battle'
 import { dexData, type FormEntry } from '../data/dex'
-import type { MoveData } from './battle'
+import type { GmaxFx, MoveData } from './battle'
 
 export type Gimmick = 'mega' | 'z' | 'dynamax' | 'tera'
 export const GIMMICKS: Gimmick[] = ['mega', 'z', 'dynamax', 'tera']
@@ -36,7 +36,7 @@ export const GIMMICK_INFO: Record<Gimmick, { label: string; gen: number; desc: s
 /** 한 전투에서 쓴 특수 기능 중 지금 효과가 이어지는 것 (Z기술은 그 턴에 끝나므로 없음) */
 export type ActiveGimmick =
   | { kind: 'mega'; form: string }
-  | { kind: 'dynamax'; turns: number }
+  | { kind: 'dynamax'; turns: number; /** 거다이맥스한 모습 (forms.json 의 id) */ form?: string }
   | { kind: 'tera'; type: string }
 
 /** 다이맥스 지속 턴 수 */
@@ -59,12 +59,26 @@ export function megaFormFor(species: string, held: Record<string, number> | null
  * 특성으로 전투 중에 바뀌는 모습 (지금 레벨·HP 기준, 바뀌지 않으면 undefined). 최대 HP는 모습이 바뀌어도 같음
  * - 어군(약어리): 레벨 20 이상이고 HP가 1/4보다 많으면 군집의 모습
  * - 리밋실드(메테노): HP가 절반 이하면 코어의 모습 / 달마모드(불비달마): HP가 절반 이하면 달마모드
+ * - 아이스페이스(빙큐보): 물리 공격을 한 번 막으면 나이스한 모습 / 꼬르륵스위치(모르페코): 턴이 끝날 때마다 배고픈 모양과 번갈아 바뀜
+ * - 자시안·자마젠타: 녹슨검·녹슨방패를 지니면 검왕·방패왕의 모습
  */
-export function battleForm(b: { species: string; ability?: string | null; level: number; hp: number }, maxHp: number): FormEntry | undefined {
+export function battleForm(b: { species: string; ability?: string | null; level: number; hp: number; held?: Record<string, number>; vol?: { busted?: boolean; turns?: number } }, maxHp: number): FormEntry | undefined {
   if (b.species === 'wishiwashi-solo' && b.ability === 'schooling') return b.level >= 20 && b.hp > maxHp / 4 ? formOf('wishiwashi-school') : undefined
   if (b.species === 'minior-red-meteor' && b.ability === 'shields-down') return b.hp <= maxHp / 2 ? formOf('minior-red') : undefined
   if (b.species === 'darmanitan-standard' && b.ability === 'zen-mode') return b.hp <= maxHp / 2 ? formOf('darmanitan-zen') : undefined
-  return undefined
+  if (b.species === 'darmanitan-galar-standard' && b.ability === 'zen-mode') return b.hp <= maxHp / 2 ? formOf('darmanitan-galar-zen') : undefined
+  if (b.species === 'eiscue-ice' && b.ability === 'ice-face') return b.vol?.busted ? formOf('eiscue-noice') : undefined
+  if (b.species === 'morpeko-full-belly' && b.ability === 'hunger-switch') return (b.vol?.turns ?? 0) % 2 ? formOf('morpeko-hangry') : undefined
+  const crowned = Object.entries(CROWNED_ITEMS).find(([item, p]) => p === b.species && b.held?.[item])
+  return crowned ? formOf(`${b.species}-crowned`) : undefined
+}
+/** 지니면 검왕·방패왕의 모습이 되는 도구 → 포켓몬 */
+export const CROWNED_ITEMS: Record<string, string> = { 'rusted-sword': 'zacian', 'rusted-shield': 'zamazenta' }
+
+/** 모습에 따라 바뀌는 기술: 검왕·방패왕의 아이언헤드는 거수참·거수탄이 됨 (없으면 undefined) */
+export function formMove(species: string, m: MoveData): MoveData | undefined {
+  if (m.id !== 'iron-head' || (species !== 'zacian-crowned' && species !== 'zamazenta-crowned')) return undefined
+  return { ...m, ko: species === 'zacian-crowned' ? '거수참' : '거수탄', power: 100, extra: { fl: species === 'zacian-crowned' ? ['contact', 'slicing'] : ['contact'] } }
 }
 
 /** 메가스톤·원시회귀 구슬인지 */
@@ -206,10 +220,76 @@ export const MAX_GUARD: MoveData = {
   extra: { pri: 4, self: 1 },
 }
 
-/** 다이맥스 중에 쓰는 기술: 공격기 → 다이맥스 기술, 변화기 → 다이월 */
-export function maxMove(m: MoveData): MoveData {
+// ---------- 거다이맥스 ----------
+/**
+ * 거다이맥스한 모습 → 전용 기술 (그 타입의 공격기가 다이맥스 기술 대신 이 기술이 됨).
+ * 한국어 이름: WikiDex "Lista de movimientos de Pokémon GO en todos los idiomas"
+ * 이 게임에 없는 상태(혼란·헤롱헤롱·오로라베일·중력·스텔스록 등)를 만드는 기술은 다이맥스 기술과 같은 위력에 추가 효과가 없음
+ */
+interface GmaxMove {
+  type: string
+  ko: string
+  /** 위력 (없으면 다이맥스 기술과 같음) */
+  power?: number
+  extra?: MoveExtra
+  fx?: GmaxFx
+  /** 효과 설명 */
+  text: string
+}
+const DOT = (text = '바위'): Pick<GmaxMove, 'fx' | 'text'> => ({ fx: { dot: 4 }, text: `4턴 동안 ${text} 타입이 아닌 상대에게 최대 HP 1/6 데미지` })
+const GMAX_MOVES: Record<string, GmaxMove> = {
+  'venusaur-gmax': { type: 'grass', ko: '거다이편달', ...DOT('풀') },
+  'charizard-gmax': { type: 'fire', ko: '거다이옥염', ...DOT('불꽃') },
+  'blastoise-gmax': { type: 'water', ko: '거다이포격', ...DOT('물') },
+  'butterfree-gmax': { type: 'bug', ko: '거다이고혹', fx: { ails: ['psn', 'par', 'slp'] }, text: '상대를 독·마비·잠듦 상태 중 하나로 만듦' },
+  'pikachu-gmax': { type: 'electric', ko: '거다이만뢰', extra: { ail: 'par' }, text: '상대를 마비 상태로 만듦' },
+  'meowth-gmax': { type: 'normal', ko: '거다이금화', text: '추가 효과 없음' },
+  'machamp-gmax': { type: 'fighting', ko: '거다이회심격', fx: { crit: 1 }, text: '자신의 급소율이 오름' },
+  'gengar-gmax': { type: 'ghost', ko: '거다이환영', extra: { trap: 1 }, text: '상대가 도망가거나 교체할 수 없음' },
+  'kingler-gmax': { type: 'water', ko: '거다이포말', extra: { stats: [['spe', -2]] }, text: '상대 스피드 -2' },
+  'lapras-gmax': { type: 'ice', ko: '거다이선율', text: '추가 효과 없음' },
+  'eevee-gmax': { type: 'normal', ko: '거다이포옹', text: '추가 효과 없음' },
+  'snorlax-gmax': { type: 'normal', ko: '거다이재생', text: '추가 효과 없음' },
+  'garbodor-gmax': { type: 'poison', ko: '거다이악취', extra: { ail: 'psn' }, text: '상대를 독 상태로 만듦' },
+  'melmetal-gmax': { type: 'steel', ko: '거다이융격', text: '추가 효과 없음' },
+  'rillaboom-gmax': { type: 'grass', ko: '거다이난타', power: 160, text: '위력이 늘 160' },
+  'cinderace-gmax': { type: 'fire', ko: '거다이화염구', power: 160, text: '위력이 늘 160' },
+  'inteleon-gmax': { type: 'water', ko: '거다이저격', power: 160, text: '위력이 늘 160' },
+  'corviknight-gmax': { type: 'flying', ko: '거다이풍격', text: '추가 효과 없음' },
+  'orbeetle-gmax': { type: 'psychic', ko: '거다이천도', text: '추가 효과 없음' },
+  'drednaw-gmax': { type: 'water', ko: '거다이암진', text: '추가 효과 없음' },
+  'coalossal-gmax': { type: 'rock', ko: '거다이분석', ...DOT('바위') },
+  'flapple-gmax': { type: 'grass', ko: '거다이산격', extra: { stats: [['eva', -1]] }, text: '상대 회피율 -1' },
+  'appletun-gmax': { type: 'grass', ko: '거다이감로', fx: { cure: 1 }, text: '자신의 상태이상을 고침' },
+  'sandaconda-gmax': { type: 'ground', ko: '거다이사진', extra: { trap: 1 }, fx: { dot: 4, frac: 8 }, text: '상대를 가두고 4턴 동안 최대 HP 1/8 데미지' },
+  'toxtricity-amped-gmax': { type: 'electric', ko: '거다이감전', fx: { ails: ['psn', 'par'] }, text: '상대를 독이나 마비 상태로 만듦' },
+  'toxtricity-low-key-gmax': { type: 'electric', ko: '거다이감전', fx: { ails: ['psn', 'par'] }, text: '상대를 독이나 마비 상태로 만듦' },
+  'centiskorch-gmax': { type: 'fire', ko: '거다이백화', extra: { trap: 1 }, fx: { dot: 4, frac: 8 }, text: '상대를 가두고 4턴 동안 최대 HP 1/8 데미지' },
+  'hatterene-gmax': { type: 'fairy', ko: '거다이천벌', text: '추가 효과 없음' },
+  'grimmsnarl-gmax': { type: 'dark', ko: '거다이수마', extra: { ail: 'slp', ailChance: 50 }, text: '50% 확률로 상대를 잠듦 상태로 만듦' },
+  'alcremie-gmax': { type: 'fairy', ko: '거다이단원', fx: { heal: 6 }, text: '자신의 최대 HP 1/6 회복' },
+  'copperajah-gmax': { type: 'steel', ko: '거다이강철진', text: '추가 효과 없음' },
+  'duraludon-gmax': { type: 'dragon', ko: '거다이감쇠', text: '추가 효과 없음' },
+  'urshifu-single-strike-gmax': { type: 'dark', ko: '거다이일격', text: '추가 효과 없음' },
+  'urshifu-rapid-strike-gmax': { type: 'water', ko: '거다이연격', text: '추가 효과 없음' },
+}
+/** 이 포켓몬이 거다이맥스한 모습 (없으면 undefined) */
+export const gmaxFormFor = (species: string): FormEntry | undefined =>
+  Object.values(dexData.value?.forms ?? {}).find((f) => f.kind === 'gmax' && f.base === species)
+/** 거다이맥스 전용 기술의 정보 */
+export const gmaxMoveOf = (form: string | undefined): Pick<GmaxMove, 'type' | 'ko' | 'text'> | undefined => (form ? GMAX_MOVES[form] : undefined)
+/** 다이수프: 거다이맥스할 수 있는 포켓몬으로 바꾸는 데 필요한 다이버섯 수 (다시 먹이면 원래대로) */
+export const MAX_SOUP_ITEM = 'max-mushrooms'
+export const MAX_SOUP_COST = 3
+/** 다이맥스할 수 없는 포켓몬 */
+export const NO_DYNAMAX: ReadonlySet<string> = new Set(['zacian', 'zamazenta', 'eternatus'])
+
+/** 다이맥스 중에 쓰는 기술: 공격기 → 다이맥스 기술(거다이맥스한 모습이면 그 타입은 전용 기술), 변화기 → 다이월 */
+export function maxMove(m: MoveData, form?: string): MoveData {
   if (m.cls === 'status') return MAX_GUARD
   const type = m.type === 'typeless' ? 'normal' : m.type
+  const g = form ? GMAX_MOVES[form] : undefined
+  if (g?.type === type) return { ...m, id: `gmax:${m.id}`, ko: g.ko, type, power: g.power ?? maxPower(m.power, type), acc: null, pp: null, extra: g.extra ?? {}, ...(g.fx && { gfx: g.fx }) }
   const def = MAX_MOVES[type] ?? { ko: '다이어택' }
   const extra: MoveExtra = def.fx ? { stats: [[def.fx.stat, def.fx.n]], ...(def.fx.self && { self: 1 as const }) } : {}
   return {

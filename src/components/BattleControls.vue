@@ -2,7 +2,7 @@
 // 전투 탭 > 배틀: 특수 기능 버튼, 기술 버튼(수동 전투). 전투 로그는 기록 탭 (BattleLog)
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { moveData, shownAccuracy, typeEffect, type MoveData } from '../core/battle'
-import { GIMMICK_INFO, GIMMICKS, maxMove, maxMoveFx, zEligible, zMove, type Gimmick } from '../core/gimmicks'
+import { formMove, GIMMICK_INFO, GIMMICKS, gmaxMoveOf, maxMove, maxMoveFx, zEligible, zMove, type Gimmick } from '../core/gimmicks'
 import { dexData, TYPE_COLORS } from '../data/dex'
 import { findStage, regionOfGimmick } from '../data/stages'
 import { moveEffectText } from '../data/moveText'
@@ -81,7 +81,7 @@ const activeText = computed(() => {
   const g = game.gimmickActive
   if (!g) return game.gimmickUsed && game.enemy ? '이번 전투에서 특수 기능을 썼습니다' : ''
   if (g.kind === 'mega') return `메가진화 중 (${me.value?.name ?? ''})`
-  if (g.kind === 'dynamax') return `다이맥스 중 · 남은 ${g.turns}턴`
+  if (g.kind === 'dynamax') return `${g.form ? '거다이맥스' : '다이맥스'} 중 · 남은 ${g.turns}턴`
   return `테라스탈 중 · ${dexData.value?.types[g.type] ?? g.type} 타입`
 })
 function toggleArm(g: Gimmick) {
@@ -91,12 +91,15 @@ function toggleArm(g: Gimmick) {
 function viewOf(m: MoveData): { v: MoveData; tag: string } {
   if (m.id === 'struggle') return { v: m, tag: '' }
   if (game.gimmickActive?.kind === 'dynamax' || armed.value === 'dynamax') {
-    const v = maxMove(m)
-    return { v, tag: v.cls === 'status' ? '상대 공격을 막음' : maxMoveFx(v.type) }
+    const g = game.gimmickActive
+    const form = g?.kind === 'dynamax' ? g.form : game.party[0] && game.memberGmaxForm(game.party[0])
+    const v = maxMove(m, form)
+    const own = gmaxMoveOf(form)
+    return { v, tag: v.cls === 'status' ? '상대 공격을 막음' : own?.type === v.type ? own.text : maxMoveFx(v.type) }
   }
   const held = game.party[0] ? heldOf(game.party[0]) : null
   if (armed.value === 'z' && zEligible(m, held)) return { v: zMove(m), tag: 'Z기술' }
-  return { v: m, tag: '' }
+  return { v: (me.value && formMove(me.value.species, m)) ?? m, tag: '' }
 }
 function useMove(id: string) {
   game.takeTurn(id, armed.value)

@@ -30,7 +30,7 @@ import {
   useGameStore,
   type PartyMember,
 } from '../stores/game'
-import { TERA_SHARD_COST, teraShardOf, teraShardType } from '../core/gimmicks'
+import { gmaxFormFor, gmaxMoveOf, MAX_SOUP_COST, MAX_SOUP_ITEM, TERA_SHARD_COST, teraShardOf, teraShardType } from '../core/gimmicks'
 import { abilityInfo, hiddenAbility, normalAbilities } from '../core/abilities'
 import { maxHpOf, moveData, ro } from '../core/battle'
 import { BALL_NOTES, catchChance, isMachine, isRecord } from '../data/items'
@@ -41,7 +41,7 @@ import HScroll from './HScroll.vue'
 const game = useGameStore()
 onMounted(() => loadDex().catch(() => {}))
 
-type Cat = 'use' | 'held' | 'tm' | 'evo' | 'train' | 'tera' | 'sell'
+type Cat = 'use' | 'held' | 'tm' | 'evo' | 'train' | 'gmax' | 'tera' | 'sell'
 const cats = computed(
   () =>
     [
@@ -50,6 +50,7 @@ const cats = computed(
       { key: 'tm', label: '기술머신' },
       { key: 'evo', label: '진화' },
       { key: 'train', label: '육성' },
+      ...(game.gimmickUnlocked('dynamax') ? [{ key: 'gmax', label: '거다이맥스' }] : []),
       ...(game.gimmickUnlocked('tera') ? [{ key: 'tera', label: '테라스탈' }] : []),
       { key: 'sell', label: '판매' },
     ] as { key: Cat; label: string }[],
@@ -297,6 +298,15 @@ const teraShards = computed(() =>
 )
 const teraLocked = computed(() => targetIdx.value === 0 && game.gimmickActive?.kind === 'tera')
 
+// 거다이맥스: 다이수프(다이버섯 MAX_SOUP_COST 개)를 먹이면 다이맥스할 때 거다이맥스함 (다이맥스 해금 후)
+const gmaxNow = computed(() => {
+  const m = targetMember.value
+  const form = m ? gmaxFormFor(m.species) : undefined
+  return m && form ? { on: !!m.gmax, form, move: gmaxMoveOf(form.id) } : null
+})
+const soupLeft = computed(() => MAX_SOUP_COST - (game.items[MAX_SOUP_ITEM] ?? 0))
+const gmaxLocked = computed(() => targetIdx.value === 0 && game.gimmickActive?.kind === 'dynamax')
+
 // 판매: 가방에 있고 팔 수 있는 아이템
 const sellRows = computed(() =>
   Object.entries(game.items)
@@ -534,6 +544,36 @@ function sell(id: string, n: number) {
           </template>
         </template>
         <p v-if="!trainGroups.length" class="msg">가지고 있는 육성 아이템이 없습니다.</p>
+      </template>
+      <template v-else-if="cat === 'gmax'">
+        <template v-if="targetMember && game.gimmickUnlocked('dynamax')">
+          <h4 class="sec">거다이맥스 <small>{{ species(targetMember.species)?.ko }} · 다이수프(다이버섯 {{ MAX_SOUP_COST }}개) · 턴을 소모하지 않습니다</small></h4>
+          <p v-if="!gmaxNow" class="item-text">거다이맥스하는 모습이 없는 포켓몬입니다. 다이맥스는 그대로 쓸 수 있습니다.</p>
+          <template v-else>
+            <div class="held-box">
+              <span class="grow">
+                {{ gmaxNow.on ? '다이맥스하면 거다이맥스합니다' : '지금은 보통 다이맥스를 합니다' }}
+                <span v-if="gmaxLocked" class="muted"> (다이맥스 중에는 먹일 수 없습니다)</span>
+              </span>
+            </div>
+            <p v-if="gmaxNow.move" class="item-text">
+              {{ typeKo(gmaxNow.move.type) }} 타입 공격기가 전용 기술 {{ ro(gmaxNow.move.ko) }} 바뀝니다. {{ gmaxNow.move.text }}.
+            </p>
+            <div class="evo-targets">
+              <button
+                type="button"
+                class="small-btn"
+                :disabled="soupLeft > 0 || gmaxLocked || !!game.faint"
+                :title="soupLeft > 0 ? `다이버섯이 ${soupLeft}개 더 필요합니다` : ''"
+                @click="game.feedMaxSoup(targetIdx)"
+              >
+                <ItemIcon :id="MAX_SOUP_ITEM" :size="16" />
+                {{ gmaxNow.on ? '다이수프로 원래대로 되돌리기' : '다이수프 먹이기' }} ({{ game.items[MAX_SOUP_ITEM] ?? 0 }}/{{ MAX_SOUP_COST }})
+              </button>
+            </div>
+            <p v-if="soupLeft > 0" class="item-text">다이버섯은 상점 → 특수 기능에서 살 수 있습니다.</p>
+          </template>
+        </template>
       </template>
       <template v-else-if="cat === 'tera'">
         <template v-if="targetMember && game.gimmickUnlocked('tera')">

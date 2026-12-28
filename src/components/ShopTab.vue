@@ -82,7 +82,7 @@ import {
   SLOT_DEFEATS,
   useGameStore,
 } from '../stores/game'
-import { GIMMICK_INFO, TERA_SHARD_COST, teraShardType, Z_CRYSTALS, type Gimmick } from '../core/gimmicks'
+import { GIMMICK_INFO, MAX_SOUP_COST, TERA_SHARD_COST, teraShardType, Z_CRYSTALS, type Gimmick } from '../core/gimmicks'
 import { findStage, regionOfGimmick } from '../data/stages'
 import { giftPlace, keyItemGiftsOf } from '../data/keyItemGifts'
 import { isConsumableItem, josa, moveData } from '../core/battle'
@@ -165,6 +165,7 @@ const MINI: Partial<Record<Sub, { id: string; label: string }[]>> = {
   gimmick: [
     { id: 'mega', label: '메가스톤' },
     { id: 'z', label: 'Z크리스탈' },
+    { id: 'dynamax', label: '다이버섯' },
     { id: 'tera', label: '테라피스' },
   ],
 }
@@ -266,7 +267,7 @@ const gimmickRows = computed(() => {
         .filter((f) => f.item === id)
         .map((f) => ({ name: f.ko, owned: ownedSpecies.value.has(f.base) }))
     else if (g === 'z') type = Z_CRYSTALS[id] ?? null
-    else type = teraShardType(id)
+    else if (g === 'tera') type = teraShardType(id)
     return { id, price: gimmickItemOf(id)!.price, users, type }
   })
 })
@@ -532,7 +533,7 @@ const slotNeed = SLOT_DEFEATS[SLOT_DEFEATS.length - 1]!
           🔒 {{ josa(GIMMICK_INFO[gimmickCur].label, '은', '는') }} {{ regionOfGimmick(gimmickCur)?.title }}에 들어가면 해금됩니다.
         </p>
         <ul v-else class="rows">
-          <ShopRow v-for="r in gimmickRows" :key="r.id" :id="r.id" :price="r.price" :multi="gimmickCur === 'tera'">
+          <ShopRow v-for="r in gimmickRows" :key="r.id" :id="r.id" :price="r.price" :multi="gimmickCur === 'tera' || gimmickCur === 'dynamax'">
             <p v-if="r.users.length" class="desc item">
               <span class="evo-label">메가진화</span>
               <template v-for="(u, k) in r.users" :key="k">
@@ -549,6 +550,9 @@ const slotNeed = SLOT_DEFEATS[SLOT_DEFEATS.length - 1]!
         {{ GIMMICK_INFO[gimmickCur].desc }}
         <template v-if="gimmickCur === 'mega'">메가스톤은 도구 탭 → 지닌 도구에서 지니게 합니다. 쓰는 포켓몬 이름이 밝게 표시되면 도감에 있는 포켓몬입니다.</template>
         <template v-else-if="gimmickCur === 'z'">Z크리스탈을 지니게 한 뒤 전투 화면의 Z기술 버튼을 누르고 같은 타입 공격기를 고릅니다. (전용 Z크리스탈은 팔지 않습니다)</template>
+        <template v-else-if="gimmickCur === 'dynamax'">
+          다이버섯 {{ MAX_SOUP_COST }}개로 끓인 다이수프를 도구 탭 → 거다이맥스에서 먹이면, 거다이맥스하는 모습이 있는 포켓몬은 다이맥스할 때 거다이맥스합니다.
+        </template>
         <template v-else>테라피스 {{ TERA_SHARD_COST }}개로 도구 탭 → 테라스탈에서 그 타입으로 테라스탈 타입을 바꿉니다.</template>
         다이맥스는 아이템 없이 쓸 수 있습니다. 특수 기능은 한 전투에 네 가지 중 하나를 한 번만 쓸 수 있습니다.
       </p>

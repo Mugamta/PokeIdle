@@ -7852,5 +7852,1147 @@
     ]
    ]
   }
+ ],
+ "galar-swsh": [
+  {
+   "id": "CHAMPIONCUP_5",
+   "name": "비트",
+   "title": "체육관 관장",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "mawile",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "play-rough",
+       "iron-head",
+       "crunch"
+      ]
+     },
+     {
+      "species": "gardevoir",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "dazzling-gleam",
+       "psychic",
+       "calm-mind",
+       "wish"
+      ]
+     },
+     {
+      "species": "rapidash-galar",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "psycho-cut",
+       "take-down",
+       "dazzling-gleam",
+       "quick-attack"
+      ]
+     },
+     {
+      "species": "hatterene",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "dazzling-gleam",
+       "calm-mind",
+       "mystical-fire"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "CHAMPIONCUP_6",
+   "name": "야청",
+   "title": "체육관 관장",
+   "champion": false,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "golisopod",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "first-impression",
+       "liquidation",
+       "swords-dance",
+       "shadow-claw"
+      ]
+     },
+     {
+      "species": "pelipper",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "roost",
+       "air-slash",
+       "water-pulse",
+       "tailwind"
+      ]
+     },
+     {
+      "species": "barraskewda",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "liquidation",
+       "throat-chop",
+       "ice-fang",
+       "drill-run"
+      ]
+     },
+     {
+      "species": "seaking",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "smart-strike",
+       "megahorn",
+       "aqua-ring",
+       "waterfall"
+      ]
+     },
+     {
+      "species": "drednaw",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "liquidation",
+       "jaw-lock",
+       "rock-tomb",
+       "crunch"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "CHAMPIONCUP_7",
+   "name": "채두",
+   "title": "체육관 관장",
+   "champion": false,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "hawlucha",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "flying-press",
+       "high-jump-kick",
+       "bounce"
+      ]
+     },
+     {
+      "species": "grapploct",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "octolock",
+       "submission",
+       "bind",
+       "mega-punch"
+      ]
+     },
+     {
+      "species": "sirfetchd",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "leaf-blade",
+       "slam",
+       "brick-break",
+       "brutal-swing"
+      ]
+     },
+     {
+      "species": "falinks",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "no-retreat",
+       "bulk-up",
+       "close-combat",
+       "rock-tomb"
+      ]
+     },
+     {
+      "species": "machamp",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "cross-chop",
+       "revenge",
+       "fire-punch",
+       "strength"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "CHAMPIONCUP_9",
+   "name": "금랑",
+   "title": "체육관 관장",
+   "champion": false,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "torkoal",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "lava-plume",
+       "body-press",
+       "solar-beam",
+       "yawn"
+      ]
+     },
+     {
+      "species": "goodra",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "rain-dance",
+       "surf",
+       "thunder",
+       "muddy-water"
+      ]
+     },
+     {
+      "species": "turtonator",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "sunny-day",
+       "dragon-pulse",
+       "shell-trap",
+       "fire-blast"
+      ]
+     },
+     {
+      "species": "flygon",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "sandstorm",
+       "dragon-claw",
+       "earthquake",
+       "crunch"
+      ]
+     },
+     {
+      "species": "duraludon",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "dragon-claw",
+       "body-press",
+       "stone-edge",
+       "iron-head"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "MACROCOSMOS_2",
+   "name": "로즈",
+   "title": "매크로코스모스",
+   "champion": false,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "escavalier",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "drill-run",
+       "iron-head",
+       "megahorn",
+       "swords-dance"
+      ]
+     },
+     {
+      "species": "ferrothorn",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "gyro-ball",
+       "power-whip",
+       "body-press",
+       "curse"
+      ]
+     },
+     {
+      "species": "perrserker",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "iron-head",
+       "screech",
+       "shadow-claw",
+       "throat-chop"
+      ]
+     },
+     {
+      "species": "klinklang",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "gear-grind",
+       "shift-gear",
+       "wild-charge",
+       "assurance"
+      ]
+     },
+     {
+      "species": "copperajah",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "heavy-slam",
+       "iron-head",
+       "high-horsepower",
+       "zen-headbutt"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ETERNATUS",
+   "name": "무한다이노",
+   "title": "블랙나이트",
+   "champion": false,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "eternatus",
+      "level": 60,
+      "iv": 31,
+      "moves": [
+       "cross-poison",
+       "dragon-pulse",
+       "flamethrower",
+       "dynamax-cannon"
+      ]
+     },
+     {
+      "species": "eternatus",
+      "level": 60,
+      "iv": 31,
+      "moves": [
+       "cross-poison",
+       "dragon-pulse",
+       "flamethrower",
+       "dynamax-cannon"
+      ],
+      "form": "eternatus-eternamax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "CHAMPIONCUP_11",
+   "name": "단델",
+   "title": "챔피언",
+   "champion": true,
+   "heal": true,
+   "byStarter": true,
+   "variants": [
+    [
+     {
+      "species": "aegislash-shield",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "sacred-sword",
+       "flash-cannon"
+      ]
+     },
+     {
+      "species": "dragapult",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "flamethrower",
+       "thunderbolt",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "haxorus",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "poison-jab",
+       "iron-tail",
+       "outrage",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "mr-rime",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "teeter-dance",
+       "psychic",
+       "freeze-dry",
+       "thunderbolt"
+      ]
+     },
+     {
+      "species": "inteleon",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "snipe-shot",
+       "dark-pulse",
+       "mud-shot",
+       "tearful-look"
+      ]
+     },
+     {
+      "species": "charizard",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "fire-blast",
+       "air-slash",
+       "solar-beam",
+       "ancient-power"
+      ],
+      "dynamax": "gmax"
+     }
+    ],
+    [
+     {
+      "species": "aegislash-shield",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "sacred-sword",
+       "flash-cannon"
+      ]
+     },
+     {
+      "species": "dragapult",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "flamethrower",
+       "thunderbolt",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "haxorus",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "poison-jab",
+       "iron-tail",
+       "outrage",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "rhyperior",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "earthquake",
+       "stone-edge",
+       "megahorn",
+       "heat-crash"
+      ]
+     },
+     {
+      "species": "rillaboom",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "drum-beating",
+       "knock-off",
+       "high-horsepower",
+       "endeavor"
+      ]
+     },
+     {
+      "species": "charizard",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "fire-blast",
+       "air-slash",
+       "solar-beam",
+       "ancient-power"
+      ],
+      "dynamax": "gmax"
+     }
+    ],
+    [
+     {
+      "species": "aegislash-shield",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "sacred-sword",
+       "flash-cannon"
+      ]
+     },
+     {
+      "species": "dragapult",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "flamethrower",
+       "thunderbolt",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "haxorus",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "poison-jab",
+       "iron-tail",
+       "outrage",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "seismitoad",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "toxic",
+       "drain-punch",
+       "liquidation",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "cinderace",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "pyro-ball",
+       "feint",
+       "acrobatics",
+       "quick-attack"
+      ]
+     },
+     {
+      "species": "charizard",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "fire-blast",
+       "air-slash",
+       "solar-beam",
+       "ancient-power"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  }
+ ],
+ "galar-swsh:shield": [
+  {
+   "id": "CHAMPIONCUP_5",
+   "name": "비트",
+   "title": "체육관 관장",
+   "champion": false,
+   "variants": [
+    [
+     {
+      "species": "mawile",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "play-rough",
+       "iron-head",
+       "crunch"
+      ]
+     },
+     {
+      "species": "gardevoir",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "dazzling-gleam",
+       "psychic",
+       "calm-mind",
+       "wish"
+      ]
+     },
+     {
+      "species": "rapidash-galar",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "psycho-cut",
+       "take-down",
+       "dazzling-gleam",
+       "quick-attack"
+      ]
+     },
+     {
+      "species": "hatterene",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "psychic",
+       "dazzling-gleam",
+       "calm-mind",
+       "mystical-fire"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "CHAMPIONCUP_6",
+   "name": "야청",
+   "title": "체육관 관장",
+   "champion": false,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "golisopod",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "first-impression",
+       "liquidation",
+       "swords-dance",
+       "shadow-claw"
+      ]
+     },
+     {
+      "species": "pelipper",
+      "level": 51,
+      "iv": 30,
+      "moves": [
+       "roost",
+       "air-slash",
+       "water-pulse",
+       "tailwind"
+      ]
+     },
+     {
+      "species": "barraskewda",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "liquidation",
+       "throat-chop",
+       "ice-fang",
+       "drill-run"
+      ]
+     },
+     {
+      "species": "seaking",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "smart-strike",
+       "megahorn",
+       "aqua-ring",
+       "waterfall"
+      ]
+     },
+     {
+      "species": "drednaw",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "liquidation",
+       "jaw-lock",
+       "rock-tomb",
+       "crunch"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "CHAMPIONCUP_8",
+   "name": "어니언",
+   "title": "체육관 관장",
+   "champion": false,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "dusknoir",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "shadow-punch",
+       "thunder-punch",
+       "rock-tomb",
+       "disable"
+      ]
+     },
+     {
+      "species": "chandelure",
+      "level": 52,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "mystical-fire",
+       "will-o-wisp"
+      ]
+     },
+     {
+      "species": "cursola",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "hex",
+       "strength-sap",
+       "ancient-power",
+       "amnesia"
+      ]
+     },
+     {
+      "species": "polteageist",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "protect",
+       "nasty-plot",
+       "giga-drain"
+      ]
+     },
+     {
+      "species": "gengar",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "sludge-bomb",
+       "dark-pulse",
+       "hypnosis"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "CHAMPIONCUP_9",
+   "name": "금랑",
+   "title": "체육관 관장",
+   "champion": false,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "torkoal",
+      "level": 53,
+      "iv": 30,
+      "moves": [
+       "lava-plume",
+       "body-press",
+       "solar-beam",
+       "yawn"
+      ]
+     },
+     {
+      "species": "goodra",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "rain-dance",
+       "surf",
+       "thunder",
+       "muddy-water"
+      ]
+     },
+     {
+      "species": "turtonator",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "sunny-day",
+       "dragon-pulse",
+       "shell-trap",
+       "fire-blast"
+      ]
+     },
+     {
+      "species": "flygon",
+      "level": 54,
+      "iv": 30,
+      "moves": [
+       "sandstorm",
+       "dragon-claw",
+       "earthquake",
+       "crunch"
+      ]
+     },
+     {
+      "species": "duraludon",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "dragon-claw",
+       "body-press",
+       "stone-edge",
+       "iron-head"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "MACROCOSMOS_2",
+   "name": "로즈",
+   "title": "매크로코스모스",
+   "champion": false,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "escavalier",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "drill-run",
+       "iron-head",
+       "megahorn",
+       "swords-dance"
+      ]
+     },
+     {
+      "species": "ferrothorn",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "gyro-ball",
+       "power-whip",
+       "body-press",
+       "curse"
+      ]
+     },
+     {
+      "species": "perrserker",
+      "level": 55,
+      "iv": 30,
+      "moves": [
+       "iron-head",
+       "screech",
+       "shadow-claw",
+       "throat-chop"
+      ]
+     },
+     {
+      "species": "klinklang",
+      "level": 56,
+      "iv": 30,
+      "moves": [
+       "gear-grind",
+       "shift-gear",
+       "wild-charge",
+       "assurance"
+      ]
+     },
+     {
+      "species": "copperajah",
+      "level": 57,
+      "iv": 30,
+      "moves": [
+       "heavy-slam",
+       "iron-head",
+       "high-horsepower",
+       "zen-headbutt"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ETERNATUS",
+   "name": "무한다이노",
+   "title": "블랙나이트",
+   "champion": false,
+   "heal": true,
+   "variants": [
+    [
+     {
+      "species": "eternatus",
+      "level": 60,
+      "iv": 31,
+      "moves": [
+       "cross-poison",
+       "dragon-pulse",
+       "flamethrower",
+       "dynamax-cannon"
+      ]
+     },
+     {
+      "species": "eternatus",
+      "level": 60,
+      "iv": 31,
+      "moves": [
+       "cross-poison",
+       "dragon-pulse",
+       "flamethrower",
+       "dynamax-cannon"
+      ],
+      "form": "eternatus-eternamax"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "CHAMPIONCUP_11",
+   "name": "단델",
+   "title": "챔피언",
+   "champion": true,
+   "heal": true,
+   "byStarter": true,
+   "variants": [
+    [
+     {
+      "species": "aegislash-shield",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "sacred-sword",
+       "flash-cannon"
+      ]
+     },
+     {
+      "species": "dragapult",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "flamethrower",
+       "thunderbolt",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "haxorus",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "poison-jab",
+       "iron-tail",
+       "outrage",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "mr-rime",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "teeter-dance",
+       "psychic",
+       "freeze-dry",
+       "thunderbolt"
+      ]
+     },
+     {
+      "species": "inteleon",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "snipe-shot",
+       "dark-pulse",
+       "mud-shot",
+       "tearful-look"
+      ]
+     },
+     {
+      "species": "charizard",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "fire-blast",
+       "air-slash",
+       "solar-beam",
+       "ancient-power"
+      ],
+      "dynamax": "gmax"
+     }
+    ],
+    [
+     {
+      "species": "aegislash-shield",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "sacred-sword",
+       "flash-cannon"
+      ]
+     },
+     {
+      "species": "dragapult",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "flamethrower",
+       "thunderbolt",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "haxorus",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "poison-jab",
+       "iron-tail",
+       "outrage",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "rhyperior",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "earthquake",
+       "stone-edge",
+       "megahorn",
+       "heat-crash"
+      ]
+     },
+     {
+      "species": "rillaboom",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "drum-beating",
+       "knock-off",
+       "high-horsepower",
+       "endeavor"
+      ]
+     },
+     {
+      "species": "charizard",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "fire-blast",
+       "air-slash",
+       "solar-beam",
+       "ancient-power"
+      ],
+      "dynamax": "gmax"
+     }
+    ],
+    [
+     {
+      "species": "aegislash-shield",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "sacred-sword",
+       "flash-cannon"
+      ]
+     },
+     {
+      "species": "dragapult",
+      "level": 62,
+      "iv": 30,
+      "moves": [
+       "shadow-ball",
+       "flamethrower",
+       "thunderbolt",
+       "dragon-breath"
+      ]
+     },
+     {
+      "species": "haxorus",
+      "level": 63,
+      "iv": 30,
+      "moves": [
+       "poison-jab",
+       "iron-tail",
+       "outrage",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "seismitoad",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "toxic",
+       "drain-punch",
+       "liquidation",
+       "earthquake"
+      ]
+     },
+     {
+      "species": "cinderace",
+      "level": 64,
+      "iv": 30,
+      "moves": [
+       "pyro-ball",
+       "feint",
+       "acrobatics",
+       "quick-attack"
+      ]
+     },
+     {
+      "species": "charizard",
+      "level": 65,
+      "iv": 30,
+      "moves": [
+       "fire-blast",
+       "air-slash",
+       "solar-beam",
+       "ancient-power"
+      ],
+      "dynamax": "gmax"
+     }
+    ]
+   ]
+  }
  ]
 }

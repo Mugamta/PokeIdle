@@ -66,6 +66,9 @@ const identOfPokemon = Object.fromEntries([...defaults, ...formRows].map((p) => 
 // 진화 계열: 진화 전 단계 / 같은 계열 전체
 const parentOf = {}
 for (const s of species) if (s.evolves_from_species_id && identOfSpecies[s.id]) parentOf[identOfSpecies[s.id]] = identOfSpecies[s.evolves_from_species_id]
+// 가라르의 모습만 진화하는 포켓몬
+const GALAR_PARENT = { perrserker: 'meowth', sirfetchd: 'farfetchd', 'mr-rime': 'mr-mime', cursola: 'corsola', obstagoon: 'linoone', runerigus: 'yamask' }
+for (const [id, parent] of Object.entries(GALAR_PARENT)) parentOf[id] = `${parent}-galar`
 // 폼의 진화 전: 같은 지방의 모습이 있으면 그것, 없으면 기본 폼 (알로라 레트라 → 알로라 꼬렛, 알로라 라이츄 → 피카츄)
 for (const f of formRows) {
   if (DEX_FORMS[f.identifier].partner) continue // 레츠고의 파트너: 알에서 태어나지 않음

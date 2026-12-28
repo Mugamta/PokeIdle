@@ -21,6 +21,8 @@ export interface Evolution {
   moveType?: string
   /** 1 = 공격 > 방어, -1 = 공격 < 방어, 0 = 같음 */
   stat?: number
+  /** 이 성격일 때만 */
+  nature?: string[]
   /** 이 지방에서만 (지방 key 앞부분, 예: 'alola') */
   area?: string
 }

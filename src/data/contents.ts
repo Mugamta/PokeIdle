@@ -59,6 +59,10 @@ export interface ContentMon {
   give?: string
   /** 화석: 도구 id */
   item?: string
+  /** 화석: 함께 필요한 두 번째 도구 (가라르지방의 화석은 두 개를 합쳐 복원함) */
+  item2?: string
+  /** 거다이맥스할 수 있음 (선물·교환). 싸우는 포켓몬이면 거다이맥스한 채로 나타나고, 잡으면 거다이맥스할 수 있음 */
+  gmax?: true
   /** 전투를 시작할 때 이미 올라 있는 능력 랭크 (울트라비스트의 오라) */
   boost?: Stages
   /** 선물: 이미 배우고 있는 특별한 기술 (파도타기 피카츄) */
@@ -169,6 +173,8 @@ const rival = (name: string, at: string, gate: string, id: string, text: string,
   duel(c('event', 'special', `라이벌 ${name} (${at})`, at, gate), id, text, { ...(cond && { cond }), ...(reward && { reward }) })
 /** 화석: { 포켓몬: 도구 } */
 const fossils = (lv: number, items: Record<string, string>): ContentMon[] => Object.entries(items).map(([p, item]) => ({ p, lv, item }))
+/** 화석 도구 목록 (한 개 또는 두 개) */
+export const fossilsOf = (m: Pick<ContentMon, 'item' | 'item2'>): string[] => [m.item, m.item2].filter((x): x is string => !!x)
 /** 게임 내 교환: { 받는 포켓몬: 주는 포켓몬 } */
 const trades = (list: Record<string, string>): ContentMon[] => Object.entries(list).map(([p, give]) => ({ p, lv: 0, give }))
 /** 게임코너 경품: { 포켓몬: [레벨, 코인] } */
@@ -2168,6 +2174,216 @@ const KANTO_LGPE: Content[] = [
   c('minigame', 'special', '파트너와 놀기', '관동 각지', '1번도로', '파트너를 쓰다듬고 나무열매를 주고 옷을 갈아입힘'),
 ]
 
+// ======================= 가라르 (소드·실드) =======================
+// 원작은 갑옷섬·왕관설원에 이야기 도중에도 갈 수 있지만, 이 게임에서는 엔딩 후 스테이지 (레벨 60 이상)
+/** 가라르지방의 화석: 두 개를 합쳐 복원함 */
+const GALAR_FOSSILS: ContentMon[] = [
+  { p: 'dracozolt', lv: 10, item: 'fossilized-bird', item2: 'fossilized-drake' },
+  { p: 'arctozolt', lv: 10, item: 'fossilized-bird', item2: 'fossilized-dino' },
+  { p: 'dracovish', lv: 10, item: 'fossilized-fish', item2: 'fossilized-drake' },
+  { p: 'arctovish', lv: 10, item: 'fossilized-fish', item2: 'fossilized-dino' },
+]
+/** 와일드에리어의 포켓몬굴에 거다이맥스한 모습으로 나타나는 포켓몬 */
+const GALAR_RAIDS = [
+  'butterfree', 'machamp', 'gengar', 'kingler', 'lapras', 'snorlax', 'garbodor', 'corviknight', 'orbeetle', 'drednaw', 'coalossal', 'flapple', 'appletun', 'sandaconda',
+  'toxtricity-amped', 'toxtricity-low-key', 'centiskorch', 'hatterene', 'grimmsnarl', 'alcremie', 'copperajah', 'duraludon',
+]
+const galarRival = (name: string, at: string, gate: string, id: string, text: string, cond?: ContentCond, desc = ''): Content =>
+  duel(c('event', 'special', `라이벌 ${name} (${at})`, at, gate, desc), id, text, cond ? { cond } : {})
+/** 다이맥스 어드벤처: 굴의 가장 깊은 곳에서 기다리는 전설의 포켓몬 (Lv.70) */
+const adventure = (name: string, id: string, mons: string[], cond: ContentCond = { quest: ['max-lair'] }, desc = ''): Content =>
+  get(c('legend', 'gimmick', `다이맥스 어드벤처 (${name})`, '맥스다이맥스굴', '출발의 설원', `엔딩 후${desc} · 원작: 빌린 포켓몬 네 마리로 굴을 나아가 가장 깊은 곳에서 만남`), id, 'battle', Object.fromEntries(mons.map((p) => [p, 70])), { cond })
+
+const GALAR_SWSH: Content[] = [
+  c('gym', 'special', '터프 체육관 (아킬)', '터프마을', '4번도로', '풀 타입 · 우르 떼를 몰아 문을 여는 미션'),
+  c('gym', 'special', '바우 체육관 (야청)', '바우마을', '5번도로', '물 타입 · 물줄기를 멈추며 길을 찾는 미션 · 원작: 등대에서 야청을 만난 뒤'),
+  c('gym', 'special', '엔진 체육관 (순무)', '엔진시티', '엔진시티 변두리', '불꽃 타입 · 야생 포켓몬을 잡거나 쓰러뜨려 점수를 모으는 미션'),
+  c('gym', 'special', '래터럴 체육관 (채두 / 어니언)', '래터럴마을', '6번도로', '소드는 격투 타입 채두, 실드는 고스트 타입 어니언 · 놀이기구를 타고 구멍을 피해 내려가는 미션'),
+  c('gym', 'special', '아라베스크 체육관 (포플러)', '아라베스크마을', '루미너스메이즈숲', '페어리 타입 · 승부 도중에 문제를 내는 연극 미션'),
+  c('gym', 'special', '키르쿠스 체육관 (마쿠와 / 멜론)', '키르쿠스마을', '8번도로', '소드는 바위 타입 마쿠와, 실드는 얼음 타입 멜론 · 모래바람 속에서 구멍을 찾아 피하는 미션'),
+  c('gym', 'special', '스파이크 체육관 (두송)', '스파이크마을', '9번도로 (스파이크마을 앞)', '악 타입 · 마을 전체가 체육관이고 다이맥스를 쓰지 않음'),
+  c('gym', 'special', '너클 체육관 (금랑)', '너클시티', '7번도로', '드래곤 타입 · 날씨를 다루는 마지막 관장 · 배지 7개 필요'),
+
+  galarRival('호브', '펄롱마을', '꾸벅졸음숲', 'hop-1', '첫 승부에서 이겼다! 호브는 형 단델 같은 챔피언이 되겠다며 함께 체육관 챌린지에 도전하자고 했다.'),
+  quest(c('event', 'gimmick', '안개 속의 포켓몬', '꾸벅졸음숲', '꾸벅졸음숲', '숲으로 들어간 우르를 찾으러 감 · 기술이 전혀 통하지 않음'), 'fog-1', '짙은 안개 속에서 신비한 포켓몬과 마주쳤다. 기술은 모두 몸을 그대로 통과했고, 정신을 차려 보니 두 사람을 찾으러 온 단델이 서 있었다.', { cond: { quest: ['hop-1'] } }),
+  quest(c('event', 'visit', '소니아와 포켓몬도감', '브래시마을 연구소', '1번도로', '매그놀리아박사의 손녀 소니아'), 'dex', '소니아가 스마트폰에 포켓몬도감을 넣어 주고 매그놀리아박사를 찾아가 보라고 했다. 몬스터볼도 받았다.', { reward: [['poke-ball', 5]] }),
+  galarRival('호브', '매그놀리아박사의 집', '2번도로', 'hop-2', '승부를 지켜본 단델이 추천장을 써 주었다! 하늘에서 떨어진 소원의별로 박사가 다이맥스 밴드를 만들어 주었다.', { quest: ['hop-1', 'dex'] }, '단델에게 실력을 보여 주는 승부'),
+  quest(c('event', 'visit', '와일드에리어의 소니아', '와일드에리어 역 앞', '화창한 초원', '꾸벅졸음숲의 비밀을 조사하러 나선 소니아'), 'wild-area', '소니아는 꾸벅졸음숲에서 본 포켓몬을 조사하러 여행을 떠난다며 포켓몬 박스와 볼을 건네주었다.', { reward: [['great-ball', 5]], cond: { quest: ['hop-2'] } }),
+  duel(c('event', 'special', '호텔의 옐단', '엔진시티 호텔', '엔진시티', '마리를 응원하는 사람들'), 'yell-1', '프런트를 막고 있던 옐단을 호브와 함께 이겼다. 마리가 나타나 응원이 지나쳤다며 사과하고 옐단을 돌려보냈다.', { cond: { quest: ['hop-2'] } }),
+  quest(c('event', 'visit', '체육관 챌린지 개회식', '엔진시티 엔진스타디움', '엔진시티', '추천장을 내고 등번호를 정함'), 'opening', '로즈 위원장의 인사와 함께 관장들이 경기장에 들어섰다. 많은 사람들의 환호 속에서 체육관 챌린지가 시작되었다!', { cond: { quest: ['yell-1'] } }),
+  galarRival('호브', '엔진시티', '엔진시티', 'hop-3', '호브는 첫 번째 관장이 기다리는 터프마을까지 누가 먼저 가는지 겨루자고 했다.', { quest: ['opening'] }),
+  galarRival('비트', '가라르광산', '가라르광산', 'bede-1', '로즈 위원장에게 추천받았다는 비트는 소원의별을 모으고 있었다. 진심이 아니었다며 차갑게 돌아섰다.'),
+  quest(c('event', 'visit', '터프마을의 지상화', '터프마을', '4번도로', '언덕에 그려진 거대한 그림'), 'geoglyph', '소니아와 함께 언덕의 지상화를 살펴보았다. 하늘의 검은 소용돌이 「블랙나이트」와 거대해져 날뛰는 포켓몬을 그린 것 같다.'),
+  duel(c('event', 'special', '옐단 (5번도로)', '5번도로', '5번도로', '다리 앞에서 자전거를 빼앗으려는 옐단'), 'yell-2', '옐단을 쫓아내고 곤란해하던 사람을 구했다. 답례로 로토무자전거를 주겠다고 한다.'),
+  galarRival('호브', '5번도로', '5번도로', 'hop-4', '다리 위의 승부에서 이겼다! 호브는 바우마을의 야청도 꼭 이기겠다며 뛰어갔다.'),
+  quest(c('event', 'visit', '로즈 위원장의 초대', '바우마을 레스토랑', '5번도로', '배지 2개를 모은 뒤'), 'rose-dinner', '로즈 위원장이 승리를 축하하며 식사에 초대했다. 가라르의 역사가 궁금하다면 너클시티의 보물고에 가 보라고 했다.', { cond: { badges: 2 } }),
+  galarRival('비트', '제2광산', '제2광산', 'bede-2', '비트는 소원의별을 더 많이 모아 위원장에게 인정받겠다며 떠났다.', { quest: ['bede-1'] }),
+  duel(c('event', 'special', '옐단 (제2광산)', '제2광산', '제2광산', '호브와 함께 상대함'), 'yell-3', '굴에서 소란을 피우던 옐단을 쫓아냈다. 마침 수행하고 있던 관장 순무가 엔진시티에서 기다리겠다고 했다.', { cond: { quest: ['bede-2'] } }),
+  galarRival('마리', '엔진시티 호텔', '엔진시티 변두리', 'marnie-1', '마리는 챔피언이 되고 싶은 이유가 있다며, 순무와의 승부를 응원해 주었다.'),
+  quest(c('event', 'visit', '너클시티의 보물고', '너클시티 보물고', '스톤즈들판', '순무를 이긴 뒤 · 관장 금랑이 지키는 곳'), 'tapestry', '금랑이 보물고의 태피스트리를 보여 주었다. 소원의별과 재앙, 그리고 왕이 된 두 젊은이가 그려져 있었다. 가라르를 구한 영웅은 한 명이 아니었던 걸까?', { cond: { badges: 3 } }),
+  duel(c('event', 'special', '옐단 (6번도로)', '6번도로', '6번도로', '길을 막은 옐단'), 'yell-4', '길을 막고 있던 옐단을 쫓아냈다. 래터럴마을로 가는 길이 열렸다.'),
+  galarRival('호브', '래터럴마을', '6번도로', 'hop-5', '비트에게 진 뒤 형의 이름에 먹칠을 했다는 말을 들은 호브는, 우르를 빼고 새로운 팀을 시험하며 고민하고 있었다.'),
+  galarRival('비트', '래터럴마을 유적', '6번도로', 'bede-3', '소원의별을 얻으려고 벽화를 부수던 비트를 막았다. 로즈 위원장은 비트의 도전 자격을 거두었다. 무너진 벽화 뒤에서 두 영웅과 두 포켓몬의 석상이 나타났다!', { badges: 4, quest: ['bede-2'] }, '래터럴 체육관을 이긴 뒤'),
+  quest(c('event', 'visit', '포플러의 후계자', '아라베스크마을', '루미너스메이즈숲', '배지 5개를 모은 뒤'), 'opal-heir', '포플러는 갈 곳을 잃은 비트에게서 핑크를 보았다며, 후계자로 삼겠다고 그대로 끌고 갔다.', { cond: { badges: 5, quest: ['bede-3'] } }),
+  galarRival('호브', '7번도로', '7번도로', 'hop-6', '몇 번이고 팀을 바꿔 본 호브는 아직 답을 찾지 못했지만, 조금은 알 것 같다고 했다.', { quest: ['hop-5'] }),
+  quest(c('event', 'visit', '키르쿠스마을의 태피스트리', '키르쿠스마을 레스토랑', '8번도로', '배지 6개를 모은 뒤 · 소니아·호브와 함께'), 'circhester', '레스토랑에 걸린 태피스트리에는 검과 방패를 지닌 두 마리의 포켓몬이 그려져 있었다. 꾸벅졸음숲에서 만난 포켓몬과 꼭 닮았다.', { cond: { badges: 6, quest: ['tapestry'] } }),
+  galarRival('호브', '키르쿠스마을', '8번도로', 'hop-7', '호브는 배우르와 함께 자기답게 싸우기로 마음먹었다. 다시 웃는 얼굴로 챔피언이 되겠다고 외쳤다!', { badges: 6, quest: ['hop-6'] }),
+  duel(c('event', 'special', '옐단 (9번도로)', '9번도로', '9번도로', '곤란해하는 사람을 괴롭히는 옐단'), 'yell-5', '옐단을 쫓아냈다. 구해 준 사람이 로토무자전거를 물 위에서도 달릴 수 있게 손봐 주겠다고 했다.'),
+  galarRival('마리', '스파이크마을 앞', '9번도로 (스파이크마을 앞)', 'marnie-2', '셔터가 내려져 마을에 들어갈 수 없었지만, 승부에서 진 마리가 뒷길로 들여보내 주었다.', { quest: ['marnie-1'] }),
+  duel(c('event', 'special', '스파이크마을의 옐단', '스파이크마을', '9번도로 (스파이크마을 앞)', '다섯 명과 연달아 승부'), 'yell-6', '옐단의 정체는 마리를 챔피언으로 만들고 싶은 스파이크 체육관의 트레이너들이었다. 관장 두송은 마리의 오빠였다!', { cond: { quest: ['marnie-2'] } }),
+  duel(c('event', 'special', '세미파이널 토너먼트 (마리)', '슛시티 슛스타디움', '10번도로', '배지 8개를 모은 뒤 · 챔피언컵에 나갈 도전자를 정하는 토너먼트'), 'semifinal-1', '마리는 관장 자리를 이으라는 오빠의 말을 떠올리며, 앞으로의 승부를 응원하겠다고 했다.', { cond: { badges: 8 } }),
+  duel(c('event', 'special', '세미파이널 토너먼트 (호브)', '슛시티 슛스타디움', '10번도로', '세미파이널 토너먼트의 결승'), 'semifinal-2', '세미파이널 토너먼트에서 우승했다! 호브는 눈물을 닦고, 단델을 이기고 챔피언이 되어 달라고 했다.', { cond: { quest: ['semifinal-1'] } }),
+  duel(c('event', 'special', '열쇠를 가진 직원', '슛시티', '10번도로', '로즈타워로 가는 모노레일의 열쇠 · 매크로코스모스'), 'macro-key', '올리브의 명령으로 열쇠를 들고 달아나던 직원을 옐단과 함께 붙잡았다. 이제 로즈타워에 갈 수 있다.', { cond: { quest: ['semifinal-2'] } }),
+  duel(c('event', 'special', '로즈타워 (올리브)', '슛시티 로즈타워', '10번도로', '식사에 오지 않는 단델을 찾으러 · 매크로코스모스 직원들과 올리브'), 'rose-tower', '천 년 뒤의 에너지를 걱정하는 로즈 위원장은 내일의 시합을 미루자고 했지만, 단델은 챔피언으로서 거절했다. 모두 함께 호텔로 돌아왔다.', { cond: { quest: ['macro-key'] } }),
+  quest(c('event', 'gimmick', '꾸벅졸음숲의 사당', '꾸벅졸음숲 (깊은 곳)', '꾸벅졸음숲 (깊은 곳)', '챔피언컵에서 로즈가 일으키는 블랙나이트에 맞설 힘을 찾음'), 'shrine', '안개가 걷힌 숲속의 사당에서 녹슨검과 녹슨방패를 찾았다. 호브와 하나씩 나누어 가졌다.', { cond: { quest: ['fog-1', 'rose-tower'] } }),
+
+  galarRival('호브', '꾸벅졸음숲의 사당', '꾸벅졸음숲 (깊은 곳)', 'hop-8', '녹슨검과 녹슨방패를 돌려놓으러 온 사당에서 호브와 승부해 이겼다. 그때, 묘한 머리 모양의 두 사람이 나타났다.', { league: true, quest: ['shrine'] }, '엔딩 후'),
+  duel(c('event', 'special', '소도와 실디', '꾸벅졸음숲의 사당', '꾸벅졸음숲 (깊은 곳)', '엔딩 후 · 자칭 왕족의 후예'), 'siblings-1', '소도와 실디는 소니아의 책이 거짓이라고 우기며 녹슨검과 녹슨방패 중 하나를 빼앗아 달아났다.', { cond: { quest: ['hop-8'] } }),
+  duel(c('event', 'gimmick', '날뛰는 다이맥스 포켓몬 (1)', '터프·바우·엔진스타디움', '엔진시티 변두리', '엔딩 후 · 세 곳의 스타디움에 나타난 포켓몬 · 원작: 관장·호브와 함께 싸우는 맥스 레이드배틀'), 'rampage-1', '관장들과 함께 달코퀸·갸라도스·코터스를 진정시켰다. 누군가 소원의별로 포켓몬을 억지로 다이맥스시킨 것 같다.', { cond: { quest: ['siblings-1'] } }),
+  duel(c('event', 'special', '습격당한 연구소', '브래시마을 연구소', '1번도로', '엔딩 후 · 호브와 함께 소도와 실디를 상대함'), 'siblings-2', '두 사람은 이겼지만, 그사이에 연구소에 맡겨 둔 나머지 하나마저 빼앗기고 말았다.', { cond: { quest: ['rampage-1'] } }),
+  duel(c('event', 'gimmick', '날뛰는 다이맥스 포켓몬 (2)', '래터럴·아라베스크·키르쿠스·너클스타디움', '8번도로', '엔딩 후 · 새 관장이 된 비트의 시험도 있음'), 'rampage-2', '가라르 곳곳의 스타디움을 모두 진정시켰다. 두송이 소도와 실디의 냄새를 쫓아 너클스타디움으로 안내해 주었다.', { cond: { quest: ['siblings-2'] } }),
+  duel(c('event', 'special', '소도와 실디 (너클스타디움)', '너클시티 너클스타디움 꼭대기', '7번도로', '엔딩 후 · 전설의 포켓몬에게 억지로 소원의별의 힘을 쏟아부음'), 'siblings-3', '소도와 실디를 이기고 녹슨검과 녹슨방패를 되찾았다. 폭주한 전설의 포켓몬이 하늘로 달아나자, 또 한 마리가 모습을 드러냈다!', {
+    reward: [['rusted-sword', 1], ['rusted-shield', 1]],
+    cond: { quest: ['rampage-2'] },
+  }),
+  galarRival('호브', '꾸벅졸음숲의 사당 (마지막)', '꾸벅졸음숲 (깊은 곳)', 'hop-9', '전설의 포켓몬에게 인정받은 호브는 포켓몬박사가 되겠다는 새 꿈을 찾았다. 이제 호브는 소니아의 조수다!', { quest: ['siblings-3'] }, '엔딩 후 · 소드는 자마젠타, 실드는 자시안을 데리고 있음'),
+  duel(c('event', 'special', '새로운 관장 마리', '스파이크마을', '9번도로 (스파이크마을 앞)', '엔딩 후 · 두송의 뒤를 이은 관장'), 'marnie-3', '관장이 된 마리를 이겼다! 마리는 다음에는 챔피언컵에서 이기겠다고 했다.', { cond: { league: true } }),
+  ...['1', '2', '3'].map((n) =>
+    duel(c('event', 'special', `챔피언컵 예선 (${n}조)`, '슛시티 슛스타디움', '10번도로', '엔딩 후 · 여러 타입의 체육관 챌린저 다섯 명과 연달아 승부'), `challengers-${n}`, `예선 ${n}조의 체육관 챌린저를 모두 이겼다!`, { cond: { league: true } }),
+  ),
+  duel(c('event', 'special', '챔피언컵 (첫째 날)', '슛시티 슛스타디움', '10번도로', '엔딩 후 · 아킬, 야청, 순무, 채두, 어니언'), 'cup-1', '챔피언컵의 첫째 날 시합을 모두 이겼다!', { cond: { league: true } }),
+  duel(c('event', 'special', '챔피언컵 (둘째 날)', '슛시티 슛스타디움', '10번도로', '엔딩 후 · 비트, 마쿠와, 멜론, 두송, 금랑'), 'cup-2', '챔피언컵에서 우승했다! 챔피언의 자리를 지켜 냈다.', { cond: { quest: ['cup-1'] } }),
+  duel(c('event', 'special', '배틀타워의 단델', '슛시티 배틀타워', '10번도로', '엔딩 후 · 로즈타워를 배틀타워로 바꾼 새 오너'), 'leon-2', '단델은 가라르의 모두가 강해지는 것이 꿈이라며, 배틀타워에서 언제든 기다리겠다고 했다.', { cond: { league: true } }),
+
+  duel(c('event', 'special', '갑옷섬의 입문자 (도정 / 세이버리)', '갑옷섬역', '인사의 들판', '엔딩 후 · 소드는 도정, 실드는 세이버리'), 'dojo-rival-1', '함께 마스터 도장에 입문하게 된 도정과 세이버리를 이겼다. 두 사람은 비전의 갑옷은 자기 것이라고 했다.', { cond: { league: true } }),
+  duel(c('event', 'special', '마스터 도장 입문', '마스터 도장', '청량한 습지초원', '엔딩 후 · 단델의 스승이자 옛 챔피언 마스터드'), 'mustard-1', '마스터드는 비전의 갑옷을 건 세 가지 수행을 시작하겠다고 했다.', { cond: { quest: ['dojo-rival-1'] } }),
+  quest(c('event', 'gimmick', '첫 번째 수행', '청량한 습지초원', '청량한 습지초원', '엔딩 후 · 도복을 훔쳐 간 발 빠른 야돈 잡기'), 'trial-1', '눈 깜짝할 새 달아나는 야돈 세 마리를 모두 붙잡고 도복을 되찾았다. 첫 번째 수행을 통과했다!', { cond: { quest: ['mustard-1'] } }),
+  duel(c('event', 'gimmick', '두 번째 수행', '연습의 동굴', '연습의 동굴', '엔딩 후 · 다이수프에 넣을 다이버섯 세 개 찾기'), 'trial-2', '다이버섯을 가로채려는 도정과 세이버리를 이겼다. 반디나가 끓여 준 다이수프는 포켓몬을 거다이맥스할 수 있게 해 준다. 다이버섯도 나누어 받았다.', {
+    reward: [['max-mushrooms', 3]],
+    cond: { quest: ['trial-1'] },
+  }),
+  duel(c('event', 'special', '세 번째 수행', '마스터 도장', '청량한 습지초원', '엔딩 후 · 비전의 갑옷을 건 승부'), 'trial-3', '세 가지 수행을 모두 통과했다! 비전의 갑옷이란 마스터드가 맡긴 포켓몬 치고마였다.', { cond: { quest: ['trial-2'] } }),
+  duel(c('event', 'gimmick', '악의 탑', '악의 탑', '챌린지로드', '엔딩 후 · 문하생 네 명과 마스터드 · 원작: 두 탑 중 하나만 고르고 치고마 한 마리로 오름'), 'tower-darkness', '악의 탑의 꼭대기에서 마스터드를 이겼다. 악의 족자를 받았다.', { reward: [['scroll-of-darkness', 1]], cond: { quest: ['trial-3'] } }),
+  duel(c('event', 'gimmick', '물의 탑', '물의 탑', '챌린지비치', '엔딩 후 · 문하생 네 명과 마스터드 · 원작: 두 탑 중 하나만 고르고 치고마 한 마리로 오름'), 'tower-waters', '물의 탑의 꼭대기에서 마스터드를 이겼다. 물의 족자를 받았다.', { reward: [['scroll-of-waters', 1]], cond: { quest: ['trial-3'] } }),
+  quest(c('event', 'gimmick', '다이꿀 찾기', '허니컴섬', '허니컴섬', '엔딩 후 · 우라오스가 마실 다이수프에 넣을 꿀 · 호브와 함께'), 'max-honey', '거대한 나무를 지키던 다이맥스한 비퀸을 호브와 함께 진정시키고 다이꿀을 받았다.', { reward: [['max-honey', 3]], cond: { quest: ['trial-3'] } }),
+  duel(c('event', 'special', '마스터드의 진심', '마스터 도장', '청량한 습지초원', '엔딩 후 · 겉옷을 벗어 던진 옛 챔피언'), 'mustard-2', '있는 힘을 다한 마스터드를 이겼다! 18년 동안 챔피언이었던 사람의 진심이었다.', { cond: { quest: ['tower-darkness', 'tower-waters', 'max-honey'] } }),
+  duel(c('event', 'special', '체육관 관장 도정 / 세이버리', '마스터 도장', '청량한 습지초원', '엔딩 후 · 수행을 마치고 관장이 된 두 사람'), 'dojo-rival-2', '독 타입 관장 도정과 에스퍼 타입 관장 세이버리는 다음에는 슛스타디움에서 만나자고 했다.', { cond: { quest: ['mustard-2'] } }),
+  duel(c('event', 'special', '반디나', '마스터 도장', '청량한 습지초원', '엔딩 후 · 원작: 도장을 끝까지 고쳐 준 뒤'), 'honey', '문하생들에게 숨겨 온 실력을 보여 준 반디나를 이겼다.', { cond: { quest: ['mustard-2'] } }),
+  duel(c('event', 'special', '마스터드 (재대결)', '마스터 도장', '청량한 습지초원', '엔딩 후'), 'mustard-3', '마스터드는 아직도 배울 것이 있다며 껄껄 웃었다.', { cond: { quest: ['honey'] } }),
+
+  duel(c('event', 'special', '피오니와 니아', '왕관설원 역 앞', '출발의 설원', '엔딩 후 · 딸과 여행 온 강철 사나이'), 'peony-1', '피오니를 이기는 사이에 딸 니아는 맥스다이맥스굴로 달아났다. 피오니는 전설의 포켓몬 탐험대의 대장을 맡기겠다며 전설의메모와 마스터볼을 건네주었다.', { reward: [['master-ball', 1]], cond: { league: true } }),
+  quest(c('event', 'gimmick', '맥스다이맥스굴', '맥스다이맥스굴', '출발의 설원', '엔딩 후 · 다이맥스 어드벤처'), 'max-lair', '니아와 함께 굴을 탐험하며 다이맥스한 포켓몬들을 만났다. 이제 언제든 다이맥스 어드벤처를 할 수 있다.', { cond: { quest: ['peony-1'] } }),
+  quest(c('event', 'gimmick', '풍요의 왕', '프리즈마을', '빙점 설원', '엔딩 후 · 전설의메모1 · 석상에 빠진 조각'), 'calyrex-1', '베개 밑에서 찾은 목각왕관을 석상에 씌우자 풍요의 왕 버드렉스가 나타났다! 사람들에게 잊혀 힘을 잃었다고 한다.', { cond: { quest: ['peony-1'] } }),
+  quest(c('event', 'gimmick', '당근씨와 유대의고삐', '프리즈마을', '정상으로 가는 눈길', '엔딩 후 · 얼음밭에서는 차가운당근, 무덤가에서는 검은당근이 자람'), 'calyrex-2', '당근씨를 심어 기른 당근으로 버드렉스의 애마를 불러냈다. 갈기와 빛나는꽃잎을 엮은 유대의고삐로 왕과 애마의 유대가 되살아났다. 왕관신전에서 힘을 되찾은 왕이 기다린다.', { cond: { quest: ['calyrex-1'] } }),
+  quest(c('event', 'gimmick', '발자국 조사', '출발의 설원 (소니아)', '출발의 설원', '엔딩 후 · 원작: 발자국을 종류마다 50개 찾음'), 'footprints', '소니아의 부탁으로 왕관설원 곳곳의 발자국을 조사했다. 세 종류의 발자국은 코바르온·테라키온·비리디온의 것이었다!', { cond: { league: true } }),
+  quest(c('event', 'gimmick', '전설의 나무', '다이맥스나무 언덕', '다이맥스나무 언덕', '엔딩 후 · 전설의메모3'), 'dyna-tree', '커다란 붉은 나무의 열매를 두고 세 마리의 새포켓몬이 다투고 있었다. 이쪽을 알아채자 저마다 다른 곳으로 날아갔다.', { cond: { quest: ['peony-1'] } }),
+  duel(c('event', 'special', '탐험대장 피오니', '맥스다이맥스굴', '출발의 설원', '엔딩 후 · 전설의메모를 모두 푼 뒤'), 'peony-2', '모든 전설을 확인한 피오니와 전력으로 승부해 이겼다! 피오니는 니아와 함께 다음 모험을 준비한다고 했다.', { cond: { quest: ['calyrex-2', 'dyna-tree', 'max-lair'], caught: ['regirock', 'regice', 'registeel'] } }),
+  quest(c('event', 'gimmick', '울트라홀에서 온 포켓몬', '맥스다이맥스굴', '출발의 설원', '엔딩 후 · 굴 안쪽에 열린 울트라홀'), 'ultra-beyond', '굴 깊은 곳에 울트라홀이 열렸다! 이제 다이맥스 어드벤처에서 울트라비스트도 만날 수 있다.', { reward: [['beast-ball', 10]], cond: { quest: ['peony-2'] } }),
+
+  duel(c('event', 'special', '가라르 스타 토너먼트', '슛시티 슛스타디움', '10번도로', '엔딩 후 · 마스터드와 피오니를 이긴 뒤 · 원작: 두 사람이 짝을 지어 겨루는 토너먼트'), 'star-tournament', '단델이 연 가라르 스타 토너먼트에서 우승했다! 가라르의 모든 사람이 두 사람의 이름을 외쳤다.', { cond: { quest: ['mustard-2', 'peony-2'] } }),
+  duel(c('event', 'special', '챔피언컵 (강자들의 첫째 날)', '슛시티 슛스타디움', '10번도로', '엔딩 후 · 더 강해진 관장들'), 'cup-3', '더 강해진 관장들과의 첫째 날 시합을 모두 이겼다!', { cond: { quest: ['star-tournament', 'cup-2'] } }),
+  duel(c('event', 'special', '챔피언컵 (강자들의 둘째 날)', '슛시티 슛스타디움', '10번도로', '엔딩 후 · 더 강해진 관장들'), 'cup-4', '더 강해진 관장들을 모두 이기고 챔피언의 자리를 지켰다!', { cond: { quest: ['cup-3'] } }),
+  duel(c('event', 'special', '호브 (챔피언컵)', '슛시티 슛스타디움', '10번도로', '엔딩 후 · 연구 틈틈이 찾아온 특별 참가자'), 'cup-hop', '호브는 역시 최고의 라이벌이라며 시원하게 웃었다.', { cond: { quest: ['cup-4', 'hop-9'] } }),
+  duel(c('event', 'special', '배틀타워의 단델 (재대결)', '슛시티 배틀타워', '10번도로', '엔딩 후 · 가장 강한 단델'), 'leon-3', '모든 힘을 쏟아부은 단델을 이겼다! 단델은 최고의 승부에 감사한다며 모자를 고쳐 썼다.', { cond: { quest: ['leon-2', 'star-tournament'] } }),
+
+  from(c('item', 'visit', '추천장 · 다이맥스 밴드', '매그놀리아박사의 집', '2번도로', '다이맥스를 쓰게 해 줌'), 'hop-2'),
+  from(c('item', 'gimmick', '녹슨검 · 녹슨방패', '너클시티 너클스타디움 꼭대기', '7번도로', '엔딩 후 · 자시안·자마젠타에게 지니게 하면 검왕·방패왕의 모습이 되고, 아이언헤드가 거수참·거수탄이 됨'), 'siblings-3'),
+  from(c('item', 'gimmick', '다이버섯', '연습의 동굴', '연습의 동굴', '엔딩 후 · 다이수프의 재료 · 특수 기능 상점에서도 팖'), 'trial-2'),
+  from(c('item', 'gimmick', '악의 족자', '악의 탑', '챌린지로드', '엔딩 후 · 치고마를 일격의 태세 우라오스로 진화시킴'), 'tower-darkness'),
+  from(c('item', 'gimmick', '물의 족자', '물의 탑', '챌린지비치', '엔딩 후 · 치고마를 연격의 태세 우라오스로 진화시킴'), 'tower-waters'),
+  from(c('item', 'gimmick', '유대의고삐', '프리즈마을', '정상으로 가는 눈길', '엔딩 후 · 원작: 버드렉스를 블리자포스·레이스포스와 합체시킴'), 'calyrex-2'),
+  quest(c('item', 'special', '마스터볼', '매그놀리아박사의 집', '2번도로', '엔딩 후'), 'master-ball', '새 챔피언이 된 것을 축하하며 매그놀리아박사가 마스터볼을 주었다.', { reward: [['master-ball', 1]], cond: { league: true } }),
+
+  get(c('gift', 'visit', '스타팅 포켓몬', '펄롱마을', '꾸벅졸음숲', '단델이 데려온 세 마리 중 하나'), 'starters', 'gift', { grookey: 5, scorbunny: 5, sobble: 5 }, { pick: true }),
+  get(c('gift', 'visit', '거다이맥스 피카츄 / 이브이', '와일드에리어 역', '화창한 초원', '원작: 레츠고 피카츄·레츠고 이브이의 저장 기록이 있으면 받음'), 'gmax-partners', 'gift', [
+    { p: 'pikachu', lv: 10, gmax: true },
+    { p: 'eevee', lv: 10, gmax: true },
+  ]),
+  get(c('gift', 'visit', '일레즌', '5번도로 포켓몬맡기미집', '5번도로'), 'toxel', 'gift', { toxel: 1 }),
+  get(c('gift', 'gimmick', '타입:널', '슛시티 배틀타워', '10번도로', '엔딩 후 · 에테르재단에서 맡은 포켓몬'), 'type-null', 'gift', { 'type-null': 50 }, { cond: { league: true } }),
+  get(c('gift', 'gimmick', '단델의 파이리', '펄롱마을', '꾸벅졸음숲', '엔딩 후 · 단델의 방에 놓인 몬스터볼'), 'charmander', 'gift', [{ p: 'charmander', lv: 5, gmax: true }], { cond: { league: true } }),
+  get(c('gift', 'gimmick', '이상해씨 / 꼬부기', '마스터 도장', '청량한 습지초원', '엔딩 후 · 첫 번째 수행을 통과한 뒤 둘 중 하나'), 'dojo-starters', 'gift', [
+    { p: 'bulbasaur', lv: 5, gmax: true },
+    { p: 'squirtle', lv: 5, gmax: true },
+  ], { cond: { quest: ['trial-1'] } }),
+  get(c('gift', 'gimmick', '폴리곤', '마스터 도장 (하이드)', '청량한 습지초원', '엔딩 후 · 수행을 마친 뒤'), 'porygon', 'gift', { porygon: 25 }, { cond: { quest: ['trial-3'] } }),
+  get(c('gift', 'gimmick', '알로라 디그다 찾기', '갑옷섬역', '인사의 들판', '엔딩 후 · 원작: 갑옷섬에 숨은 디그다 151마리를 찾은 수에 따라 하나씩 받음'), 'alolan-diglett', 'gift', {
+    'meowth-alola': 5,
+    slowpoke: 10,
+    'vulpix-alola': 5,
+    'sandshrew-alola': 5,
+    'raichu-alola': 30,
+    'marowak-alola': 30,
+    'exeggutor-alola': 30,
+    rowlet: 5,
+    litten: 5,
+    popplio: 5,
+    'diglett-alola': 20,
+  }, { cond: { league: true } }),
+  get(c('gift', 'visit', '교환 (엔진시티)', '엔진시티', '엔진시티', '파르빗을 건네주고 교환'), 'trade-motostoke', 'trade', trades({ skwovet: 'bunnelby' })),
+  get(c('gift', 'visit', '교환 (터프마을)', '터프 체육관', '4번도로', '관동에서 온 트레이너'), 'trade-turffield', 'trade', trades({ meowth: 'meowth-galar' })),
+  get(c('gift', 'visit', '교환 (바우마을)', '바우마을 시장', '5번도로'), 'trade-hulbury', 'trade', trades({ cottonee: 'minccino' })),
+  get(c('gift', 'visit', '교환 (너클시티)', '너클시티', '스톤즈들판'), 'trade-hammerlocke', 'trade', trades({ togepi: 'toxel' })),
+  get(c('gift', 'visit', '교환 (래터럴마을)', '래터럴마을', '6번도로', '소드는 몸지브림, 실드는 메롱꿍'), 'trade-stow', 'trade', trades({ hatenna: 'maractus', impidimp: 'maractus' })),
+  get(c('gift', 'visit', '교환 (아라베스크마을)', '아라베스크 체육관', '루미너스메이즈숲'), 'trade-ballonlea', 'trade', trades({ yamask: 'yamask-galar' })),
+  get(c('gift', 'visit', '교환 (키르쿠스마을)', '키르쿠스마을', '8번도로', '소드는 던지미, 실드는 타격귀'), 'trade-circhester', 'trade', trades({ throh: 'vanillish', sawk: 'vanillish' })),
+  get(c('gift', 'visit', '교환 (스파이크마을)', '스파이크마을', '9번도로 (스파이크마을 앞)', '옐단'), 'trade-spikemuth', 'trade', trades({ 'mr-mime': 'obstagoon' })),
+  get(c('gift', 'visit', '교환 (슛시티)', '슛시티', '10번도로'), 'trade-wyndon', 'trade', trades({ duraludon: 'frosmoth' })),
+  get(c('gift', 'gimmick', '교환 (갑옷섬)', '갑옷섬 곳곳 (지민)', '인사의 들판', '엔딩 후 · 다른 지방의 모습과 교환 · 원작: 찾는 포켓몬과 있는 곳이 날마다 바뀜'), 'trade-armor', 'trade', trades({
+    meowth: 'meowth-galar',
+    farfetchd: 'farfetchd-galar',
+    corsola: 'corsola-galar',
+    ponyta: 'ponyta-galar',
+    'mr-mime': 'mr-mime-galar',
+    darumaka: 'darumaka-galar',
+    zigzagoon: 'zigzagoon-galar',
+    stunfisk: 'stunfisk-galar',
+    weezing: 'weezing-galar',
+  }), { cond: { league: true } }),
+
+  get(c('fossil', 'visit', '와일드에리어의 화석', '다리아래 벌판 (구멍파기형제)', '다리아래 벌판', '원작: 와트를 내면 화석을 파 줌'), 'dig-fossil', 'fossil', GALAR_FOSSILS),
+  get(c('fossil', 'visit', '화석 복원', '6번도로 (화석 연구가)', '6번도로', '화석 두 개를 합쳐 복원함'), 'restore', 'restore', GALAR_FOSSILS),
+
+  get(c('special', 'visit', '맥스 레이드배틀', '와일드에리어의 포켓몬굴', '화창한 초원', '배지 8개를 모은 뒤 · 원작: 네 명이 함께 싸움'), 'max-raid', 'battle', GALAR_RAIDS.map((p) => ({ p, lv: 55, lvMax: 60, gmax: true as const })), { repeat: true, cond: { badges: 8 } }),
+  get(c('special', 'visit', '가라르 야돈', '브래시마을 역', '1번도로', '역에 들어온 낯선 모습의 야돈'), 'slowpoke', 'battle', { 'slowpoke-galar': 12 }),
+  get(c('special', 'gimmick', '거대한 고래왕', '워크아웃 바다', '워크아웃 바다', '엔딩 후 · 멀리서도 보이는 커다란 몸'), 'wailord', 'battle', { wailord: 80 }, { cond: { league: true } }),
+  get(c('special', 'gimmick', '화강돌', '볼레이크 호반의 묘비', '볼레이크 호반', '엔딩 후 · 원작: 다른 플레이어 32명과 이야기한 뒤'), 'spiritomb', 'battle', { spiritomb: 72 }, { cond: { league: true } }),
+
+  get(c('legend', 'gimmick', '무한다이노', '너클스타디움 에너지플랜트', '10번도로', '엔딩 후 · 챔피언컵에서 블랙나이트를 막아 낸 뒤'), 'eternatus', 'battle', { eternatus: 60 }, { cond: { league: true } }),
+  get(c('legend', 'gimmick', '자시안 / 자마젠타', '너클시티 너클스타디움 꼭대기', '7번도로', '엔딩 후 · 소드는 자시안, 실드는 자마젠타 · 녹슨검·녹슨방패를 지니면 모습이 바뀜'), 'heroes', 'battle', { zacian: 70, zamazenta: 70 }, { cond: { quest: ['siblings-3'] } }),
+  get(c('legend', 'gimmick', '치고마', '마스터 도장', '청량한 습지초원', '엔딩 후 · 마스터드가 맡긴 비전의 갑옷 · 족자를 보여 주면 우라오스로 진화'), 'kubfu', 'gift', { kubfu: 10 }, { cond: { quest: ['trial-3'] } }),
+  get(c('legend', 'gimmick', '블리자포스 / 레이스포스', '왕관신전', '정상으로 가는 눈길', '엔딩 후 · 차가운당근은 블리자포스, 검은당근은 레이스포스 · 원작: 하나만 고름'), 'steeds', 'battle', { glastrier: 75, spectrier: 75 }, { cond: { quest: ['calyrex-2'] } }),
+  get(c('legend', 'gimmick', '버드렉스', '왕관신전', '정상으로 가는 눈길', '엔딩 후 · 원작: 유대의고삐로 애마와 합체한 모습으로 싸움'), 'calyrex', 'battle', { calyrex: 80 }, { cond: { quest: ['calyrex-2'] } }),
+  get(c('legend', 'gimmick', '코스모그', '프리즈마을', '빙점 설원', '엔딩 후 · 할머니가 몽실몽실이라고 부르던 포켓몬'), 'cosmog', 'gift', { cosmog: 5 }, { cond: { quest: ['calyrex-2'] } }),
+  get(c('legend', 'gimmick', '레지락', '바위산의 유적', '거인의 침소', '엔딩 후 · 전설의메모2 · 변함없는돌을 지닌 포켓몬을 선두로'), 'regirock', 'battle', { regirock: 70 }, { cond: { quest: ['peony-1'] } }),
+  get(c('legend', 'gimmick', '레지아이스', '빙산의 유적', '설중 계곡', '엔딩 후 · 전설의메모2 · 프리지오를 선두로'), 'regice', 'battle', { regice: 70 }, { cond: { quest: ['peony-1'] } }),
+  get(c('legend', 'gimmick', '레지스틸', '쇠철의 유적', '거인의 밑창', '엔딩 후 · 전설의메모2 · 문 앞에서 휘파람을 붊'), 'registeel', 'battle', { registeel: 70 }, { cond: { quest: ['peony-1'] } }),
+  get(c('legend', 'gimmick', '레지에레키 / 레지드래고', '결정의 유적', '세갈래 들판', '엔딩 후 · 레지락·레지아이스·레지스틸을 데리고 감 · 원작: 바닥에 그린 무늬에 따라 하나만'), 'new-regis', 'battle', { regieleki: 70, regidrago: 70 }, { cond: { caught: ['regirock', 'regice', 'registeel'] } }),
+  get(c('legend', 'gimmick', '레지기가스', '거인의 침소 포켓몬굴', '거인의 침소', '엔딩 후 · 다섯 레지 포켓몬을 데리고 감 · 원작: 맥스 레이드배틀'), 'regigigas', 'battle', { regigigas: 100 }, { cond: { caught: ['regirock', 'regice', 'registeel', 'regieleki', 'regidrago'] } }),
+  get(c('legend', 'gimmick', '가라르의 세 새포켓몬', '왕관설원 · 와일드에리어 · 갑옷섬', '다이맥스나무 언덕', '엔딩 후 · 원작: 프리져는 왕관설원, 썬더는 와일드에리어, 파이어는 갑옷섬을 돌아다님'), 'birds', 'roam', { 'articuno-galar': 70, 'zapdos-galar': 70, 'moltres-galar': 70 }, { cond: { quest: ['dyna-tree'] } }),
+  get(c('legend', 'gimmick', '코바르온', '얼어붙은 바다', '얼어붙은 바다', '엔딩 후 · 소니아와 발자국을 조사한 뒤'), 'cobalion', 'battle', { cobalion: 70 }, { cond: { quest: ['footprints'] } }),
+  get(c('legend', 'gimmick', '테라키온', '호반 동굴', '호반 동굴', '엔딩 후 · 소니아와 발자국을 조사한 뒤'), 'terrakion', 'battle', { terrakion: 70 }, { cond: { quest: ['footprints'] } }),
+  get(c('legend', 'gimmick', '비리디온', '거인의 침소', '거인의 침소', '엔딩 후 · 소니아와 발자국을 조사한 뒤'), 'virizion', 'battle', { virizion: 70 }, { cond: { quest: ['footprints'] } }),
+  get(c('legend', 'gimmick', '케르디오', '볼레이크 호반의 작은 섬', '볼레이크 호반', '엔딩 후 · 코바르온·테라키온·비리디온과 함께 카레를 만듦'), 'keldeo', 'battle', { 'keldeo-ordinary': 65 }, { cond: { caught: ['cobalion', 'terrakion', 'virizion'] } }),
+  adventure('관동', 'adv-1', ['articuno', 'zapdos', 'moltres', 'mewtwo']),
+  adventure('성도', 'adv-2', ['raikou', 'entei', 'suicune', 'lugia', 'ho-oh']),
+  adventure('호연', 'adv-3', ['latias', 'latios', 'kyogre', 'groudon', 'rayquaza']),
+  adventure('신오', 'adv-4', ['uxie', 'mesprit', 'azelf', 'dialga', 'palkia', 'heatran', 'giratina-altered', 'cresselia']),
+  adventure('하나', 'adv-5', ['tornadus-incarnate', 'thundurus-incarnate', 'landorus-incarnate', 'reshiram', 'zekrom', 'kyurem']),
+  adventure('칼로스', 'adv-6', ['xerneas', 'yveltal', 'zygarde-50']),
+  adventure('알로라', 'adv-7', ['tapu-koko', 'tapu-lele', 'tapu-bulu', 'tapu-fini', 'solgaleo', 'lunala', 'necrozma']),
+  adventure('울트라비스트', 'adv-ub', ['nihilego', 'buzzwole', 'pheromosa', 'xurkitree', 'celesteela', 'kartana', 'guzzlord', 'stakataka', 'blacephalon'], { quest: ['ultra-beyond'] }, ' · 울트라홀이 열린 뒤'),
+  get(c('legend', 'gimmick', '베베놈', '맥스다이맥스굴', '출발의 설원', '엔딩 후 · 원작: 울트라비스트를 다섯 마리 잡은 뒤'), 'poipole', 'gift', { poipole: 20 }, { cond: { quest: ['ultra-beyond'], caught: ['nihilego', 'buzzwole', 'pheromosa', 'xurkitree', 'celesteela'] } }),
+  get(c('legend', 'special', '자루도', '이벤트', '집중의 숲', '원작은 배포 이벤트 전용'), 'zarude', 'gift', { zarude: 60 }, MYTH),
+
+  tower(c('facility', 'special', '배틀타워', '슛시티', '10번도로', '엔딩 후 연승')),
+  c('facility', 'special', '제한대련', '마스터 도장', '청량한 습지초원', '한 가지 타입의 포켓몬만으로 이어 가는 승부'),
+  c('minigame', 'special', '포켓몬 캠프', '가라르 각지', '1번도로', '카레라이스를 만들고 포켓몬과 놀기'),
+  c('minigame', 'special', '포켓몬잡', '가라르의 포켓몬센터', '3번도로', '박스의 포켓몬을 일터에 보내 경험치를 얻음'),
+  c('minigame', 'special', '로토무 랠리', '와일드에리어', '화창한 초원', '로토무자전거로 풍선을 터뜨리며 달리는 경주'),
+  c('minigame', 'special', '윽우지로봇', '마스터 도장', '청량한 습지초원', '도구 네 개를 먹이면 다른 도구로 바꿔 줌'),
+]
+
 // ======================= 지방별 =======================
 const CONTENTS: Record<string, Content[]> = {
   'kanto-rby': [
@@ -2271,19 +2487,8 @@ const CONTENTS: Record<string, Content[]> = {
   'alola-sm': ALOLA_SM,
   'alola-usum': ALOLA_USUM,
   'kanto-lgpe': KANTO_LGPE,
+  'galar-swsh': GALAR_SWSH,
   // ---- 출현 데이터가 아직 없는 지방: 큰 줄기만 (체육관 등은 출현 데이터를 넣을 때 나눔) ----
-  'galar-swsh': [
-    c('gym', 'special', '짐 챌린지 8곳', '가라르 각지', '1번도로'), // 확인필요
-    c('event', 'gimmick', '블랙나이트 스토리', '가라르 각지', '10번도로'),
-    c('event', 'special', '갑옷의 외딴섬', '갑옷의 외딴섬', '10번도로'),
-    c('event', 'special', '왕관의 설원', '왕관의 설원', '10번도로'),
-    tower(c('facility', 'special', '배틀타워', '슛시티', '10번도로')), // 확인필요
-    c('minigame', 'special', '맥스레이드배틀', '와일드에리어', '화창한 초원'),
-    c('minigame', 'special', '포켓몬 캠프', '가라르 각지', '1번도로'),
-    c('legend', 'gimmick', '자시안 / 자마젠타', '마력이 짙은 숲', '10번도로'), // 확인필요
-    c('legend', 'gimmick', '무한다이노', '슛스타디움', '10번도로'), // 확인필요
-    c('legend', 'special', '다이맥스 어드벤처', '왕관의 설원', '10번도로'),
-  ],
   'sinnoh-bdsp': bdspGates([
     ...SINNOH_GYMS('bdsp'),
     ...SINNOH_STORY('bdsp'),
